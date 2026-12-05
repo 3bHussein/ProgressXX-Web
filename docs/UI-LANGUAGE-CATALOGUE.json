@@ -879,5 +879,11 @@
   "Longest gaps in dated logs": "أطول فترات منذ آخر تسجيل مؤرخ",
   "🗺 Muscle Training History": "🗺 سجل تدريب العضلات",
   "Dates show training history, not recovery. Date-only entries use an approximate midday timestamp. Check automatic muscle links manually.": "التواريخ تعرض سجل التدريب ولا تقيس التعافي. السجل بلا وقت يستخدم منتصف النهار كتوقيت تقريبي. راجع ربط العضلات التلقائي يدويًا.",
-  "Training dates cannot confirm recovery": "تواريخ التمرين لا تؤكد التعافي"
+  "Training dates cannot confirm recovery": "تواريخ التمرين لا تؤكد التعافي",
+  "Weekly shopping list": "قائمة مشتريات الأسبوع",
+  "Compare food portions": "قارن حصص الأطعمة",
+  "Original food": "الطعام الأصلي",
+  "Alternative food": "الطعام البديل",
+  "Amount (g)": "الكمية (جم)",
+  "Match by": "المطابقة حسب"
 }
