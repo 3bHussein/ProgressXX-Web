@@ -39,14 +39,16 @@ await p.evaluate(()=>{
   mockStore.setItem=(...args)=>{qaPlanningWrites++;return set(...args)};
   window.qaRestorePlanningStore=()=>{mockStore.setItem=set};
 });
-assert.deepEqual(await p.locator('#pxWeeklyGroceriesBody li').allTextContents(),['Rice, cooked · 200 g','Rice, cooked · 2 cup','Rice, dry · 80 g']);
+assert.deepEqual(await p.locator('#pxWeeklyGroceriesBody li').evaluateAll(rows=>rows.map(row=>[row.querySelector('span').textContent,row.querySelector('bdi').textContent])),[['Rice, cooked','200 g'],['Rice, cooked','2 cup'],['Rice, dry','80 g']]);
 assert.match(await p.locator('#pxWeeklyGroceriesBody').innerText(),/without ingredients: 1/);
 const swapIds=await p.evaluate(()=>[searchCommonFoods('فول مدمس')[0],searchCommonFoods('برغل')[0]].map(f=>'catalog:'+f.id));
 await p.locator('#pxSwapFrom').selectOption(swapIds[0]);
 await p.locator('#pxSwapTo').selectOption(swapIds[1]);
-assert.match(await p.locator('#pxFoodSwapResult').innerText(),/132\.53 g.*110 kcal/);
+assert.equal(await p.locator('#pxFoodSwapResult .pxSwapCard').last().locator('strong').innerText(),'132.53 g');
+assert.match(await p.locator('#pxFoodSwapResult .pxSwapCard').last().innerText(),/110 kcal/);
 await p.locator('#pxSwapBasis').selectOption('protein');
-assert.match(await p.locator('#pxFoodSwapResult').innerText(),/246\.75 g.*7\.6 g protein/);
+assert.equal(await p.locator('#pxFoodSwapResult .pxSwapCard').last().locator('strong').innerText(),'246.75 g');
+assert.match(await p.locator('#pxFoodSwapResult .pxSwapCard').last().innerText(),/7\.6 g protein/);
 for(const lang of ['ar','en']){
   await p.evaluate(l=>pxSetUILanguage(l,false),lang);
   await p.setViewportSize({width:320,height:900});
@@ -60,6 +62,9 @@ for(const lang of ['ar','en']){
     return {width,scrollWidth,overflowing};
   });
   assert(layout.scrollWidth<=layout.width,'Planning tools overflow '+lang+' '+JSON.stringify(layout));
+  const selected=await p.locator('#pxSwapTo option:checked').textContent();
+  assert.equal(selected,lang==='ar'?'برغل مطبوخ':'Bulgur, cooked');
+  assert.equal(await p.locator('#pxFoodSwapResult .pxSwapCard').last().locator('small').last().innerText(),'USDA SR Legacy 20013');
 }
 assert.deepEqual(await p.evaluate(()=>{
   qaRestorePlanningStore();
