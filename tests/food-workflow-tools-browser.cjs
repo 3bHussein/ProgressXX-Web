@@ -50,6 +50,7 @@ assert.match(await p.locator('#pxFoodSwapResult').innerText(),/246\.75 g.*7\.6 g
 for(const lang of ['ar','en']){
   await p.evaluate(l=>pxSetUILanguage(l,false),lang);
   await p.setViewportSize({width:320,height:900});
+  await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Planning tools overflow '+lang);
 }
 assert.deepEqual(await p.evaluate(()=>{
