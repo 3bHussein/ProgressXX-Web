@@ -2777,6 +2777,20 @@ body #pxMoreNav .navbtn{
 
     <div id="mealPlannerTargetSummary" class="callout" style="margin-top:10px">Plan meals to preview your day against nutrition targets.</div>
     <div id="mealPlannerList" class="mealPlannerList"></div>
+    <details id="pxWeeklyGroceries" class="callout" style="margin-top:10px">
+      <summary>Weekly shopping list</summary>
+      <div id="pxWeeklyGroceriesBody"></div>
+    </details>
+    <details id="pxFoodSwap" class="callout" style="margin-top:10px" ontoggle="if(this.open)pxRenderFoodSwapOptions()">
+      <summary>Compare food portions</summary>
+      <div class="mealPlannerStats" id="pxFoodSwapInputs">
+        <label><span>Original food</span><select id="pxSwapFrom"></select></label>
+        <label><span>Alternative food</span><select id="pxSwapTo"></select></label>
+        <label><span>Amount (g)</span><input id="pxSwapAmount" type="number" min="0.1" step="any" inputmode="decimal" value="100"></label>
+        <label><span>Match by</span><select id="pxSwapBasis"><option value="calories">Calories</option><option value="protein">Protein</option></select></label>
+      </div>
+      <p id="pxFoodSwapResult" role="status"></p>
+    </details>
   </details>
 
   <details class="panel nutritionExtras nutritionOrderHistory"><summary>Nutrition History</summary>
@@ -6841,7 +6855,11 @@ const COMMON_FOODS=[
   {name:'Avocado',aliases:['avocado','افوكادو'],calories:160,protein:2.0,carbs:8.5,fat:14.7},
   {name:'Broccoli, cooked',aliases:['broccoli cooked','broccoli','بروكلي'],calories:35,protein:2.4,carbs:7.2,fat:0.4},
   {name:'Orange, raw',aliases:['orange','برتقال'],calories:47,protein:0.9,carbs:11.8,fat:0.1},
-  {name:'Dates',aliases:['dates','تمر'],calories:282,protein:2.5,carbs:75.0,fat:0.4}
+  {name:'Dates',aliases:['dates','تمر'],calories:282,protein:2.5,carbs:75.0,fat:0.4},
+  // USDA Agricultural Research Service, SR Legacy. Values per 100 g edible portion.
+  {name:'Fava beans, boiled, without salt',aliases:['ful','ful medames','فول','فول مدمس','فول مسلوق'],calories:110,protein:7.6,carbs:19.65,fat:0.4,reference:'USDA FDC 173753'},
+  {name:'Bulgur, cooked',aliases:['bulgur','برغل','برغل مطبوخ'],calories:83,protein:3.08,carbs:18.58,fat:0.24,reference:'USDA SR Legacy 20013'},
+  {name:'Cottage cheese, 2% milkfat',aliases:['cottage cheese','جبنة قريش','جبن قريش'],calories:81,protein:10.45,carbs:4.76,fat:2.27,reference:'USDA SR Legacy 01015'}
 ].map((x,i)=>({id:'common_'+(i+1),source:'common',servingQty:100,servingUnit:'g',barcode:'',...x}));
 
 function normalizeFoodSearch(s){
@@ -6871,7 +6889,7 @@ function searchCommonFoods(q){
     .map(x=>({...x.food,_score:x.score}));
 }
 function commonFoodToOnlineResult(f){
-  return {source:'common',barcode:'',name:f.name,brand:'Common food',servingQty:100,servingUnit:'g',
+  return {source:'common',barcode:'',name:f.name,brand:'Common food',reference:f.reference,servingQty:100,servingUnit:'g',
     calories:f.calories,protein:f.protein,carbs:f.carbs,fat:f.fat,originalServing:'100 g',quantity:'',image:''};
 }
 
@@ -6980,7 +6998,7 @@ function renderOnlineFoodResults(){
       <div>
         <div class="onlineFoodName">${esc(p.name)}</div>
         <div style="margin-top:4px"><span class="sourceBadge ${p.source==='common'?'common':'packaged'}">${p.source==='common'?'Common food':'Packaged product'}</span></div>
-        ${p.brand&&p.source!=='common'?`<div class="onlineFoodBrand">${esc(p.brand)}</div>`:''}
+        ${p.reference||p.brand&&p.source!=='common'?`<div class="onlineFoodBrand">${esc(p.reference||p.brand)}</div>`:''}
         <div class="tiny muted" style="margin-top:4px">${Math.round(Number(p.calories)||0)} kcal / 100g${p.quantity?` • ${esc(p.quantity)}`:''}</div>
         <div class="foodMacros">
           <span class="pill">P ${pnum(p.protein)}g</span>
@@ -8287,6 +8305,87 @@ function renderMealPlanner(){
     <button class="btn soft" onclick="addPlannedMealToDiary('${esc(x.id)}')">Add to diary</button>
     <button class="btn danger" onclick="removeMealFromPlan('${esc(x.id)}')">Remove</button>
   </div>`).join(''):'<div class="empty">No meals planned for this date.</div>';
+  pxRenderWeeklyGroceries(date);
+  if($('pxFoodSwap')?.open)pxRenderFoodSwapOptions();
+}
+function pxWeeklyGroceries(date, plans, templates){
+  const start=pxCalendarWeekStart(date), end=shiftDateKey(start,6);
+  const byId=new Map(templates.map(t=>[String(t.id),t]));
+  const items=new Map();
+  let missing=0, invalid=0;
+  for(const plan of plans){
+    if(typeof plan?.date!=='string'||plan.date<start||plan.date>end||shiftDateKey(plan.date,0)!==plan.date)continue;
+    const template=byId.get(String(plan.templateId));
+    if(!Array.isArray(template?.items)||!template.items.length){missing++;continue}
+    for(const item of template.items){
+      const name=String(item?.name||'').trim(), unit=String(item?.servingUnit||'').trim();
+      const amount=Number(item?.amount);
+      if(!name||!unit||!Number.isFinite(amount)||amount<=0){invalid++;continue}
+      const key=JSON.stringify([String(item.productId||''),name,unit]);
+      const total=(items.get(key)?.amount||0)+amount;
+      if(!Number.isFinite(total)){invalid++;continue}
+      items.set(key,{name,unit,amount:total});
+    }
+  }
+  return {start,end,items:[...items.values()].sort((a,b)=>a.name.localeCompare(b.name)),missing,invalid};
+}
+function pxRenderWeeklyGroceries(date){
+  const body=$('pxWeeklyGroceriesBody');
+  if(!body)return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||shiftDateKey(date,0)!==date){body.replaceChildren();return}
+  const model=pxWeeklyGroceries(date,mealPlanner(),mealTemplates);
+  const dates=pxWorkspaceNode('p',model.start+' → '+model.end);
+  dates.dir='ltr';
+  const list=pxWorkspaceNode('ul');
+  for(const item of model.items){
+    const row=pxWorkspaceNode('li',item.name+' · ');
+    const amount=pxWorkspaceNode('bdi',new Intl.NumberFormat(undefined,{maximumSignificantDigits:8}).format(item.amount)+' '+item.unit);
+    row.append(amount);
+    list.append(row);
+  }
+  body.replaceChildren(dates,model.items.length?list:pxWorkspaceNode('p',pxExplain('No grocery quantities for this week.','لا توجد كميات مشتريات لهذا الأسبوع.')));
+  if(model.missing||model.invalid)body.append(pxWorkspaceNode('p',pxExplain(
+    'Excluded meals without ingredients: '+model.missing+' · Ingredients without valid quantities: '+model.invalid,
+    'وجبات مستبعدة لعدم توفر المكونات: '+model.missing+' · مكونات بكميات غير صالحة: '+model.invalid)));
+  body.append(pxWorkspaceNode('small',pxExplain('Quantities use the current saved meal ingredients and their recorded units.','الكميات من مكونات الوجبات المحفوظة حاليًا وبالوحدات المسجلة فيها.')));
+}
+function pxRenderFoodSwapOptions(){
+  const from=$('pxSwapFrom'), to=$('pxSwapTo'), result=$('pxFoodSwapResult');
+  const foods=[
+    ...foodProducts.filter(p=>!pxFoodProfile(p.id).archived).map(p=>({...p,key:'saved:'+p.id})),
+    ...COMMON_FOODS.map(p=>({...p,key:'catalog:'+p.id}))
+  ].filter(p=>String(p.servingUnit).trim().toLowerCase()==='g'&&Number.isFinite(Number(p.servingQty))&&Number(p.servingQty)>0&&
+    [p.calories,p.protein].every(n=>(typeof n==='number'||typeof n==='string'&&n.trim())&&Number.isFinite(Number(n))&&Number(n)>=0));
+  const byKey=new Map(foods.map(p=>[p.key,p]));
+  for(const select of [from,to]){
+    const selected=select.value;
+    select.replaceChildren(new Option(pxExplain('Choose food','اختار طعامًا'),''),
+      ...foods.map(p=>{
+        const option=new Option(p.name+(p.reference?' · '+p.reference:''),p.key);
+        option.dataset.pxUser='1';
+        return option;
+      }));
+    if(byKey.has(selected))select.value=selected;
+  }
+  const calculate=()=>{
+    const a=byKey.get(from.value), b=byKey.get(to.value);
+    const amount=$('pxSwapAmount').valueAsNumber, basis=$('pxSwapBasis').value;
+    result.textContent=pxExplain('Choose two foods measured in grams and enter an amount.','اختار طعامين بوحدة الجرام وأدخل الكمية.');
+    if(!a||!b||!Number.isFinite(amount)||amount<=0)return;
+    const equivalent=(a[basis]/a.servingQty)*amount/(b[basis]/b.servingQty);
+    const nutrients=(p,g)=>[p.calories*g/p.servingQty,p.protein*g/p.servingQty];
+    const totals=[...nutrients(a,amount),...nutrients(b,equivalent)];
+    if(a.key===b.key||!Number.isFinite(equivalent)||equivalent<=0||!totals.every(Number.isFinite)){
+      result.textContent=pxExplain('Choose a different food with a positive value for the selected nutrient.','اختار طعامًا مختلفًا بقيمة موجبة للعنصر المحدد.');return;
+    }
+    const fmt=new Intl.NumberFormat(undefined,{maximumSignificantDigits:5});
+    const describe=(g,kcal,protein)=>pxExplain(
+      fmt.format(g)+' g · '+fmt.format(kcal)+' kcal · '+fmt.format(protein)+' g protein',
+      fmt.format(g)+' جم · '+fmt.format(kcal)+' سعرة · '+fmt.format(protein)+' جم بروتين');
+    result.textContent=describe(amount,...totals.slice(0,2))+' → '+describe(equivalent,...totals.slice(2));
+  };
+  $('pxFoodSwapInputs').oninput=calculate;
+  calculate();
 }
 function renderMealTemplates(){
   const grid=$('mealTemplateGrid');if(!grid)return;
@@ -11397,6 +11496,14 @@ function pxTranslateUiNode(node){
 function pxTranslateUiTree(root){
  pxTranslateUiNode(root);const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);while(walker.nextNode())pxTranslateUiNode(walker.currentNode);
 }
+Object.assign(PX_UI_AR,{
+ 'Weekly shopping list':'قائمة مشتريات الأسبوع',
+ 'Compare food portions':'قارن حصص الأطعمة',
+ 'Original food':'الطعام الأصلي',
+ 'Alternative food':'الطعام البديل',
+ 'Amount (g)':'الكمية (جم)',
+ 'Match by':'المطابقة حسب'
+});
 function pxSetUILanguage(language,persist=true){
  pxUILanguage=language==='ar'?'ar':'en';document.documentElement.lang=pxUILanguage;document.documentElement.dir=pxUILanguage==='ar'?'rtl':'ltr';
  if($('pxUILanguage'))$('pxUILanguage').value=pxUILanguage;
@@ -11414,6 +11521,8 @@ function pxSetUILanguage(language,persist=true){
  if(typeof pxRenderDailyWorkspace==='function')pxRenderDailyWorkspace();if(typeof pxWorkspaceLabels==='function')pxWorkspaceLabels();
  if(typeof pxRenderCompactLabels==='function')pxRenderCompactLabels();
  if(typeof pxRenderSavePanel==='function')pxRenderSavePanel();if(typeof pxRenderFoodUndo==='function')pxRenderFoodUndo();
+ pxRenderWeeklyGroceries(selectedMealPlanDate());
+ if($('pxFoodSwap')?.open)pxRenderFoodSwapOptions();
  pxTranslateUiTree(document.body);
 }
 function pxInitUILanguage(){
