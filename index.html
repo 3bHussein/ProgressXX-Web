@@ -2047,6 +2047,11 @@ body #pxMoreNav .navbtn{
 <style id="px-home-today">
 .pxHomeCardActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
 .pxHomeCardActions>.btn{margin:0}
+#pxHomeHub [data-home-card="food"]>.pxHomeMealPlan{
+ grid-column:1/-1;min-height:44px;margin:0;align-self:stretch;
+ justify-content:flex-start;text-align:start;white-space:normal;
+}
+#pxHomeHub [data-home-card="food"]>.pxHomeMealPlan:not(:focus-visible){border-color:transparent}
 @media(max-width:820px){
  #home>.hero{padding:0!important;margin:0 0 8px;border:0;border-radius:0;background:transparent!important}
  #home>.hero::before,#home>.hero p{display:none}
@@ -2076,7 +2081,7 @@ body #pxMoreNav .navbtn{
  #pxHomeHub [data-home-card="food"]>b,
  #pxHomeHub [data-home-card="food"]>p,
  #pxHomeHub [data-home-card="food"]>progress{grid-column:1}
- #pxHomeHub [data-home-card="food"]>.btn{grid-column:2;grid-row:2/4;margin:0}
+ #pxHomeHub [data-home-card="food"]>.btn:not(.pxHomeMealPlan){grid-column:2;grid-row:2/4;margin:0}
  #pxHomeHub .pxHomeAction:last-child{grid-column:auto}
  #pxHomeHub .pxHomeAction>b{font-size:clamp(17px,5.5vw,23px);line-height:1.25}
  #pxHomeHub .pxHomeAction>progress{margin-block:3px;height:5px}
@@ -2765,7 +2770,7 @@ body #pxMoreNav .navbtn{
     <div id="mealTemplateGrid" class="mealTemplateGrid"></div>
   </details>
 
-  <details class="panel nutritionExtras nutritionOrderPlanner"><summary>Meal Planner</summary>
+  <details id="pxMealPlanner" class="panel nutritionExtras nutritionOrderPlanner"><summary>Meal Planner</summary>
     <div class="panelHead">
       <div>
         <h3>🗓 Meal Planner</h3>
@@ -11663,6 +11668,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 <script id="px-home-hub">
 function pxHomeJump(page,id){go(page);if(typeof pxRevealNavigationTarget==='function')pxRevealNavigationTarget($(id));requestAnimationFrame(()=>{const el=page==='nutrition'&&id==='foodQuickProduct'?document.querySelector('#pxUsualFoodGrid button')||document.getElementById(id):document.getElementById(id);if(!el)return;el.scrollIntoView({block:'center',behavior:pxScrollBehavior()});if(el.matches('input,select,button'))el.focus({preventScroll:true})})}
+function pxOpenTodayMealPlan(){
+ go('nutrition');
+ $('mealPlannerDate').value=localDateKey();
+ renderMealPlanner();
+ const planner=$('pxMealPlanner'), summary=planner.querySelector('summary');
+ pxRevealNavigationTarget(planner);
+ requestAnimationFrame(()=>{
+   summary.scrollIntoView({block:'start',behavior:pxScrollBehavior()});
+   summary.focus({preventScroll:true});
+ });
+}
 function pxRenderHomeHub(){
  const home=$('home');if(!home)return;
  let hub=$('pxHomeHub');if(!hub){hub=document.createElement('div');hub.id='pxHomeHub';hub.className='pxHomeHub';hub.setAttribute('data-px-user','1');home.querySelector('.hero').after(hub);
@@ -11689,6 +11705,12 @@ function pxRenderHomeHub(){
  card(t('Daily habits','عاداتك اليومية'),done+' / '+active.length,active.length?t('Completed today','اكتملت النهارده'):t('Add your own reminders to build a useful routine.','أضف تذكيراتك عشان تبني روتين مناسب ليك.'),"go('daily')",active.length?t('Review habits','راجع عاداتك'):t('Set up habits','أضف عاداتك'),active.length?meter(done,active.length,t('Completed habits','العادات المكتملة')):'','habits')+'</div><p class="pxHomeHint">'+t('These are your saved records, not a health or recovery assessment. Food totals include only what you logged.','ده ملخص سجلاتك، مش تقييم لصحتك أو تعافيك. إجمالي الأكل يشمل اللي سجلته فقط.')+'</p>';
  const hero=home.querySelector('.hero');hero.querySelector('h2').setAttribute('data-px-user','1');hero.querySelector('p').setAttribute('data-px-user','1');hero.querySelector('h2').textContent=t('Your day','يومك');hero.querySelector('p').textContent=t('Your training, food and daily habits.','تمرينك وتغذيتك وعاداتك اليومية.');
  const trainingCard=hub.querySelector('article');const restButton=document.createElement('button');restButton.type='button';restButton.className='btn soft';restButton.textContent=scheduled==='REST'?t('Edit rest schedule','عدل جدول الراحة'):rest?t('Unmark rest day','إلغاء تحديد يوم راحة'):t('Mark today as rest','حدد النهارده راحة');restButton.setAttribute('aria-pressed',String(rest));restButton.onclick=()=>scheduled==='REST'?go('settings'):toggleRestDay();const workoutAction=trainingCard.querySelector('button');workoutAction.classList.replace('soft','primary');const actions=document.createElement('div');actions.className='pxHomeCardActions';restButton.classList.add('pxHomeRestAction');workoutAction.after(actions);actions.append(workoutAction,restButton);
+ const planButton=document.createElement('button');
+ planButton.type='button';
+ planButton.className='btn soft pxHomeMealPlan';
+ planButton.textContent=t('Today’s meal plan','خطة وجبات النهارده');
+ planButton.onclick=pxOpenTodayMealPlan;
+ hub.querySelector('[data-home-card="food"]').append(planButton);
  $('pxHomeNutrition').querySelector('summary').textContent=t('Calories & macro details','تفاصيل السعرات والماكروز');
  const summary=$('pxHomeMore').querySelector('summary');summary.setAttribute('data-px-user','1');summary.textContent=t('Weekly progress, history & activity score','التقدم الأسبوعي والسجل ومؤشر النشاط');
  const description=home.querySelector('.homeOrderScore .tiny');if(description){description.setAttribute('data-px-user','1');description.textContent=t('A custom logging score. Missing entries lower it; it does not measure health or training quality.','مؤشر خاص بالتسجيل. السجلات الناقصة بتقلله؛ مش مقياس للصحة أو جودة التمرين.')}

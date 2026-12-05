@@ -21,6 +21,16 @@ for(const lang of ['en','ar']){
 }
 await p.evaluate(()=>pxSetUILanguage('en'));
 await p.setViewportSize({width:390,height:844});
+const oldPlan=await p.evaluate(()=>{
+  $('mealPlannerDate').value=shiftDateKey(localDateKey(),-1);
+  return [PXStore.getItem(MEAL_PLANNER_KEY),JSON.stringify(foodLog)];
+});
+await p.getByRole('button',{name:'Today’s meal plan',exact:true}).click();
+await p.waitForFunction(()=>document.activeElement===$('pxMealPlanner').querySelector('summary'));
+assert(await p.locator('#pxMealPlanner').evaluate(el=>el.open));
+assert.equal(await p.locator('#mealPlannerDate').inputValue(),await p.evaluate(()=>localDateKey()));
+assert.deepEqual(await p.evaluate(()=>[PXStore.getItem(MEAL_PLANNER_KEY),JSON.stringify(foodLog)]),oldPlan);
+await p.evaluate(()=>go('home'));
 await p.getByRole('button',{name:'Add food',exact:true}).click();assert.equal(await p.locator('#nutrition').isVisible(),true);await p.evaluate(()=>go('home'));await p.getByRole('button',{name:'Update water',exact:true}).click();await p.waitForFunction(()=>document.activeElement.id==='waterCurrentInput');await p.locator('#waterCurrentInput').fill('1.25');await p.locator('#waterCurrentInput').press('Tab');await p.evaluate(()=>go('home'));assert.match(await p.locator('#pxHomeHub').textContent(),/1.25/);
 await p.evaluate(()=>{PXStore.setItem(WORKOUT_SCHEDULE_KEY,JSON.stringify({[weekdayKey()]:'Push'}));renderHome();toggleRestDay()});assert.equal(await p.locator('#todayPlanAction').textContent(),'Set workout schedule');assert.match(await p.locator('#pxHomeHub').textContent(),/Rest day/);assert.equal(await p.evaluate(()=>{const original=openWorkoutSession;let called=0;openWorkoutSession=()=>called++;launchScheduledWorkout();openWorkoutSession=original;return called}),0);await p.getByRole('button',{name:'View workouts',exact:true}).click();assert.equal(await p.locator('#log').isVisible(),true);
 for(const lang of ['en','ar']){await p.evaluate(l=>{pxSetUILanguage(l);renderHome()},lang);assert.equal(await p.locator('#home .hero h2').textContent(),lang==='ar'?'يومك':'Your day');for(const width of [320,390,768,1280]){await p.setViewportSize({width,height:844});await p.evaluate(()=>go('home'));await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+lang+' '+width);if(width<=768){const layout=await p.locator('#pxHomeHub').evaluate(hub=>{const bounds=selector=>hub.querySelector(selector).getBoundingClientRect();return {food:bounds('[data-home-card="food"]').width,grid:bounds('.pxHomeHubGrid').width,add:bounds('[data-home-card="food"] button').height,training:bounds('.pxHomeCardActions button').height}});assert(layout.food>=layout.grid-1&&layout.add>=44&&layout.training>=44,'Mobile Home focus and touch targets '+lang+' '+width)}}}
