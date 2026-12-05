@@ -1162,11 +1162,24 @@ textarea{resize:vertical}
 @media(max-width:480px){#pxFoodSwapInputs{grid-template-columns:minmax(0,1fr)}}
 #pxFoodSwapInputs select,#pxFoodSwapInputs input{display:block;width:100%;min-inline-size:0;max-inline-size:100%}
 #pxFoodSwapResult,#pxWeeklyGroceriesBody{overflow-wrap:anywhere}
+#pxFoodSwapInputs > label{display:grid;gap:4px}
+#nutrition .mealPlannerTool{margin-top:10px;background:var(--card2);border-color:var(--line)}
+#nutrition .mealPlannerTool[open]{background:var(--soft)}
+#pxWeeklyGroceriesBody ul{list-style:none;padding:0;margin:8px 0}
+#pxWeeklyGroceriesBody li{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:8px 0;border-top:1px solid var(--line)}
+#pxWeeklyGroceriesBody li span{min-inline-size:0;flex:1 1 8ch}
+#pxWeeklyGroceriesBody li bdi{font-weight:800;color:var(--text)}
+#pxFoodSwapResult{margin-top:12px}
+.pxSwapCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pxSwapCard{display:grid;gap:3px;align-content:start;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card2)}
+.pxSwapCard:last-child{border-color:var(--accent2)}
+.pxSwapCard strong{font-size:clamp(18px,4vw,24px);line-height:1.25;color:var(--text)}
+.pxSwapCard bdi{font-variant-numeric:tabular-nums}
 .mealPlannerStat b{display:block;font-size:19px}.mealPlannerStat span{font-size:10px;color:var(--muted);text-transform:uppercase;font-weight:800}
 .mealPlannerList{display:grid;gap:8px;margin-top:12px}
 .mealPlannerRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:9px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
 .mealPlannerName{font-weight:900}.mealPlannerName small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
-@media(max-width:700px){.mealPlannerControls{grid-template-columns:1fr}.mealPlannerControls .btn{width:100%}.mealPlannerStats{grid-template-columns:repeat(2,1fr)}.mealPlannerRow{grid-template-columns:1fr}.mealPlannerRow .btn{width:100%}}
+@media(max-width:700px){.mealPlannerControls{grid-template-columns:1fr}.mealPlannerControls .btn{width:100%}.mealPlannerStats{grid-template-columns:repeat(2,1fr)}.mealPlannerRow{grid-template-columns:repeat(2,minmax(0,1fr))}.mealPlannerName{grid-column:1/-1;overflow-wrap:anywhere}.mealPlannerRow .btn{width:100%;min-height:44px;padding-inline:6px;white-space:normal}}
 </style>
 <style id="progressx-meal-templates-v1">
 .mealTemplateGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -2763,11 +2776,11 @@ body #pxMoreNav .navbtn{
 
     <div class="mealPlannerControls">
       <div>
-        <label class="tiny muted">Plan date</label>
+        <label class="tiny muted" for="mealPlannerDate">Plan date</label>
         <input id="mealPlannerDate" type="date">
       </div>
       <div>
-        <label class="tiny muted">Saved meal</label>
+        <label class="tiny muted" for="mealPlannerTemplate">Saved meal</label>
         <select id="mealPlannerTemplate"></select>
       </div>
       <button class="btn primary" onclick="addMealToPlan()">＋ Add to plan</button>
@@ -2782,11 +2795,11 @@ body #pxMoreNav .navbtn{
 
     <div id="mealPlannerTargetSummary" class="callout" style="margin-top:10px">Plan meals to preview your day against nutrition targets.</div>
     <div id="mealPlannerList" class="mealPlannerList"></div>
-    <details id="pxWeeklyGroceries" class="callout" style="margin-top:10px">
+    <details id="pxWeeklyGroceries" class="callout mealPlannerTool">
       <summary>Weekly shopping list</summary>
       <div id="pxWeeklyGroceriesBody"></div>
     </details>
-    <details id="pxFoodSwap" class="callout" style="margin-top:10px" ontoggle="if(this.open)pxRenderFoodSwapOptions()">
+    <details id="pxFoodSwap" class="callout mealPlannerTool" ontoggle="if(this.open)pxRenderFoodSwapOptions()">
       <summary>Compare food portions</summary>
       <div class="mealPlannerStats" id="pxFoodSwapInputs">
         <label><span>Original food</span><select id="pxSwapFrom"></select></label>
@@ -2794,7 +2807,7 @@ body #pxMoreNav .navbtn{
         <label><span>Amount (g)</span><input id="pxSwapAmount" type="number" min="0.1" step="any" inputmode="decimal" value="100"></label>
         <label><span>Match by</span><select id="pxSwapBasis"><option value="calories">Calories</option><option value="protein">Protein</option></select></label>
       </div>
-      <p id="pxFoodSwapResult" role="status"></p>
+      <div id="pxFoodSwapResult" role="status" aria-atomic="true"></div>
     </details>
   </details>
 
@@ -6862,9 +6875,9 @@ const COMMON_FOODS=[
   {name:'Orange, raw',aliases:['orange','برتقال'],calories:47,protein:0.9,carbs:11.8,fat:0.1},
   {name:'Dates',aliases:['dates','تمر'],calories:282,protein:2.5,carbs:75.0,fat:0.4},
   // USDA Agricultural Research Service, SR Legacy. Values per 100 g edible portion.
-  {name:'Fava beans, boiled, without salt',aliases:['ful','ful medames','فول','فول مدمس','فول مسلوق'],calories:110,protein:7.6,carbs:19.65,fat:0.4,reference:'USDA FDC 173753'},
-  {name:'Bulgur, cooked',aliases:['bulgur','برغل','برغل مطبوخ'],calories:83,protein:3.08,carbs:18.58,fat:0.24,reference:'USDA SR Legacy 20013'},
-  {name:'Cottage cheese, 2% milkfat',aliases:['cottage cheese','جبنة قريش','جبن قريش'],calories:81,protein:10.45,carbs:4.76,fat:2.27,reference:'USDA SR Legacy 01015'}
+  {name:'Fava beans, boiled, without salt',nameAr:'فول مسلوق بدون ملح',aliases:['ful','ful medames','فول','فول مدمس','فول مسلوق'],calories:110,protein:7.6,carbs:19.65,fat:0.4,reference:'USDA FDC 173753'},
+  {name:'Bulgur, cooked',nameAr:'برغل مطبوخ',aliases:['bulgur','برغل','برغل مطبوخ'],calories:83,protein:3.08,carbs:18.58,fat:0.24,reference:'USDA SR Legacy 20013'},
+  {name:'Cottage cheese, 2% milkfat',nameAr:'جبن قريش ٢٪ دهون',aliases:['cottage cheese','جبنة قريش','جبن قريش'],calories:81,protein:10.45,carbs:4.76,fat:2.27,reference:'USDA SR Legacy 01015'}
 ].map((x,i)=>({id:'common_'+(i+1),source:'common',servingQty:100,servingUnit:'g',barcode:'',...x}));
 
 function normalizeFoodSearch(s){
@@ -8343,9 +8356,11 @@ function pxRenderWeeklyGroceries(date){
   dates.dir='ltr';
   const list=pxWorkspaceNode('ul');
   for(const item of model.items){
-    const row=pxWorkspaceNode('li',item.name+' · ');
+    const row=pxWorkspaceNode('li');
+    const name=pxWorkspaceNode('span',item.name);
+    name.dir='auto';
     const amount=pxWorkspaceNode('bdi',new Intl.NumberFormat(undefined,{maximumSignificantDigits:8}).format(item.amount)+' '+item.unit);
-    row.append(amount);
+    row.append(name,amount);
     list.append(row);
   }
   body.replaceChildren(dates,model.items.length?list:pxWorkspaceNode('p',pxExplain('No grocery quantities for this week.','لا توجد كميات مشتريات لهذا الأسبوع.')));
@@ -8362,11 +8377,12 @@ function pxRenderFoodSwapOptions(){
   ].filter(p=>String(p.servingUnit).trim().toLowerCase()==='g'&&Number.isFinite(Number(p.servingQty))&&Number(p.servingQty)>0&&
     [p.calories,p.protein].every(n=>(typeof n==='number'||typeof n==='string'&&n.trim())&&Number.isFinite(Number(n))&&Number(n)>=0));
   const byKey=new Map(foods.map(p=>[p.key,p]));
+  const foodLabel=p=>pxExplain(p.name,p.nameAr||p.name);
   for(const select of [from,to]){
     const selected=select.value;
     select.replaceChildren(new Option(pxExplain('Choose food','اختار طعامًا'),''),
       ...foods.map(p=>{
-        const option=new Option(p.name+(p.reference?' · '+p.reference:''),p.key);
+        const option=new Option(foodLabel(p),p.key);
         option.dataset.pxUser='1';
         return option;
       }));
@@ -8384,10 +8400,25 @@ function pxRenderFoodSwapOptions(){
       result.textContent=pxExplain('Choose a different food with a positive value for the selected nutrient.','اختار طعامًا مختلفًا بقيمة موجبة للعنصر المحدد.');return;
     }
     const fmt=new Intl.NumberFormat(undefined,{maximumSignificantDigits:5});
-    const describe=(g,kcal,protein)=>pxExplain(
-      fmt.format(g)+' g · '+fmt.format(kcal)+' kcal · '+fmt.format(protein)+' g protein',
-      fmt.format(g)+' جم · '+fmt.format(kcal)+' سعرة · '+fmt.format(protein)+' جم بروتين');
-    result.textContent=describe(amount,...totals.slice(0,2))+' → '+describe(equivalent,...totals.slice(2));
+    const cards=pxWorkspaceNode('div',undefined,'pxSwapCards');
+    const addCard=(label,food,grams,calories,protein)=>{
+      const card=pxWorkspaceNode('div',undefined,'pxSwapCard');
+      const quantity=pxWorkspaceNode('strong');
+      quantity.append(pxWorkspaceNode('bdi',fmt.format(grams)+' '+pxExplain('g','جم')));
+      const foodName=pxWorkspaceNode('bdi',foodLabel(food));
+      card.append(
+        pxWorkspaceNode('small',label),
+        foodName,
+        quantity,
+        pxWorkspaceNode('bdi',fmt.format(calories)+' '+pxExplain('kcal','سعرة')),
+        pxWorkspaceNode('bdi',fmt.format(protein)+' '+pxExplain('g protein','جم بروتين'))
+      );
+      if(food.reference)card.append(pxWorkspaceNode('small',food.reference));
+      cards.append(card);
+    };
+    addCard(pxExplain('Original food','الطعام الأصلي'),a,amount,...totals.slice(0,2));
+    addCard(pxExplain('Alternative food','الطعام البديل'),b,equivalent,...totals.slice(2));
+    result.replaceChildren(cards);
   };
   $('pxFoodSwapInputs').oninput=calculate;
   calculate();
