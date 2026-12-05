@@ -51,7 +51,15 @@ for(const lang of ['ar','en']){
   await p.evaluate(l=>pxSetUILanguage(l,false),lang);
   await p.setViewportSize({width:320,height:900});
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Planning tools overflow '+lang);
+  const layout=await p.evaluate(()=>{
+    const width=innerWidth, scrollWidth=document.documentElement.scrollWidth;
+    const overflowing=scrollWidth>width?[...document.querySelectorAll('#nutrition *')].filter(el=>{
+      const rect=el.getBoundingClientRect();
+      return rect.width>0&&(rect.left< -0.5||rect.right>width+0.5);
+    }).slice(0,12).map(el=>el.id||el.className||el.tagName):[];
+    return {width,scrollWidth,overflowing};
+  });
+  assert(layout.scrollWidth<=layout.width,'Planning tools overflow '+lang+' '+JSON.stringify(layout));
 }
 assert.deepEqual(await p.evaluate(()=>{
   qaRestorePlanningStore();
