@@ -1550,6 +1550,9 @@ input[type="number"],input[type="date"],input[type="time"],input[type="email"],i
 }
 </style>
 <style id="px-v3-structured-sets-20261017">
+#sessionLastSet:not([hidden]){display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-inline-start:3px solid var(--accent2);border-radius:12px;background:var(--card2);overflow-wrap:anywhere}
+#sessionLastSet strong{font-size:17px;color:var(--text);font-variant-numeric:tabular-nums}
+#sessionLastSet small{color:var(--muted)}
 .pxSessionSetEditor:not([hidden]){display:grid;gap:9px;margin:9px 0}
 .pxSessionSetRow{display:grid;grid-template-columns:55px minmax(0,1fr) minmax(0,1fr) 42px;gap:7px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
 .pxSessionSetNumber{font-size:11px;font-weight:800;align-self:center}
@@ -3228,6 +3231,7 @@ body #pxMoreNav .navbtn{
       </div>
 
       <label class="tiny muted">Performance</label>
+      <div id="sessionLastSet" hidden></div>
       <div id="pxSessionSetEditor" class="pxSessionSetEditor" aria-label="Workout sets"></div>
       <button id="pxSessionAddSet" class="btn soft" type="button" onclick="pxSessionAddSet()">+ Add set</button>
       <textarea id="sessionPerformance" rows="4" placeholder="Example: 25*8, 27.5*7, 30*6" aria-label="Performance raw text fallback"></textarea>
@@ -5658,6 +5662,7 @@ function renderWorkoutSession(){
   const draft=pxSessionDraft();
   if($('pxSessionDraftNotice'))$('pxSessionDraftNotice').hidden=!draft;
   if(draft){$('sessionPerformance').value=draft.performance;$('sessionNotes').value=draft.notes;$('sessionTime').value=draft.time;}
+  pxRenderSessionLastSet(exercise);
   pxSessionRenderSetEditor();
   if(draft&&Array.isArray(draft.sets)){
     $('pxSessionSetEditor').innerHTML=draft.sets.map(pxSessionSetRow).join('');
@@ -5674,6 +5679,34 @@ function renderWorkoutSession(){
   saveWorkoutSessionState();
   renderRestTimer();
   if(typeof pxRoutineSessionTargets==='function')pxRoutineSessionTargets();
+}
+
+function pxRenderSessionLastSet(exercise){
+  const box=$('sessionLastSet');
+  const dayKey=normWorkoutText(workoutSession.day), exerciseKey=normWorkoutText(exercise);
+  const history=data.filter(row=>Number(row.week)>0&&Number(row.week)<workoutSession.week&&
+    row.status==='Completed'&&normWorkoutText(row.day)===dayKey&&normWorkoutText(row.exercise)===exerciseKey);
+  history.sort((a,b)=>Number(b.week)-Number(a.week)||pxWorkoutChronological(a,b));
+  box.replaceChildren();
+  box.hidden=true;
+  for(const row of history){
+    const set=parsePerformanceSets(row.performance).findLast(item=>
+      item.raw===undefined&&Number.isFinite(Number(item.weight))&&Number(item.weight)>=0&&
+      Number.isSafeInteger(Number(item.reps))&&Number(item.reps)>0);
+    if(!set)continue;
+    const label=pxWorkspaceNode('span',pxExplain('Last recorded set','آخر مجموعة مسجّلة'),'tiny muted');
+    const value=pxWorkspaceNode('strong');
+    const numbers=pxWorkspaceNode('bdi',set.weight+' '+pxExplain('kg','كجم')+' × '+set.reps);
+    numbers.dir='ltr';
+    value.append(numbers);
+    const source=pxWorkspaceNode('small');
+    const week=pxWorkspaceNode('bdi','W'+row.week+(row.date?' · '+row.date:''));
+    week.dir='ltr';
+    source.append(week);
+    box.append(label,value,source);
+    box.hidden=false;
+    break;
+  }
 }
 
 // Mixed legacy text and numeric sets share the unchanged performance-string storage.
