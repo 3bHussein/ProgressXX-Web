@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101515"><meta name="description" content="Google Sheet synced workout tracker with direct add/edit/delete, progressive overload, analytics, nutrition and gym calculators, JSON/CSV backup.">
+<meta name="theme-color" content="#0e1320"><meta name="description" content="Google Sheet synced workout tracker with direct add/edit/delete, progressive overload, analytics, nutrition and gym calculators, JSON/CSV backup.">
 <meta name="application-name" content="ProgressX">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12581,7 +12581,7 @@ function pxMintSyncRender(model){
 function pxMintAuthLabels(){
  const welcome=$('pxMintWelcome');if(!welcome)return;welcome.textContent=pxExplain('Welcome back','أهلًا برجوعك');$('pxMintAuthIntro').textContent=pxExplain('Your next step starts here.','خطوتك الجاية بتبدأ هنا.');$('pxMintAuthTagline').textContent=pxExplain('Train. Track. Understand.','اتمرّن. سجّل. افهم تقدمك.');
  const shown=$('pxPassword').type==='text',toggle=$('pxPasswordToggle');toggle.textContent=shown?pxExplain('Hide','إخفاء'):pxExplain('Show','إظهار');toggle.setAttribute('aria-label',shown?pxExplain('Hide password','إخفاء كلمة المرور'):pxExplain('Show password','إظهار كلمة المرور'));toggle.setAttribute('aria-pressed',String(shown));
- const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=document.documentElement.dataset.theme==='light'?'#f2f6f3':'#101515';
+ const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=document.documentElement.dataset.theme==='light'?'#edf1f9':'#0e1320';
 }
 function pxMintInit(){
  const box=document.querySelector('#pxCommercialGate .pxAuthBox');if(box&&!$('pxMintWelcome')){

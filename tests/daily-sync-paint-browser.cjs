@@ -27,7 +27,7 @@ const {browserType,engine}=require('./helpers/browser-engine.cjs');
   });
   await page.goto('http://127.0.0.1:8765/index.html');
   assert.equal(await page.evaluate(()=>getComputedStyle(document.body).visibility),'visible');
-  assert(await page.evaluate(()=>qaPaint.every(x=>x.ready&&x.bg==='#101515')),'No visible old palette frame');
+  assert(await page.evaluate(()=>qaPaint.every(x=>x.ready&&x.bg==='#0e1320')),'No visible old palette frame');
   assert.equal(await page.locator('body style:not(noscript style)').count(),0,'Static cascade precedes body');
   await page.evaluate(()=>{autoBackupMaybe=async()=>{};scheduleAutoBackup=()=>{}});
   await page.fill('#pxEmail','qa@example.test');await page.fill('#pxPassword','mock-pass');await page.click('#pxSignin');
