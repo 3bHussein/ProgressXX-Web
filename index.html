@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101515"><meta name="description" content="Google Sheet synced workout tracker with direct add/edit/delete, progressive overload, analytics, nutrition and gym calculators, JSON/CSV backup.">
+<meta name="theme-color" content="#0e1320"><meta name="description" content="Google Sheet synced workout tracker with direct add/edit/delete, progressive overload, analytics, nutrition and gym calculators, JSON/CSV backup.">
 <meta name="application-name" content="ProgressX">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2196,6 +2196,75 @@ body #pxMoreNav .navbtn{
  #nutrition .pxMobileMealToggle small{font-size:10px;color:var(--muted)}
  #nutrition .foodMealGroup[data-mobile-closed]>.pxMobileMealRows{display:none}
  #nutrition>.nutritionOrderLibrary:not([open]),#nutrition>.nutritionExtras:not([open]){padding-block:4px!important;margin-block:4px!important}
+}
+</style>
+<style id="px-visual-refresh">
+:root,:root[data-theme="dark"]{
+  --bg:#0e1320;--bg2:#0e1320;--card:#181f30;--card2:#1c263a;--soft:#222e44;
+  --text:#f2f5ff;--muted:#acb8cc;--line:#34435b;--mint-on-accent:#111a32;
+  --px-visual-elevation:0 10px 28px #02071155;--px-visual-tint:#273a67;
+}
+:root[data-theme="light"]{
+  --bg:#edf1f9;--bg2:#edf1f9;--card:#fff;--card2:#f7f9ff;--soft:#eaf0fb;
+  --text:#18243d;--muted:#53637e;--line:#d0daea;--mint-on-accent:#fff;
+  --px-visual-elevation:0 8px 24px #243d7612;--px-visual-tint:#dce6ff;
+}
+:root:not([data-px-accent]),:root[data-px-accent="default"]{
+  --accent:#a8bdff;--accent2:#a8bdff;--cyan:#a8bdff;
+}
+:root[data-theme="light"]:not([data-px-accent]),:root[data-theme="light"][data-px-accent="default"]{
+  --accent:#3456b5;--accent2:#3456b5;--cyan:#3456b5;
+}
+.topbar .brand .logo{
+  background:linear-gradient(145deg,var(--accent2),color-mix(in srgb,var(--accent2) 76%,var(--card)))!important;
+  border:1px solid color-mix(in srgb,var(--text) 18%,var(--accent2));
+  border-radius:15px;
+}
+#pxHomeHub .pxHomeAction[data-home-card="training"],
+#nutrition>.nutritionOrderDiary,
+.section .pxInsightLead{
+  background:radial-gradient(ellipse at top right,var(--px-visual-tint),transparent 72%),var(--card)!important;
+  border-color:color-mix(in srgb,var(--accent2) 35%,var(--line));
+}
+[dir="rtl"] #pxHomeHub .pxHomeAction[data-home-card="training"],
+[dir="rtl"] #nutrition>.nutritionOrderDiary,
+[dir="rtl"] .section .pxInsightLead{
+  background:radial-gradient(ellipse at top left,var(--px-visual-tint),transparent 72%),var(--card)!important;
+}
+#pxHomeHub .pxHomeAction[data-home-card="food"]{
+  background:var(--card2)!important;
+}
+.section .panelHead h3,.pxHomeHubHead h3{
+  font-weight:800;
+  color:var(--text);
+}
+#nutrition .foodMealGroup,.sessionShell .pxSessionSetRow,#settings .pxSettingsTile{
+  border-color:var(--line);
+}
+#nutrition .foodMealGroup+.foodMealGroup{margin-block-start:8px}
+#workoutSessionOverlay .sessionShell{box-shadow:var(--px-visual-elevation)}
+body .bottomNav{
+  box-shadow:var(--px-visual-elevation)!important;
+}
+body .bottomNav .navbtn[aria-current="page"]{
+  background:color-mix(in srgb,var(--accent2) 17%,var(--card))!important;
+}
+body .bottomNav .navbtn .label{font-weight:650}
+body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
+.pxHomeHubWeek{display:none}
+@media(max-width:820px){
+  #home>.hero{display:none}
+  .pxHomeHubDate{display:none}
+  .pxHomeHubWeek{display:inline-flex}
+  .pxMobilePageHeader{
+    border:1px solid var(--line);border-radius:16px;padding:6px 10px;
+    background:var(--card)!important;
+  }
+  .pxMobilePageHeader h2{font-size:clamp(19px,5.5vw,24px);line-height:1.25}
+  .pxMobilePageHeader .pxPageSectionButton{background:var(--soft)}
+  #pxHomeHub .pxHomeAction[data-home-card="training"]>b{
+    font-size:clamp(19px,5.8vw,27px);
+  }
 }
 </style>
 </head>
@@ -11751,14 +11820,14 @@ function pxRenderHomeHub(){
    ? '<p class="pxHomeCalorieDetails">'+note.map(([name,amount])=>'<span>'+esc(name)+' <bdi dir="ltr">'+esc(amount)+'</bdi></span>').join(' ')+'</p>'
    : '<p>'+esc(note)+'</p>';
   return '<article class="pxHomeAction" data-home-card="'+key+'"><h4>'+esc(title)+'</h4><b>'+
-   (key==='food'?'<bdi dir="ltr">'+esc(value)+'</bdi>':esc(value))+'</b>'+detail+progress+
+   (key==='training'?esc(value):'<bdi dir="ltr">'+esc(value)+'</bdi>')+'</b>'+detail+progress+
    '<button type="button" class="btn soft" onclick="'+action+'">'+esc(label)+'</button></article>';
  };
  const meter=(value,max,label)=>'<progress aria-label="'+esc(label)+'" value="'+Math.max(0,Math.min(value,max))+'" max="'+Math.max(1,max)+'"></progress>';
- hub.innerHTML='<div class="pxHomeHubHead"><h3>'+t('Today at a glance','ملخص النهارده')+'</h3><span class="pill">'+esc(new Date().toLocaleDateString(document.documentElement.lang==='ar'?'ar-EG':'en-GB',{weekday:'short',day:'numeric',month:'short'}))+'</span></div><div class="pxHomeHubGrid">'+
+ hub.innerHTML='<div class="pxHomeHubHead"><h3>'+t('Today at a glance','ملخص النهارده')+'</h3><bdi class="pill pxHomeHubWeek" dir="ltr">W'+esc(activeWeek())+'</bdi><span class="pill pxHomeHubDate">'+esc(new Date().toLocaleDateString(document.documentElement.lang==='ar'?'ar-EG':'en-GB',{weekday:'short',day:'numeric',month:'short'}))+'</span></div><div class="pxHomeHubGrid">'+
  card(t('Training','التمرين'),training,savedSession?'W'+savedSession.week+' • '+savedSession.day+' • '+t('Exercise','تمرين')+' '+(Math.max(0,Math.min(savedSession.exercises.length-1,Number(savedSession.index)||0))+1)+' / '+savedSession.exercises.length:rest?t('Your plan allows rest. Review your history whenever you need.','خطتك تسمح بالراحة. تقدر تراجع سجلك في أي وقت.'):rows.length?rows.length+' '+t('completed exercise entries today; this may be a partial session.','سجل تمرين مكتمل النهارده؛ ممكن تكون الجلسة لسه مستمرة.'):t('Start a session and record each set as you go.','ابدأ جلسة وسجل كل مجموعة أثناء التمرين.'),savedSession?"openWorkoutSession()":rest?"go('log')":scheduled&&scheduled!=='REST'&&!rows.length?'launchScheduledWorkout()':"openWorkoutSession()",savedSession?t('Resume session','استكمل الجلسة'):rest?t('View workouts','عرض التمارين'):rows.length?t('Open session','افتح جلسة التمرين'):t('Start workout','ابدأ التمرين'),'','training')+
  card(target>0?(used===target?t('Calorie target reached','وصلت لهدف السعرات'):used>target?t('Above calorie target','فوق هدف السعرات'):t('Calories remaining','السعرات المتبقية')):t('Food today','أكل النهارده'),(target>0&&used!==target?left:used)+' kcal',target>0?[[t('Logged','المسجّل'),used+' kcal'],[t('Target','الهدف'),target+' kcal']]:t('Set a calorie target in Food when ready.','حدد هدف السعرات في صفحة الأكل لما تكون جاهز.'),"pxHomeJump('nutrition','foodQuickProduct')",t('Add food','سجل أكل'),target>0?meter(used,target,t('Logged calories against saved target','السعرات المسجلة من الهدف المحفوظ')):'','food')+
- card(t('Water','الماء'),Number(water.current).toLocaleString(document.documentElement.lang==='ar'?'ar-EG':'en-GB',{maximumFractionDigits:2})+' / '+Number(water.target).toLocaleString(document.documentElement.lang==='ar'?'ar-EG':'en-GB',{maximumFractionDigits:2})+' L',t('Logged today','المسجّل النهارده'),"pxHomeJump('daily','waterCurrentInput')",t('Update water','حدّث الماء'),meter(water.current,water.target,t('Recorded water','الماء المسجل')),'water')+
+ card(t('Water','الماء'),Number(water.current).toLocaleString('en-GB',{maximumFractionDigits:2})+' / '+Number(water.target).toLocaleString('en-GB',{maximumFractionDigits:2})+' L',t('Logged today','المسجّل النهارده'),"pxHomeJump('daily','waterCurrentInput')",t('Update water','حدّث الماء'),meter(water.current,water.target,t('Recorded water','الماء المسجل')),'water')+
  card(t('Daily habits','عاداتك اليومية'),done+' / '+active.length,active.length?t('Completed today','اكتملت النهارده'):t('Add your own reminders to build a useful routine.','أضف تذكيراتك عشان تبني روتين مناسب ليك.'),"go('daily')",active.length?t('Review habits','راجع عاداتك'):t('Set up habits','أضف عاداتك'),active.length?meter(done,active.length,t('Completed habits','العادات المكتملة')):'','habits')+'</div><p class="pxHomeHint">'+t('These are your saved records, not a health or recovery assessment. Food totals include only what you logged.','ده ملخص سجلاتك، مش تقييم لصحتك أو تعافيك. إجمالي الأكل يشمل اللي سجلته فقط.')+'</p>';
  const hero=home.querySelector('.hero');hero.querySelector('h2').setAttribute('data-px-user','1');hero.querySelector('p').setAttribute('data-px-user','1');hero.querySelector('h2').textContent=t('Your day','يومك');hero.querySelector('p').textContent=t('Your training, food and daily habits.','تمرينك وتغذيتك وعاداتك اليومية.');
  const trainingCard=hub.querySelector('article');const restButton=document.createElement('button');restButton.type='button';restButton.className='btn soft';restButton.textContent=scheduled==='REST'?t('Edit rest schedule','عدل جدول الراحة'):rest?t('Unmark rest day','إلغاء تحديد يوم راحة'):t('Mark today as rest','حدد النهارده راحة');restButton.setAttribute('aria-pressed',String(rest));restButton.onclick=()=>scheduled==='REST'?go('settings'):toggleRestDay();const workoutAction=trainingCard.querySelector('button');workoutAction.classList.replace('soft','primary');const actions=document.createElement('div');actions.className='pxHomeCardActions';restButton.classList.add('pxHomeRestAction');workoutAction.after(actions);actions.append(workoutAction,restButton);
@@ -12512,7 +12581,7 @@ function pxMintSyncRender(model){
 function pxMintAuthLabels(){
  const welcome=$('pxMintWelcome');if(!welcome)return;welcome.textContent=pxExplain('Welcome back','أهلًا برجوعك');$('pxMintAuthIntro').textContent=pxExplain('Your next step starts here.','خطوتك الجاية بتبدأ هنا.');$('pxMintAuthTagline').textContent=pxExplain('Train. Track. Understand.','اتمرّن. سجّل. افهم تقدمك.');
  const shown=$('pxPassword').type==='text',toggle=$('pxPasswordToggle');toggle.textContent=shown?pxExplain('Hide','إخفاء'):pxExplain('Show','إظهار');toggle.setAttribute('aria-label',shown?pxExplain('Hide password','إخفاء كلمة المرور'):pxExplain('Show password','إظهار كلمة المرور'));toggle.setAttribute('aria-pressed',String(shown));
- const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=document.documentElement.dataset.theme==='light'?'#f2f6f3':'#101515';
+ const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=document.documentElement.dataset.theme==='light'?'#edf1f9':'#0e1320';
 }
 function pxMintInit(){
  const box=document.querySelector('#pxCommercialGate .pxAuthBox');if(box&&!$('pxMintWelcome')){
