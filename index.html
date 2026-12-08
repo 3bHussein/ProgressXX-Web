@@ -2007,6 +2007,13 @@ body .bottomNav{background:var(--card)!important;border-color:var(--line)!import
 #daily .pxDailySupplementStats{gap:6px}
 #daily .pxDailySupplementStats .stat{padding:8px 10px}
 #daily .pxDailySupplementStats .stat b{font-variant-numeric:tabular-nums}
+#pxSupplementFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-block-end:8px}
+#pxSupplementFilters[hidden],#dailyReminderGrid .reminderCard[hidden],#pxSupplementEmpty[hidden]{display:none}
+#pxSupplementFilters .btn{min-height:44px;min-width:0;padding-inline:6px;white-space:normal}
+#pxSupplementFilters .btn[aria-pressed="true"]{
+  background:color-mix(in srgb,var(--accent2) 14%,var(--card));
+  border-color:var(--accent2);color:var(--accent2);
+}
 </style>
 <style id="px-compact-settings">
 @media (max-width:600px){
@@ -10021,7 +10028,8 @@ function toggleDailyDone(id){
   renderDaily();
   if(restoreFocus){
     const card=[...grid.children].find(item=>item.dataset.dailyId===String(id));
-    card?.querySelector('.reminderTop button')?.focus({preventScroll:true});
+    const nextCard=card?.hidden?[...grid.children].find(item=>item.dataset.dailyId&&!item.hidden):card;
+    (nextCard?.querySelector('.reminderTop button')||$('pxSupplementsRemaining'))?.focus({preventScroll:true});
   }
   renderDailyStats();
   renderDailyHistory();
@@ -12324,6 +12332,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pxRefreshI
 
 <script id="px-daily-progress-workspace">
 let pxDailyArrange=false,pxInsightQuestion='training',pxInsightQuestionScope=null;
+let pxSupplementsRemaining=false,pxSupplementScope=null;
 function pxWorkspaceNode(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;n.dataset.pxUser='1';return n}
 function pxWorkspaceButton(en,ar,action){const b=pxWorkspaceNode('button',pxExplain(en,ar),'btn soft');b.type='button';b.onclick=action;return b}
 function pxMoveDaily(id,direction){
@@ -12335,13 +12344,35 @@ function pxMoveDaily(id,direction){
 }
 function pxOpenProgressReference(selector){go('analytics');const details=$('pxProgressExtras');if(details)details.open=true;const target=$('analytics').querySelector(selector);if(target){if(typeof pxRevealNavigationTarget==='function')pxRevealNavigationTarget(target);target.scrollIntoView({behavior:pxScrollBehavior(),block:'start'});const h=target.querySelector('h3');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}}
 function pxDailyManage(){go('settings');pxShowSettingsCategory('pxSettingsHub','Preferences & tools');const d=$('pxDailyManagement');d.open=true;d.scrollIntoView({behavior:pxScrollBehavior(),block:'start'});d.querySelector('summary').focus({preventScroll:true})}
+function pxApplySupplementFilter(){
+ const filter=$('pxSupplementFilters'),empty=$('pxSupplementEmpty');
+ if(!filter||!empty)return;
+ const scope=pxSafetyScope();
+ if(scope!==pxSupplementScope){pxSupplementScope=scope;pxSupplementsRemaining=false;}
+ const remaining=pxSupplementsRemaining&&!pxDailyArrange;
+ filter.hidden=pxDailyArrange||!dailyReminders.length;
+ filter.setAttribute('aria-label',pxExplain('Filter supplements','تصفية المكملات'));
+ $('pxSupplementsAll').textContent=pxExplain('All','الكل');
+ $('pxSupplementsAll').setAttribute('aria-pressed',String(!remaining));
+ $('pxSupplementsRemaining').textContent=pxExplain('Remaining','المتبقي');
+ $('pxSupplementsRemaining').setAttribute('aria-pressed',String(remaining));
+ const done=dailyDoneMap()[localDateKey()]||{};
+ let visible=0;
+ for(const card of $('dailyReminderGrid').querySelectorAll('[data-daily-id]')){
+   card.hidden=remaining&&(card.dataset.dailyActive!=='true'||normalizeDailyDoneValue(done[card.dataset.dailyId]));
+   if(!card.hidden)visible++;
+ }
+ empty.hidden=!remaining||visible>0;
+ empty.textContent=empty.hidden?'':pxExplain('No supplements left today.','مفيش مكملات متبقية النهارده.');
+}
 function pxRenderDailyWorkspace(){
  if(!$('pxDailyManagement'))return;const grid=$('dailyReminderGrid'),manage=$('pxDailyManageList'),old=new Map([...manage.children].map(n=>[n.dataset.dailyId,n])),items=[];
- [...grid.children].forEach((card,i)=>{const row=dailyReminders[i];if(!row)return;card.dataset.dailyId=String(row.id);card.querySelector('.pxDailyMove')?.remove();const edit=card.querySelector('details')||old.get(String(row.id))?.querySelector('details');if(edit){const item=pxWorkspaceNode('div',undefined,'pxDailyManageItem');item.removeAttribute('data-px-user');item.dataset.dailyId=String(row.id);item.append(pxWorkspaceNode('b',row.name),edit);items.push(item)}
+ [...grid.children].forEach((card,i)=>{const row=dailyReminders[i];if(!row)return;card.dataset.dailyId=String(row.id);card.dataset.dailyActive=String(normalizeReminderEnabled(row.enabled));card.querySelector('.pxDailyMove')?.remove();const edit=card.querySelector('details')||old.get(String(row.id))?.querySelector('details');if(edit){const item=pxWorkspaceNode('div',undefined,'pxDailyManageItem');item.removeAttribute('data-px-user');item.dataset.dailyId=String(row.id);item.append(pxWorkspaceNode('b',row.name),edit);items.push(item)}
  const move=pxWorkspaceNode('div',undefined,'pxDailyMove');move.hidden=!pxDailyArrange;for(const [direction,en,ar] of [[-1,'Move up','تحريك لأعلى'],[1,'Move down','تحريك لأسفل']]){const b=pxWorkspaceButton(en,ar,()=>pxMoveDaily(String(row.id),direction));b.dataset.move=direction;b.disabled=i+direction<0||i+direction>=dailyReminders.length;b.setAttribute('aria-label',pxExplain(en,ar)+' · '+row.name);move.append(b)}card.append(move);card.querySelector('.pxDailyDisabled')?.remove();if(!normalizeReminderEnabled(row.enabled)){const small=pxWorkspaceNode('small',pxExplain('Not included in today’s completion','مش محسوب ضمن إنجاز النهارده'),'pxDailyDisabled');card.append(small)}});
  manage.replaceChildren(...items);
  $('pxDailyArrange').textContent=pxDailyArrange?pxExplain('Finish arranging','إنهاء الترتيب'):pxExplain('Arrange','ترتيب');$('pxDailyArrange').setAttribute('aria-pressed',String(pxDailyArrange));
  if(!dailyReminders.length)grid.append(pxWorkspaceNode('p',pxExplain('Add a supplement to build your daily checklist.','أضف مكملًا عشان تبدأ قائمتك اليومية.')));
+ pxApplySupplementFilter();
  pxWorkspaceLabels();
 }
 function pxLatestWeightModel(rows,today=localDateKey()){
@@ -12376,6 +12407,12 @@ function pxInitDailyProgressWorkspace(){
  const shell=$('daily').querySelector('.dailyShell'),panel=shell.querySelector('.dailyOrderReminders'),head=panel.querySelector('.panelHead'),manage=pxWorkspaceNode('details',undefined,'pxWorkspaceDisclosure');manage.removeAttribute('data-px-user');manage.id='pxDailyManagement';const summary=pxWorkspaceNode('summary');summary.id='pxDailyManagementTitle';manage.append(summary);$('pxSettingsHub').append(manage);
  const banner=$('notifyBanner'),historyNote=shell.querySelector(':scope>.callout');if(banner)manage.append(banner);if(historyNote)manage.append(historyNote);manage.append(head);const list=pxWorkspaceNode('div');list.removeAttribute('data-px-user');list.id='pxDailyManageList';manage.append(list);
  const heading=pxWorkspaceNode('div',undefined,'panelHead'),title=pxWorkspaceNode('h3');title.id='pxDailyListTitle';const actions=pxWorkspaceNode('div',undefined,'dailyActions'),arrange=pxWorkspaceButton('Arrange','ترتيب',()=>{pxDailyArrange=!pxDailyArrange;renderDaily();$('pxDailyArrange').focus({preventScroll:true})});arrange.id='pxDailyArrange';const settings=pxWorkspaceButton('Manage','إدارة',pxDailyManage);settings.id='pxDailyManageButton';const add=shell.querySelector('.dailyToolbar button');if(add){add.dataset.pxUser='1';add.textContent=pxExplain('Add','إضافة');add.id='pxDailyAddButton';actions.append(add)}actions.append(arrange,settings);heading.append(title,actions);const orderStatus=pxWorkspaceNode('p');orderStatus.id='pxDailyOrderStatus';orderStatus.setAttribute('role','status');panel.prepend(heading,orderStatus);
+ const filter=pxWorkspaceNode('div');filter.id='pxSupplementFilters';filter.setAttribute('role','group');
+ const all=pxWorkspaceButton('All','الكل',()=>{pxSupplementsRemaining=false;pxApplySupplementFilter()});all.id='pxSupplementsAll';
+ const remaining=pxWorkspaceButton('Remaining','المتبقي',()=>{pxSupplementsRemaining=true;pxApplySupplementFilter()});remaining.id='pxSupplementsRemaining';
+ filter.append(all,remaining);
+ const empty=pxWorkspaceNode('p',undefined,'tiny muted');empty.id='pxSupplementEmpty';empty.setAttribute('role','status');empty.hidden=true;
+ $('dailyReminderGrid').before(filter,empty);
  const history=shell.querySelector('.dailyOrderHistory'),details=pxWorkspaceNode('details',undefined,'pxWorkspaceDisclosure dailyOrderHistory'),hs=pxWorkspaceNode('summary',pxExplain('Previous days','الأيام السابقة'));details.removeAttribute('data-px-user');details.append(hs);history.before(details);details.append(history);history.classList.remove('dailyOrderHistory');
  const weight=$('analytics').querySelector('.progressOrderWeight'),latest=pxWorkspaceNode('div');latest.id='pxLatestWeight';weight.querySelector('.panelHead').after(latest);
  const options=pxWorkspaceNode('details',undefined,'pxWorkspaceDisclosure');options.removeAttribute('data-px-user');options.id='pxProgressExtras';const os=pxWorkspaceNode('summary');os.id='pxProgressExtrasTitle';options.append(os);$('analytics').append(options);for(const cls of ['progressOrderBody','progressOrderCalendar','progressOrderGoals','progressOrderPR','progressOrderExercise','progressOrderOverload','progressOrderTrends','progressOrderRecent']){const n=$('analytics').querySelector('.'+cls);if(n)options.append(n)}
