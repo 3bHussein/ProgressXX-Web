@@ -74,6 +74,8 @@ for(const lang of ['en','ar']){
  await p.keyboard.press('Space');
  assert.equal(await complete.getAttribute('aria-pressed'),'false');
 }
+assert.equal(await p.locator('.dailyOrderWater #waterNow').count(),1);
+assert.equal(await p.locator('.dailyOrderReminders #dailyDone').count(),1);
 const waterAdjust=p.locator('#pxWaterAdjust');
 for(const [lang,label] of [['en','Adjust water'],['ar','تعديل المياه']]){
  await p.evaluate(language=>pxSetUILanguage(language),lang);
@@ -82,6 +84,7 @@ for(const [lang,label] of [['en','Adjust water'],['ar','تعديل المياه'
   await waterAdjust.waitFor({state:'visible'});
   assert.equal(await waterAdjust.textContent(),label);
   assert.equal(await p.locator('#waterTargetInput').isVisible(),false);
+  assert.equal(await p.locator('.dailyOrderWater button[onclick="resetWater()"]').isVisible(),false);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  }
  await waterAdjust.focus();
