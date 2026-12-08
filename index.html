@@ -2267,6 +2267,23 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
   }
 }
 </style>
+<style id="px-daily-progress-actions">
+#daily .pxWaterSummary{display:flex;justify-content:space-between;gap:8px;margin-block:8px}
+#daily .pxWaterSummary>div{min-width:0;display:grid;gap:2px}
+#daily .pxWaterSummary>div:last-child{text-align:end}
+#daily .pxWaterSummary b{font-size:clamp(19px,5vw,27px);font-variant-numeric:tabular-nums}
+#daily .pxWaterSummary span{font-size:12px;color:var(--muted)}
+#daily .dailyOrderWater .dailyActions{grid-template-columns:repeat(2,minmax(0,1fr));margin-block-start:8px}
+#daily .dailyOrderWater .pxWaterQuickAdd{min-height:44px}
+#daily .pxDailySupplementStats{grid-template-columns:repeat(2,minmax(0,1fr));margin-block:6px 10px}
+#analytics .pxWeightSyncAction{margin-block:4px 10px}
+#analytics .pxWeightSyncAction .btn{min-height:44px;color:var(--muted)}
+#pxProgressWeightJump{border-color:var(--accent2);color:var(--accent2)}
+@media(max-width:600px){
+ #analytics .progressPhotoForm>div{min-width:0}
+ #analytics .progressPhotoForm input{max-width:100%;min-width:0}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -2426,22 +2443,23 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
       </div>
       <span id="progressPhotoCount" class="pill">0 entries</span>
     </div>
-    <div class="actions" style="margin:7px 0 12px"><button type="button" class="btn soft" onclick="pxRetryWeightSync()">↻ Sync Weight Check-ins</button></div><div class="progressPhotoForm">
+    <div class="progressPhotoForm">
       <div>
-        <label class="tiny muted">Date</label>
+        <label class="tiny muted" for="progressPhotoDate">Date</label>
         <input id="progressPhotoDate" type="date">
       </div>
       <div>
-        <label class="tiny muted">Weight (kg)</label>
-        <input id="progressPhotoWeight" type="number" min="0" step=".1" placeholder="Required">
+        <label class="tiny muted" for="progressPhotoWeight">Weight (kg)</label>
+        <input id="progressPhotoWeight" type="number" inputmode="decimal" min="0" step=".1" placeholder="Required">
       </div>
       <div class="photoNote">
-        <label class="tiny muted">Note</label>
+        <label class="tiny muted" for="progressPhotoNote">Note</label>
         <input id="progressPhotoNote" placeholder="Optional note">
       </div>
       <button id="progressCheckinBtn" class="btn primary" onclick="saveProgressPhoto()">＋ Add check-in</button>
     </div>
     <div id="progressPhotoStatus" class="tiny muted" style="margin-top:8px"></div>
+    <div class="pxWeightSyncAction"><button type="button" class="btn soft" onclick="pxRetryWeightSync()">↻ Sync Weight Check-ins</button></div>
 
     <div class="weightGoalRow">
       <div>
@@ -2978,27 +2996,25 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
       </div>
     </div>
 
-    <div class="statGrid">
-      <div class="stat"><b id="dailyDone">0</b><span>Done today</span></div>
-      <div class="stat"><b id="dailyTotal">0</b><span>Active reminders</span></div>
-      <div class="stat"><b id="waterNow">0 L</b><span>Water today</span></div>
-      <div class="stat"><b id="waterGoal">3 L</b><span>Water target</span></div>
-    </div>
-
     <div class="panel dailyOrderWater" style="box-shadow:none;margin-top:12px">
       <div class="panelHead">
         <div><h3>💧 Water</h3><div class="tiny muted">Quick-add your drinks through the day.</div></div>
-        <div class="dailyActions">
-          <button class="btn soft pxWaterQuickAdd" onclick="addWater(.25)">+250 mL</button>
-          <button class="btn soft pxWaterQuickAdd" onclick="addWater(.5)">+500 mL</button>
-          <button class="btn soft" onclick="resetWater()">Reset</button>
-        </div>
+      </div>
+      <div class="pxWaterSummary">
+        <div><b id="waterNow" dir="ltr">0 L</b><span>Water today</span></div>
+        <div><b id="waterGoal" dir="ltr">3 L</b><span>Water target</span></div>
       </div>
       <div class="waterBar"><div id="waterFill" class="waterFill"></div></div>
+        <div class="dailyActions">
+          <button class="btn soft pxWaterQuickAdd" dir="ltr" onclick="addWater(.25)">+250 mL</button>
+          <button class="btn soft pxWaterQuickAdd" dir="ltr" onclick="addWater(.5)">+500 mL</button>
+        </div>
+
       <button type="button" class="btn soft" id="pxWaterAdjust" aria-expanded="false" aria-controls="pxWaterInputs" onclick="this.setAttribute('aria-expanded',String(this.getAttribute('aria-expanded')==='false'))">Adjust water</button>
       <div class="formGrid" id="pxWaterInputs" style="margin-top:10px">
         <div><label class="tiny muted" for="waterTargetInput">Daily target (L)</label><input id="waterTargetInput" type="number" min=".5" step=".25" onchange="setWaterTarget(this.value)"></div>
         <div><label class="tiny muted" for="waterCurrentInput">Current (L)</label><input id="waterCurrentInput" type="number" min="0" step=".25" onchange="setWaterCurrent(this.value)"></div>
+          <button class="btn soft" onclick="resetWater()">Reset</button>
       </div>
     </div>
 
@@ -3009,6 +3025,10 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
           <button class="btn soft" onclick="requestDailyNotifications()">Enable notifications</button>
           <button class="btn soft" onclick="testDailyNotification()">Test notification</button>
         </div>
+      </div>
+      <div class="statGrid pxDailySupplementStats">
+        <div class="stat"><b id="dailyDone">0</b><span>Done today</span></div>
+        <div class="stat"><b id="dailyTotal">0</b><span>Active reminders</span></div>
       </div>
       <div id="dailyReminderGrid" class="reminderGrid"></div>
     </div>
@@ -12343,7 +12363,7 @@ function pxInitDailyProgressWorkspace(){
  const history=shell.querySelector('.dailyOrderHistory'),details=pxWorkspaceNode('details',undefined,'pxWorkspaceDisclosure dailyOrderHistory'),hs=pxWorkspaceNode('summary',pxExplain('Previous days','الأيام السابقة'));details.removeAttribute('data-px-user');details.append(hs);history.before(details);details.append(history);history.classList.remove('dailyOrderHistory');
  const weight=$('analytics').querySelector('.progressOrderWeight'),latest=pxWorkspaceNode('div');latest.id='pxLatestWeight';weight.querySelector('.panelHead').after(latest);
  const options=pxWorkspaceNode('details',undefined,'pxWorkspaceDisclosure');options.removeAttribute('data-px-user');options.id='pxProgressExtras';const os=pxWorkspaceNode('summary');os.id='pxProgressExtrasTitle';options.append(os);$('analytics').append(options);for(const cls of ['progressOrderBody','progressOrderCalendar','progressOrderGoals','progressOrderPR','progressOrderExercise','progressOrderOverload','progressOrderTrends','progressOrderRecent']){const n=$('analytics').querySelector('.'+cls);if(n)options.append(n)}
- const nav=pxWorkspaceNode('div',undefined,'pxWorkspaceNav');nav.id='pxProgressJump';nav.setAttribute('role','group');nav.setAttribute('aria-label',pxExplain('Progress sections','أقسام التقدم'));for(const [id,target,en,ar] of [['pxProgressWeightJump',weight,'Body weight','وزن الجسم'],['pxProgressTrainingJump',$('analytics').querySelector('.progressOrderWeekly'),'Training progress','تقدّم التمرين'],['pxProgressMoreJump',options,'More','المزيد']]){const b=pxWorkspaceButton(en,ar,()=>{if(typeof pxRevealNavigationTarget==='function')pxRevealNavigationTarget(target);if(target===options)options.open=true;target.scrollIntoView({behavior:pxScrollBehavior(),block:'start'});const focus=target===options?os:target===weight?$('progressPhotoDate'):$('weeklyReviewWeek');focus?.focus({preventScroll:true})});b.id=id;nav.append(b)}$('analytics').prepend(nav);
+ const nav=pxWorkspaceNode('div',undefined,'pxWorkspaceNav');nav.id='pxProgressJump';nav.setAttribute('role','group');nav.setAttribute('aria-label',pxExplain('Progress sections','أقسام التقدم'));for(const [id,target,en,ar] of [['pxProgressWeightJump',weight,'Body weight','وزن الجسم'],['pxProgressTrainingJump',$('analytics').querySelector('.progressOrderWeekly'),'Training progress','تقدّم التمرين'],['pxProgressMoreJump',options,'More','المزيد']]){const b=pxWorkspaceButton(en,ar,()=>{if(typeof pxRevealNavigationTarget==='function')pxRevealNavigationTarget(target);if(target===options)options.open=true;target.scrollIntoView({behavior:pxScrollBehavior(),block:'start'});const focus=target===options?os:target===weight?$('progressPhotoWeight'):$('weeklyReviewWeek');focus?.focus({preventScroll:true})});b.id=id;nav.append(b)}$('analytics').prepend(nav);
  pxWorkspaceLabels();pxRenderDailyWorkspace();pxRenderLatestWeight();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',pxInitDailyProgressWorkspace,{once:true});else pxInitDailyProgressWorkspace();
