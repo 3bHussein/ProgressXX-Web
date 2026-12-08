@@ -3,10 +3,15 @@ const html=fs.readFileSync('index.html','utf8');
 const start=html.indexOf('function pxWorkoutTimestamp('),end=html.indexOf('function filtered()',start);
 assert(start>=0&&end>start,'Workout chronology functions missing');
 const ctx={workoutDisplayTime:r=>r.time||'',console};
-vm.runInNewContext(html.slice(start,end)+';globalThis.sorter=pxWorkoutChronological;',ctx);
+const dateStart=html.indexOf('function workoutDateKey('),dateEnd=html.indexOf('function todayScoreData(',dateStart);
+vm.runInNewContext(html.slice(dateStart,dateEnd)+html.slice(start,end)+';globalThis.sorter=pxWorkoutChronological;',ctx);
 const logs=[{date:'2026-10-15',time:'09:00',week:25},{date:'2026-10-16',time:'08:00',week:26},{date:'2026-10-16',time:'21:00',week:26}];
 logs.sort(ctx.sorter);
 assert.deepEqual(logs.map(r=>r.time),['21:00','08:00','09:00'],'Newest actual timestamp must win');
+const mixedDates=[{date:'2026-12-08T08:00:00',week:3},{date:'08/12/2026',time:'9:30',week:2},{date:'2026-12-08',time:'08:30',week:3},{date:'bad',week:50}];
+mixedDates.sort(ctx.sorter);
+assert.deepEqual(mixedDates.map(r=>r.time||r.date),['9:30','08:30','2026-12-08T08:00:00','bad']);
+
 const undated=Array.from({length:60},(_,i)=>({week:1,id:'keyboard-'+i,exercise:'Bench '+i}));
 undated.sort(ctx.sorter);
 assert.equal(undated[48].exercise,'Bench 48','Undated same-week rows must retain stable keyboard pagination order');

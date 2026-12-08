@@ -32,5 +32,30 @@ await p.getByRole('textbox',{name:'Search workout log',exact:true}).fill('Bench 
 assert.match(await p.locator('#pxV3LogSummary').textContent(),/Showing 1 of 1 entries · 1 completed/,'Filtered mobile summary must update with search');
 await p.getByRole('textbox',{name:'Search workout log',exact:true}).fill('nonexistent-workout');await p.waitForFunction(()=>$('resultCount').textContent==='0 matches');
 assert.match(await p.locator('#pxV3LogSummary').textContent(),/No workouts match your filters/,'Mobile empty state must explain how to recover');
-assert.equal(await p.evaluate(()=>JSON.stringify(data)===qaOriginal),true);assert.equal(backend,0);console.log('PASS ['+engine+']: named search/filters/edit controls, live result status, Enter/Space pagination focus through final batch, immutable fixture and zero backend calls');
+assert.equal(await p.evaluate(()=>JSON.stringify(data)===qaOriginal),true);
+await p.evaluate(()=>{
+ data=[
+  {id:'latest',week:4,day:'Push',exercise:'Bench latest',date:'08/12/2026',time:'9:30',status:'Completed'},
+  {id:'older',week:4,day:'Push',exercise:'Bench older',date:'2026-12-08T08:00:00',status:'Completed'},
+  {id:'other',week:5,day:'Pull',exercise:'Bench other',date:'2026-12-07',status:'Completed'}
+ ];
+ window.qaFilteredOriginal=JSON.stringify(data);
+ clearFilters();
+});
+await p.setViewportSize({width:320,height:844});
+await p.locator('#weekFilter').selectOption('4');
+await p.locator('#dayTabs [data-log-day="Push"]').press('Enter');
+assert.equal(await p.locator('#weekFilter').inputValue(),'4');
+assert.equal(await p.locator('#dayTabs [data-log-day="Push"]').getAttribute('aria-pressed'),'true');
+assert.equal(await p.locator('#dayTabs [data-log-day="Push"]').evaluate(el=>el===document.activeElement),true);
+await p.locator('#search').fill('Bench 2026-12-08');
+await p.waitForFunction(()=>$('resultCount').textContent==='2 matches • showing 2');
+assert.deepEqual(await p.locator('.compactLogTitle').allTextContents(),['Bench latest','Bench older']);
+await p.evaluate(()=>rebuild());
+assert.equal(await p.locator('#weekFilter').inputValue(),'4');
+assert.equal(await p.locator('#search').inputValue(),'Bench 2026-12-08');
+for(const selector of ['#search','#weekFilter','#dayTabs'])assert(await p.locator(selector).isVisible(),selector+' should stay visible');
+assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+assert.equal(await p.evaluate(()=>JSON.stringify(data)===qaFilteredOriginal),true);
+assert.equal(backend,0);console.log('PASS ['+engine+']: named search/filters/edit controls, live result status, Enter/Space pagination focus through final batch, immutable fixture and zero backend calls');
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
