@@ -67,9 +67,11 @@ for(const lang of ['en','ar']){
   assert(fits,lang+' '+width+' supplement row overflow or small action');
  }
  const complete=supplement.locator('.reminderTop button');
+ assert.equal(await supplement.locator('.reminderTime').getAttribute('dir'),'ltr');
  await complete.focus();
  await p.keyboard.press('Enter');
  assert.equal(await complete.getAttribute('aria-pressed'),'true');
+ assert(await supplement.evaluate(card=>card.classList.contains('done')));
  assert.equal(await complete.evaluate(button=>button===document.activeElement),true);
  await p.keyboard.press('Space');
  assert.equal(await complete.getAttribute('aria-pressed'),'false');

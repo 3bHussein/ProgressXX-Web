@@ -1980,17 +1980,33 @@ body .bottomNav{background:var(--card)!important;border-color:var(--line)!import
 }
 </style>
 <style id="px-daily-supplement-mobile">
-#dailyReminderGrid .reminderTop>div{min-width:0}
-#dailyReminderGrid .reminderMeta{overflow-wrap:anywhere}
-@media (max-width:600px){
-  #dailyReminderGrid .reminderTop{
-    display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(88px,auto);
-    gap:8px;
-  }
-  #dailyReminderGrid .reminderTop>.btn{max-width:100%;padding-inline:8px}
-  #dailyReminderGrid .reminderCard.done{border-inline-start:3px solid var(--accent2)}
+#dailyReminderGrid .reminderCard{border-inline-start:3px solid var(--line)}
+#dailyReminderGrid .reminderTop{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,auto);
+  align-items:center;gap:8px;
 }
+#dailyReminderGrid .reminderTop>div{min-width:0}
+#dailyReminderGrid .reminderMeta{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 6px;margin-block-start:3px;
+  overflow-wrap:anywhere;
+}
+#dailyReminderGrid .reminderTime{
+  padding:1px 6px;border-radius:6px;background:var(--soft);font-variant-numeric:tabular-nums;
+}
+#dailyReminderGrid .reminderTop>.btn{
+  min-height:46px;max-width:100%;padding-inline:8px;white-space:normal;
+}
+#dailyReminderGrid .reminderCard.done{
+  border-inline-start-color:var(--accent2);
+  background:color-mix(in srgb,var(--accent2) 8%,var(--card2));
+}
+#dailyReminderGrid .reminderCard.done .reminderTop>.btn{
+  background:color-mix(in srgb,var(--accent2) 14%,var(--card))!important;
+  color:var(--accent2)!important;border-color:var(--accent2);
+}
+#daily .pxDailySupplementStats{gap:6px}
+#daily .pxDailySupplementStats .stat{padding:8px 10px}
+#daily .pxDailySupplementStats .stat b{font-variant-numeric:tabular-nums}
 </style>
 <style id="px-compact-settings">
 @media (max-width:600px){
@@ -10064,9 +10080,9 @@ function renderDaily(){
       <div class="reminderTop">
         <div>
           <div class="reminderName">${esc(r.name)}</div>
-          <div class="reminderMeta">${esc(r.amount||'')} ${r.time?'• '+esc(r.time):''}</div>
+          <div class="reminderMeta">${r.amount?'<bdi>'+esc(r.amount)+'</bdi>':''}${r.time?'<bdi class="reminderTime" dir="ltr">'+esc(r.time)+'</bdi>':''}</div>
         </div>
-        <button aria-pressed="${done}" class="btn ${done?'primary':'soft'}" onclick="toggleDailyDone('${esc(r.id)}')">${done?'✓ Done':'Mark done'}</button>
+        <button type="button" aria-pressed="${done}" class="btn ${done?'primary':'soft'}" onclick="toggleDailyDone('${esc(r.id)}')">${done?'✓ Done':'Mark done'}</button>
       </div>
       <details class="pxReminderEdit"><summary>Edit reminder</summary><div class="reminderControls">
         <input aria-label="Supplement / reminder" value="${esc(r.name)}" onchange="editDailyReminder('${esc(r.id)}','name',this.value)">
