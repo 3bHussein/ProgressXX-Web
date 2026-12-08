@@ -1980,17 +1980,33 @@ body .bottomNav{background:var(--card)!important;border-color:var(--line)!import
 }
 </style>
 <style id="px-daily-supplement-mobile">
-#dailyReminderGrid .reminderTop>div{min-width:0}
-#dailyReminderGrid .reminderMeta{overflow-wrap:anywhere}
-@media (max-width:600px){
-  #dailyReminderGrid .reminderTop{
-    display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(88px,auto);
-    gap:8px;
-  }
-  #dailyReminderGrid .reminderTop>.btn{max-width:100%;padding-inline:8px}
-  #dailyReminderGrid .reminderCard.done{border-inline-start:3px solid var(--accent2)}
+#dailyReminderGrid .reminderCard{border-inline-start:3px solid var(--line)}
+#dailyReminderGrid .reminderTop{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,auto);
+  align-items:center;gap:8px;
 }
+#dailyReminderGrid .reminderTop>div{min-width:0}
+#dailyReminderGrid .reminderMeta{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 6px;margin-block-start:3px;
+  overflow-wrap:anywhere;
+}
+#dailyReminderGrid .reminderTime{
+  padding:1px 6px;border-radius:6px;background:var(--soft);font-variant-numeric:tabular-nums;
+}
+#dailyReminderGrid .reminderTop>.btn{
+  min-height:46px;max-width:100%;padding-inline:8px;white-space:normal;
+}
+#dailyReminderGrid .reminderCard.done{
+  border-inline-start-color:var(--accent2);
+  background:color-mix(in srgb,var(--accent2) 8%,var(--card2));
+}
+#dailyReminderGrid .reminderCard.done .reminderTop>.btn{
+  background:color-mix(in srgb,var(--accent2) 14%,var(--card))!important;
+  color:var(--accent2)!important;border-color:var(--accent2);
+}
+#daily .pxDailySupplementStats{gap:6px}
+#daily .pxDailySupplementStats .stat{padding:8px 10px}
+#daily .pxDailySupplementStats .stat b{font-variant-numeric:tabular-nums}
 </style>
 <style id="px-compact-settings">
 @media (max-width:600px){
@@ -10064,9 +10080,9 @@ function renderDaily(){
       <div class="reminderTop">
         <div>
           <div class="reminderName">${esc(r.name)}</div>
-          <div class="reminderMeta">${esc(r.amount||'')} ${r.time?'• '+esc(r.time):''}</div>
+          <div class="reminderMeta">${r.amount?'<bdi>'+esc(r.amount)+'</bdi>':''}${r.time?'<bdi class="reminderTime" dir="ltr">'+esc(r.time)+'</bdi>':''}</div>
         </div>
-        <button aria-pressed="${done}" class="btn ${done?'primary':'soft'}" onclick="toggleDailyDone('${esc(r.id)}')">${done?'✓ Done':'Mark done'}</button>
+        <button type="button" aria-pressed="${done}" class="btn ${done?'primary':'soft'}" onclick="toggleDailyDone('${esc(r.id)}')">${done?'✓ Done':'Mark done'}</button>
       </div>
       <details class="pxReminderEdit"><summary>Edit reminder</summary><div class="reminderControls">
         <input aria-label="Supplement / reminder" value="${esc(r.name)}" onchange="editDailyReminder('${esc(r.id)}','name',this.value)">
@@ -12321,7 +12337,7 @@ function pxOpenProgressReference(selector){go('analytics');const details=$('pxPr
 function pxDailyManage(){go('settings');pxShowSettingsCategory('pxSettingsHub','Preferences & tools');const d=$('pxDailyManagement');d.open=true;d.scrollIntoView({behavior:pxScrollBehavior(),block:'start'});d.querySelector('summary').focus({preventScroll:true})}
 function pxRenderDailyWorkspace(){
  if(!$('pxDailyManagement'))return;const grid=$('dailyReminderGrid'),manage=$('pxDailyManageList'),old=new Map([...manage.children].map(n=>[n.dataset.dailyId,n])),items=[];
- [...grid.children].forEach((card,i)=>{const row=dailyReminders[i];if(!row)return;card.dataset.dailyId=String(row.id);card.querySelector('.pxDailyMove')?.remove();const edit=card.querySelector('details')||old.get(String(row.id))?.querySelector('details');if(edit){const item=pxWorkspaceNode('div',undefined,'pxDailyManageItem');item.removeAttribute('data-px-user');item.dataset.dailyId=String(row.id);item.append(pxWorkspaceNode('b',row.name),edit);items.push(item)}const meta=card.querySelector('.reminderMeta');if(meta)meta.textContent=row.amount||'';
+ [...grid.children].forEach((card,i)=>{const row=dailyReminders[i];if(!row)return;card.dataset.dailyId=String(row.id);card.querySelector('.pxDailyMove')?.remove();const edit=card.querySelector('details')||old.get(String(row.id))?.querySelector('details');if(edit){const item=pxWorkspaceNode('div',undefined,'pxDailyManageItem');item.removeAttribute('data-px-user');item.dataset.dailyId=String(row.id);item.append(pxWorkspaceNode('b',row.name),edit);items.push(item)}
  const move=pxWorkspaceNode('div',undefined,'pxDailyMove');move.hidden=!pxDailyArrange;for(const [direction,en,ar] of [[-1,'Move up','تحريك لأعلى'],[1,'Move down','تحريك لأسفل']]){const b=pxWorkspaceButton(en,ar,()=>pxMoveDaily(String(row.id),direction));b.dataset.move=direction;b.disabled=i+direction<0||i+direction>=dailyReminders.length;b.setAttribute('aria-label',pxExplain(en,ar)+' · '+row.name);move.append(b)}card.append(move);card.querySelector('.pxDailyDisabled')?.remove();if(!normalizeReminderEnabled(row.enabled)){const small=pxWorkspaceNode('small',pxExplain('Not included in today’s completion','مش محسوب ضمن إنجاز النهارده'),'pxDailyDisabled');card.append(small)}});
  manage.replaceChildren(...items);
  $('pxDailyArrange').textContent=pxDailyArrange?pxExplain('Finish arranging','إنهاء الترتيب'):pxExplain('Arrange','ترتيب');$('pxDailyArrange').setAttribute('aria-pressed',String(pxDailyArrange));
