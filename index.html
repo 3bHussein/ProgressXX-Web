@@ -2319,10 +2319,30 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
 <style id="px-workout-swap-style">
 #pxWorkoutSwapAction{min-height:44px;margin-block:6px}
 #pxWorkoutSwapAction[hidden],#pxWorkoutSwapDialog [hidden]{display:none}
-#pxWorkoutSwapDialog label{display:grid;gap:4px;margin-block:8px}
-#pxWorkoutSwapDialog input,#pxWorkoutSwapDialog select{width:100%;min-width:0;min-height:44px}
-#pxWorkoutSwapDialog .actions .btn{min-height:44px}
-#pxWorkoutSwapDialog p{overflow-wrap:anywhere}
+#pxWorkoutSwapDialog{color:var(--text);padding:0;max-width:calc(100% - 16px)}
+#pxWorkoutSwapDialog h3{margin:0;font-size:21px;line-height:1.3}
+#pxWorkoutSwapDialog p{margin:0;overflow-wrap:anywhere}
+.pxSwapDialogBody{display:grid;gap:12px;padding:16px}
+.pxSwapContext{display:grid;gap:3px;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:8px 10px;overflow-wrap:anywhere}
+.pxSwapContext small,.pxSwapPreview small{color:var(--muted)}
+.pxSwapMode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#pxWorkoutSwapDialog .pxSwapMode .btn{min-height:48px;white-space:normal;line-height:1.3;justify-content:center;padding:6px;font-size:13px}
+#pxWorkoutSwapDialog .pxSwapMode .btn[aria-pressed="true"]{border-color:var(--accent2);color:var(--mint-on-accent)!important;background:var(--accent2)!important}
+#pxWorkoutSwapDialog label{display:grid;gap:5px;font-size:13px;font-weight:700}
+#pxWorkoutSwapDialog input,#pxWorkoutSwapDialog select{width:100%;min-width:0;min-height:44px;font-size:16px}
+.pxWorkoutSwapFields,.pxSwapSuggestions,.pxSwapPreview{display:grid;gap:6px}
+#pxWorkoutSwapDialog .pxSwapSuggestions button{min-height:44px;justify-content:flex-start;text-align:start;white-space:normal;overflow-wrap:anywhere}
+.pxSwapPreview>div{padding:8px 10px;border:1px solid var(--line);border-radius:10px;display:grid;gap:4px;overflow-wrap:anywhere}
+#pxWorkoutSwapDialog .pxSwapFooter{
+  display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;
+  position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);
+  padding:10px 16px max(10px,env(safe-area-inset-bottom))
+}
+#pxWorkoutSwapDialog .pxSwapFooter .btn{min-height:44px;justify-content:center;white-space:normal}
+#pxWorkoutSwapDialog .pxSwapFooter .btn:disabled{opacity:.5}
+@media(max-width:600px){
+ #pxWorkoutSwapDialog{inset:auto 0 0;width:100%;max-width:100%;margin:0 auto;border-radius:22px 22px 0 0;max-height:min(88dvh,680px)}
+}
 </style>
 </head>
 <body>
@@ -5741,21 +5761,32 @@ function pxOpenWorkoutSwap(){
   dialog.id='pxWorkoutSwapDialog';
   const title=pxWorkspaceNode('h3',pxExplain('Replace exercise','استبدل التمرين'));
   title.id='pxWorkoutSwapTitle';
+  title.tabIndex=-1;
+  const context=pxWorkspaceNode('div',undefined,'pxSwapContext');
+  context.append(pxWorkspaceNode('small',day+' · W'+week),pxWorkspaceNode('strong',from));
+  context.dir='auto';
   dialog.setAttribute('aria-labelledby',title.id);
   const field=(en,ar,input)=>{
     const label=pxWorkspaceNode('label');
     label.append(pxWorkspaceNode('span',pxExplain(en,ar)),input);
     return label;
   };
-  const mode=pxWorkspaceNode('select');
-  mode.append(new Option(pxExplain('Replace on this day','استبدال في اليوم ده'),''),new Option(pxExplain('Swap with another day','تبديل مع يوم تاني'),'swap'));
+  let swapping=false;
+  const modeGroup=pxWorkspaceNode('div',undefined,'pxSwapMode');
+  modeGroup.setAttribute('role','group');
+  modeGroup.setAttribute('aria-label',pxExplain('Change type','نوع التغيير'));
+  const replaceMode=pxWorkspaceButton('Replace on this day','استبدال في اليوم ده',()=>{swapping=false;update()});
+  const swapMode=pxWorkspaceButton('Swap with another day','تبديل مع يوم تاني',()=>{swapping=true;update()});
+  modeGroup.append(replaceMode,swapMode);
   const name=pxWorkspaceNode('input');
   name.maxLength=160;
-  name.setAttribute('list','pxWorkoutSwapNames');
-  const suggestions=pxWorkspaceNode('datalist');
-  suggestions.id='pxWorkoutSwapNames';
-  for(const value of exercisesForDay(''))suggestions.append(new Option(value,value));
-  const custom=field('Replacement exercise','اسم التمرين البديل',name);
+  name.placeholder=pxExplain('Search or type an exercise','ابحث أو اكتب اسم تمرين');
+  name.dir='auto';
+  name.autocomplete='off';
+  const knownNames=exercisesForDay('').filter(value=>normWorkoutText(value)!==normWorkoutText(from));
+  const suggestions=pxWorkspaceNode('div',undefined,'pxSwapSuggestions');
+  const custom=pxWorkspaceNode('div',undefined,'pxWorkoutSwapFields');
+  custom.append(field('Replacement exercise','اسم التمرين البديل',name),suggestions);
   const otherDay=pxWorkspaceNode('select'),otherExercise=pxWorkspaceNode('select');
   otherDay.append(new Option(pxExplain('Choose a day','اختار يوم'),''));
   for(const value of editorTrainingDays().filter(value=>normWorkoutText(value)!==normWorkoutText(day))){
@@ -5763,21 +5794,21 @@ function pxOpenWorkoutSwap(){
   }
   const swapFields=pxWorkspaceNode('div',undefined,'pxWorkoutSwapFields');
   swapFields.append(field('Other day','اليوم التاني',otherDay),field('Exercise on that day','التمرين في اليوم التاني',otherExercise));
-  const preview=pxWorkspaceNode('p'),status=pxWorkspaceNode('p');
+  const preview=pxWorkspaceNode('div',undefined,'pxSwapPreview'),status=pxWorkspaceNode('p',undefined,'tiny muted');
   status.setAttribute('role','status');
   const apply=pxWorkspaceButton('Apply for this week','طبّق للأسبوع ده',()=>{
     if(workoutSession!==session||pxSafetyScope()!==scope||currentSessionExercise()!==from){dialog.close();return;}
-    const to=mode.value?otherExercise.value:name.value.trim().replace(/\s+/g,' ');
+    const to=swapping?otherExercise.value:name.value.trim().replace(/\s+/g,' ');
     const changes=[{day,week,from,to}];
-    if(mode.value&&otherDay.value)changes.push({day:otherDay.value,week,from:to,to:from});
+    if(swapping&&otherDay.value)changes.push({day:otherDay.value,week,from:to,to:from});
     const existing=pxWorkoutWeekSwaps(),error=pxWorkoutSwapError(changes,existing);
-    if(error){status.textContent=error;return;}
+    if(error){status.hidden=false;status.textContent=error;return;}
     if(pxSessionDraft()&&!confirm(pxExplain('Discard the unsaved draft for the original exercise?','تجاهل المسودة غير المحفوظة للتمرين الأصلي؟')))return;
     const next={...session,exercises:session.exercises.slice(),drafts:{...session.drafts}};
     next.exercises[next.index]=to;
     delete next.drafts[from];
     try{pxPersistDayChanges([[WORKOUT_WEEK_SWAPS_KEY,JSON.stringify([...existing,...changes])],[WORKOUT_SESSION_KEY,JSON.stringify(next)]]);}
-    catch{status.textContent=pxExplain('Could not save the change. Try again.','تعذّر حفظ التبديل. جرّب تاني.');return;}
+    catch{status.hidden=false;status.textContent=pxExplain('Could not save the change. Try again.','تعذّر حفظ التبديل. جرّب تاني.');return;}
     workoutSession=next;
     scheduleAutoBackup();
     scheduleCloudProfileSync();
@@ -5787,28 +5818,54 @@ function pxOpenWorkoutSwap(){
   });
   apply.classList.replace('soft','primary');
   const update=()=>{
-    custom.hidden=!!mode.value;
-    swapFields.hidden=!mode.value;
-    const to=mode.value?otherExercise.value:name.value.trim();
-    preview.textContent=to?day+' · '+from+' → '+to+(mode.value?' | '+otherDay.value+' · '+to+' → '+from:''):'W'+week+' · '+day+' · '+from;
+    custom.hidden=swapping;
+    swapFields.hidden=!swapping;
+    replaceMode.setAttribute('aria-pressed',String(!swapping));
+    swapMode.setAttribute('aria-pressed',String(swapping));
+    const to=swapping?otherExercise.value:name.value.trim();
+    const query=normWorkoutText(name.value);
+    const matches=!swapping&&query&&!knownNames.some(value=>normWorkoutText(value)===query)
+      ?knownNames.filter(value=>normWorkoutText(value).includes(query)).slice(0,4):[];
+    suggestions.replaceChildren(...matches.map(value=>pxWorkspaceButton(value,value,()=>{
+      name.value=value;
+      update();
+      name.focus({preventScroll:true});
+    })));
+    preview.replaceChildren();
+    if(to){
+      for(const [previewDay,original,replacement] of [[day,from,to],...(swapping?[[otherDay.value,to,from]]:[])]){
+        const row=pxWorkspaceNode('div');
+        const change=pxWorkspaceNode('strong',original+' → '+replacement);
+        change.dir='auto';
+        row.append(pxWorkspaceNode('small',previewDay),change);
+        preview.append(row);
+      }
+    }
+    preview.hidden=!to;
     apply.disabled=!to;
     status.textContent='';
+    status.hidden=true;
   };
   const refreshExercises=()=>{
+    otherExercise.disabled=!otherDay.value;
     const options=otherDay.value?pxApplyWorkoutWeekSwaps(orderedExercisesForDay(otherDay.value,week),otherDay.value,week).map(value=>new Option(value,value)):[];
     otherExercise.replaceChildren(new Option(pxExplain('Choose an exercise','اختار تمرين'),''),...options);
     update();
   };
   otherDay.onchange=refreshExercises;
-  otherExercise.onchange=mode.onchange=name.oninput=update;
+  otherExercise.onchange=name.oninput=update;
+  swapMode.disabled=otherDay.options.length<=1;
   const cancel=pxWorkspaceButton('Cancel','إلغاء',()=>dialog.close());
-  const actions=pxWorkspaceNode('div',undefined,'actions');
+  const actions=pxWorkspaceNode('div',undefined,'pxSwapFooter');
   actions.append(apply,cancel);
-  dialog.append(title,field('Change type','نوع التغيير',mode),custom,swapFields,suggestions,preview,status,actions);
+  const body=pxWorkspaceNode('div',undefined,'pxSwapDialogBody');
+  body.append(title,context,modeGroup,custom,swapFields,preview,status);
+  dialog.append(body,actions);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   document.body.append(dialog);
   refreshExercises();
   dialog.showModal();
+  title.focus({preventScroll:true});
 }
 function saveWorkoutSessionState(){
   if(workoutSession)PXStore.setItem(WORKOUT_SESSION_KEY,JSON.stringify(workoutSession));
