@@ -86,6 +86,51 @@ const {browserType,engine}=require('./helpers/browser-engine.cjs');
  await page.locator('[data-set-reps="2"]').fill('6');assert.equal(await save(),'Completed,20*8 machine,25*6');
  await open('20*8,25*6');assert.equal(await page.locator('#sessionPerformance').isVisible(),false);
  await page.locator('[data-set-reps="1"]').fill('7');assert.equal(await save(),'20*8,25*7');
+ await page.evaluate(()=>{
+  data=[
+   {id:'curl',day:'Anterior',exercise:'Biceps',week:21,date:'2026-10-17',status:'Completed',performance:'10*8'},
+   {id:'flat',day:'Anterior',exercise:'Flat Smith',week:21,date:'2026-10-17',status:'Completed',performance:'40*8'},
+   {id:'tri',day:'Posterior',exercise:'Triceps',week:21,date:'2026-10-18',status:'Completed',performance:'20*8'},
+   {id:'row',day:'Posterior',exercise:'Row',week:21,date:'2026-10-18',status:'Completed',performance:'50*8'}
+  ];
+  PXStore.setItem(KEY,JSON.stringify(data));
+  window.qaStartDay=(day,date)=>{
+   workoutSession={day,week:22,date,exercises:pxApplyWorkoutWeekSwaps(orderedExercisesForDay(day,22),day,22),index:0};
+   $('workoutSessionOverlay').classList.add('show');$('sessionBody').classList.remove('hide');$('sessionSummary').classList.remove('show');
+   renderWorkoutSession();
+  };
+  qaStartDay('Anterior','2026-10-20');
+ });
+ await page.locator('#pxWorkoutSwapAction').click();
+ const swap=page.locator('#pxWorkoutSwapDialog');
+ await swap.locator('select').nth(0).selectOption('swap');
+ await swap.locator('select').nth(1).selectOption('Posterior');
+ await swap.locator('select').nth(2).selectOption('Triceps');
+ await swap.getByRole('button',{name:'Apply for this week'}).click();
+ assert.equal(await page.locator('#sessionExerciseName').textContent(),'Triceps');
+ assert.match(await page.locator('#pxWorkoutSwapNote').textContent(),/Biceps/);
+ assert.deepEqual(await page.evaluate(()=>pxApplyWorkoutWeekSwaps(orderedExercisesForDay('Posterior',22),'Posterior',22)),['Biceps','Row']);
+ await page.evaluate(()=>{$('sessionPerformance').value='21*8';pxSessionRenderSetEditor();sessionSaveNext()});
+ assert.equal(await page.locator('#sessionExerciseName').textContent(),'Flat Smith');
+ await page.locator('#pxWorkoutSwapAction').click();
+ await swap.locator('input').fill('Incline chest press');
+ await swap.getByRole('button',{name:'Apply for this week'}).click();
+ await page.evaluate(()=>{$('sessionPerformance').value='35*8';pxSessionRenderSetEditor();sessionSaveNext()});
+ await page.reload();await page.waitForFunction(()=>window.qaReady);
+ await page.evaluate(()=>{
+   const exercises=pxApplyWorkoutWeekSwaps(orderedExercisesForDay('Posterior',22),'Posterior',22);
+   workoutSession={day:'Posterior',week:22,date:'2026-10-21',exercises,index:0};
+   $('workoutSessionOverlay').classList.add('show');$('sessionBody').classList.remove('hide');renderWorkoutSession();
+ });
+ await page.evaluate(()=>{$('sessionPerformance').value='12*8';pxSessionRenderSetEditor();sessionSaveNext()});
+ await page.locator('#pxWorkoutSwapAction').click();
+ await swap.locator('input').fill('Triceps');
+ await swap.getByRole('button',{name:'Apply for this week'}).click();
+ await page.evaluate(()=>{$('sessionPerformance').value='22*8';pxSessionRenderSetEditor();sessionSaveNext()});
+ assert.deepEqual(await page.evaluate(()=>data.filter(r=>r.week===22).map(r=>[r.day,r.date,r.exercise])),
+  [['Anterior','2026-10-20','Triceps'],['Anterior','2026-10-20','Incline chest press'],['Posterior','2026-10-21','Biceps'],['Posterior','2026-10-21','Triceps']]);
+ assert.deepEqual(await page.evaluate(()=>orderedExercisesForDay('Anterior',23)),['Biceps','Flat Smith']);
+ assert.deepEqual(await page.evaluate(()=>orderedExercisesForDay('Posterior',23)),['Triceps','Row']);
  assert.deepEqual(dialogs,[]);assert.deepEqual(errors,[]);
  console.log('PASS '+engine+': mixed/text-only/numeric sets, add/edit/remove, raw fallback, partial guards, real save and reload');
  }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

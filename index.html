@@ -2316,6 +2316,14 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
  #log .logSearchBar select,#log .logSearchBar button{min-height:44px}
 }
 </style>
+<style id="px-workout-swap-style">
+#pxWorkoutSwapAction{min-height:44px;margin-block:6px}
+#pxWorkoutSwapAction[hidden],#pxWorkoutSwapDialog [hidden]{display:none}
+#pxWorkoutSwapDialog label{display:grid;gap:4px;margin-block:8px}
+#pxWorkoutSwapDialog input,#pxWorkoutSwapDialog select{width:100%;min-width:0;min-height:44px}
+#pxWorkoutSwapDialog .actions .btn{min-height:44px}
+#pxWorkoutSwapDialog p{overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <div class="app">
@@ -3489,6 +3497,7 @@ const SYNC_META_KEY='progressx-sync-meta-v1';
 let workoutSyncBusy=false;
 let workoutLastCloudCheck=0;
 let workoutLifecycleTimer=null;
+const WORKOUT_WEEK_SWAPS_KEY='progressx-workout-week-swaps-v1';
 const WORKOUT_SESSION_KEY='progressx-active-workout-session-v1';
 const WORKOUT_TEMPLATES_KEY='progressx-workout-templates-v1';
 let workoutSession=null;
@@ -3768,6 +3777,11 @@ function closedTrainingDaysForWeek(week){
     data.filter(x=>Number(x.week)===Number(week)&&['Completed','Skipped'].includes(String(x.status||'')))
         .map(x=>x.day).filter(Boolean)
   );
+  for(const swap of pxWorkoutWeekSwaps()){
+    if(swap.week===Number(week)&&!data.some(row=>Number(row.week)===swap.week&&
+      normWorkoutText(row.day)===normWorkoutText(swap.day)&&normWorkoutText(row.exercise)===normWorkoutText(swap.to)&&
+      ['Completed','Skipped'].includes(row.status)))closed.delete(swap.day);
+  }
   return closed;
 }
 function isWeekComplete(week){
@@ -3866,7 +3880,8 @@ function createEditorTrainingDay(){
 }
 function exercisesForDay(day){
  const planned=pxManagedDay(day);if(planned)return (planned.exercises||[]).map(pxExerciseLabel).filter(Boolean);
- const history=[...new Set(data.filter(x=>!day||String(x.day)===String(day)).map(x=>String(x.exercise||'').trim()).filter(Boolean))];
+ const swaps=pxWorkoutWeekSwaps();
+ const history=[...new Set(data.filter(x=>(!day||String(x.day)===String(day))&&!pxIsWeekSwapLog(x,swaps)).map(x=>String(x.exercise||'').trim()).filter(Boolean))];
  const templates=workoutTemplates().filter(t=>!day||String(t.day||'')===String(day)).flatMap(t=>Array.isArray(t.exercises)?t.exercises:[]);
  return [...new Set([...history,...templates.map(x=>typeof x==='string'?x:String(x?.exercise||x?.name||'')).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
 }
@@ -5440,7 +5455,7 @@ function startWorkoutTemplate(id){
   if(!t||!Array.isArray(t.exercises)||!t.exercises.length)return;
   const overlay=$('workoutSessionOverlay');if(!overlay)return;
   skipRestTimer();
-  workoutSession={day:t.day||t.name,week:activeWeek(),date:localDateKey(),exercises:[...t.exercises],index:0,startedAt:new Date().toISOString(),templateId:t.id,templateName:t.name,routinePlan:clone(t.exerciseConfig||{})};
+  workoutSession={day:t.day||t.name,week:activeWeek(),date:localDateKey(),exercises:pxApplyWorkoutWeekSwaps(t.exercises,t.day||t.name,activeWeek()),index:0,startedAt:new Date().toISOString(),templateId:t.id,templateName:t.name,routinePlan:clone(t.exerciseConfig||{})};
   saveWorkoutSessionState();
   overlay.classList.add('show');
   $('sessionSummary')?.classList.remove('show');
@@ -5650,7 +5665,8 @@ function renderWorkoutTemplates(){
 
 function orderedExercisesForDay(day,week=activeWeek()){
  if(pxManagedDay(day))return exercisesForDay(day).slice();
-  const prior=data.filter(r=>String(r.day)===String(day)&&Number(r.week)<Number(week)&&r.exercise);
+  const swaps=pxWorkoutWeekSwaps();
+  const prior=data.filter(r=>String(r.day)===String(day)&&Number(r.week)<Number(week)&&r.exercise&&!pxIsWeekSwapLog(r,swaps));
   const weeks=[...new Set(prior.map(r=>Number(r.week)||0))].sort((a,b)=>b-a);
   const order=[];
   if(weeks.length){
@@ -5663,6 +5679,136 @@ function orderedExercisesForDay(day,week=activeWeek()){
     if(!order.some(x=>x.toLowerCase()===n.toLowerCase()))order.push(n);
   });
   return order;
+}
+function pxValidWorkoutWeekSwaps(rows){
+  return Array.isArray(rows)?rows.filter(row=>row&&Number.isInteger(row.week)&&row.week>=1&&row.week<=999&&
+    [row.day,row.from,row.to].every(value=>typeof value==='string'&&value.trim())&&
+    normWorkoutText(row.from)!==normWorkoutText(row.to)):[];
+}
+function pxWorkoutWeekSwaps(){
+  try{return pxValidWorkoutWeekSwaps(JSON.parse(PXStore.getItem(WORKOUT_WEEK_SWAPS_KEY)||'[]'))}
+  catch{return []}
+}
+function pxIsWeekSwapLog(row,swaps){
+  return swaps.some(swap=>swap.week===Number(row.week)&&normWorkoutText(swap.day)===normWorkoutText(row.day)&&
+    normWorkoutText(swap.to)===normWorkoutText(row.exercise));
+}
+function pxApplyWorkoutWeekSwaps(exercises,day,week){
+  const slots=new Map(pxWorkoutWeekSwaps().filter(row=>row.week===week&&normWorkoutText(row.day)===normWorkoutText(day))
+    .map(row=>[normWorkoutText(row.from),row.to]));
+  return exercises.map(exercise=>slots.get(normWorkoutText(exercise))||exercise);
+}
+function pxWorkoutSwapError(changes,existing){
+  for(const {day,week,from,to} of changes){
+    const names=[from,to].map(normWorkoutText);
+    if(!names[1]||names[0]===names[1])return pxExplain('Choose a different exercise.','اختار تمرين مختلف.');
+    if(existing.some(row=>row.week===week&&normWorkoutText(row.day)===normWorkoutText(day)&&
+      (normWorkoutText(row.from)===names[0]||names.includes(normWorkoutText(row.to)))))
+      return pxExplain('One of these exercises was already changed this week.','واحد من التمرينين اتبدّل بالفعل الأسبوع ده.');
+    if(names.some(name=>currentWeekExerciseRow(day,name,week)))
+      return pxExplain('One of these exercises already has a saved entry on this day.','واحد من التمرينين ليه سجل محفوظ بالفعل في اليوم ده.');
+    const plan=normWorkoutText(day)===normWorkoutText(workoutSession.day)?workoutSession.exercises:pxApplyWorkoutWeekSwaps(orderedExercisesForDay(day,week),day,week);
+    if(plan.some(name=>normWorkoutText(name)===names[1]))
+      return pxExplain('The replacement is already in this day’s session.','التمرين البديل موجود بالفعل في جلسة اليوم ده.');
+  }
+  return '';
+}
+function pxRenderWorkoutSwapAction(){
+  let button=$('pxWorkoutSwapAction');
+  if(!button){
+    button=pxWorkspaceButton('Replace exercise','استبدل التمرين',pxOpenWorkoutSwap);
+    button.id='pxWorkoutSwapAction';
+    $('sessionWeekDay').after(button);
+  }
+  button.textContent=pxExplain('Replace exercise','استبدل التمرين');
+  const exercise=currentSessionExercise();
+  button.hidden=!!currentWeekExerciseRow(workoutSession.day,exercise,workoutSession.week);
+  let note=$('pxWorkoutSwapNote');
+  if(!note){
+    note=pxWorkspaceNode('p',undefined,'tiny muted');note.id='pxWorkoutSwapNote';
+    button.after(note);
+  }
+  const change=pxWorkoutWeekSwaps().find(row=>row.week===workoutSession.week&&normWorkoutText(row.day)===normWorkoutText(workoutSession.day)&&normWorkoutText(row.to)===normWorkoutText(exercise));
+  note.hidden=!change;
+  note.textContent=change?pxExplain('Replaces this week: ','بدل التمرين ده للأسبوع الحالي: ')+change.from:'';
+
+}
+function pxOpenWorkoutSwap(){
+  const session=workoutSession,scope=pxSafetyScope(),from=currentSessionExercise();
+  if(!session||!from||$('pxWorkoutSwapDialog')?.open)return;
+  const {day,week}=session;
+  const dialog=pxWorkspaceNode('dialog',undefined,'pxNavDialog');
+  dialog.id='pxWorkoutSwapDialog';
+  const title=pxWorkspaceNode('h3',pxExplain('Replace exercise','استبدل التمرين'));
+  title.id='pxWorkoutSwapTitle';
+  dialog.setAttribute('aria-labelledby',title.id);
+  const field=(en,ar,input)=>{
+    const label=pxWorkspaceNode('label');
+    label.append(pxWorkspaceNode('span',pxExplain(en,ar)),input);
+    return label;
+  };
+  const mode=pxWorkspaceNode('select');
+  mode.append(new Option(pxExplain('Replace on this day','استبدال في اليوم ده'),''),new Option(pxExplain('Swap with another day','تبديل مع يوم تاني'),'swap'));
+  const name=pxWorkspaceNode('input');
+  name.maxLength=160;
+  name.setAttribute('list','pxWorkoutSwapNames');
+  const suggestions=pxWorkspaceNode('datalist');
+  suggestions.id='pxWorkoutSwapNames';
+  for(const value of exercisesForDay(''))suggestions.append(new Option(value,value));
+  const custom=field('Replacement exercise','اسم التمرين البديل',name);
+  const otherDay=pxWorkspaceNode('select'),otherExercise=pxWorkspaceNode('select');
+  otherDay.append(new Option(pxExplain('Choose a day','اختار يوم'),''));
+  for(const value of editorTrainingDays().filter(value=>normWorkoutText(value)!==normWorkoutText(day))){
+    otherDay.append(new Option(editorDayLabel(value),value));
+  }
+  const swapFields=pxWorkspaceNode('div',undefined,'pxWorkoutSwapFields');
+  swapFields.append(field('Other day','اليوم التاني',otherDay),field('Exercise on that day','التمرين في اليوم التاني',otherExercise));
+  const preview=pxWorkspaceNode('p'),status=pxWorkspaceNode('p');
+  status.setAttribute('role','status');
+  const apply=pxWorkspaceButton('Apply for this week','طبّق للأسبوع ده',()=>{
+    if(workoutSession!==session||pxSafetyScope()!==scope||currentSessionExercise()!==from){dialog.close();return;}
+    const to=mode.value?otherExercise.value:name.value.trim().replace(/\s+/g,' ');
+    const changes=[{day,week,from,to}];
+    if(mode.value&&otherDay.value)changes.push({day:otherDay.value,week,from:to,to:from});
+    const existing=pxWorkoutWeekSwaps(),error=pxWorkoutSwapError(changes,existing);
+    if(error){status.textContent=error;return;}
+    if(pxSessionDraft()&&!confirm(pxExplain('Discard the unsaved draft for the original exercise?','تجاهل المسودة غير المحفوظة للتمرين الأصلي؟')))return;
+    const next={...session,exercises:session.exercises.slice(),drafts:{...session.drafts}};
+    next.exercises[next.index]=to;
+    delete next.drafts[from];
+    try{pxPersistDayChanges([[WORKOUT_WEEK_SWAPS_KEY,JSON.stringify([...existing,...changes])],[WORKOUT_SESSION_KEY,JSON.stringify(next)]]);}
+    catch{status.textContent=pxExplain('Could not save the change. Try again.','تعذّر حفظ التبديل. جرّب تاني.');return;}
+    workoutSession=next;
+    scheduleAutoBackup();
+    scheduleCloudProfileSync();
+    dialog.close();
+    renderWorkoutSession();
+    $('pxWorkoutSwapAction').focus({preventScroll:true});
+  });
+  apply.classList.replace('soft','primary');
+  const update=()=>{
+    custom.hidden=!!mode.value;
+    swapFields.hidden=!mode.value;
+    const to=mode.value?otherExercise.value:name.value.trim();
+    preview.textContent=to?day+' · '+from+' → '+to+(mode.value?' | '+otherDay.value+' · '+to+' → '+from:''):'W'+week+' · '+day+' · '+from;
+    apply.disabled=!to;
+    status.textContent='';
+  };
+  const refreshExercises=()=>{
+    const options=otherDay.value?pxApplyWorkoutWeekSwaps(orderedExercisesForDay(otherDay.value,week),otherDay.value,week).map(value=>new Option(value,value)):[];
+    otherExercise.replaceChildren(new Option(pxExplain('Choose an exercise','اختار تمرين'),''),...options);
+    update();
+  };
+  otherDay.onchange=refreshExercises;
+  otherExercise.onchange=mode.onchange=name.oninput=update;
+  const cancel=pxWorkspaceButton('Cancel','إلغاء',()=>dialog.close());
+  const actions=pxWorkspaceNode('div',undefined,'actions');
+  actions.append(apply,cancel);
+  dialog.append(title,field('Change type','نوع التغيير',mode),custom,swapFields,suggestions,preview,status,actions);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  refreshExercises();
+  dialog.showModal();
 }
 function saveWorkoutSessionState(){
   if(workoutSession)PXStore.setItem(WORKOUT_SESSION_KEY,JSON.stringify(workoutSession));
@@ -5748,7 +5894,7 @@ function startWorkoutSession(){
   const day=$('sessionDaySelect').value;
   const week=Number($('sessionWeekSelect')?.value);
   if(!Number.isInteger(week)||week<1||week>999)return alert('Choose a valid workout week.');
-  const exercises=orderedExercisesForDay(day,week);
+  const exercises=pxApplyWorkoutWeekSwaps(orderedExercisesForDay(day,week),day,week);
   if(!exercises.length)return alert('No exercises found for this training day yet.');
   workoutSession={
     day,week,date:localDateKey(),
@@ -5779,6 +5925,7 @@ function renderWorkoutSession(){
 
   $('sessionCounter').textContent=`Exercise ${workoutSession.index+1} / ${total}`;
   $('sessionExerciseName').textContent=exercise;
+  pxRenderWorkoutSwapAction();
   $('sessionWeekDay').textContent=`W${workoutSession.week} • ${workoutSession.day} • ${workoutSession.date}`;
   const completedCount=workoutSession.exercises.filter(ex=>currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week)).length;
   $('sessionProgressFill').style.width=((completedCount/Math.max(1,total))*100)+'%';
@@ -6481,6 +6628,7 @@ function buildFullBackup(){
     exported_at:new Date().toISOString(),
     workouts:clone(data),
     workout_templates:workoutTemplates(),
+    workout_week_swaps:pxWorkoutWeekSwaps(),
     reminders:clone(dailyReminders),
     reminder_done:dailyDoneMap(),
     reminder_done_times:dailyDoneTimeMap(),
@@ -6557,6 +6705,7 @@ async function restoreFullBackup(e){
 
     PXStore.setItem(KEY,JSON.stringify(j.workouts||[]));
     PXStore.setItem(WORKOUT_TEMPLATES_KEY,JSON.stringify(Array.isArray(j.workout_templates)?j.workout_templates:[]));
+    PXStore.setItem(WORKOUT_WEEK_SWAPS_KEY,JSON.stringify(pxValidWorkoutWeekSwaps(j.workout_week_swaps)));
     PXStore.setItem(DAILY_REMINDERS_KEY,JSON.stringify(j.reminders||[]));
     PXStore.setItem(DAILY_DONE_KEY,JSON.stringify(j.reminder_done||{}));
     PXStore.setItem(DAILY_DONE_TIME_KEY,JSON.stringify(j.reminder_done_times||{}));
@@ -8998,7 +9147,7 @@ function cloudProfileParts(){
       advanced_appearance:pxSafeRead('progressxx-advanced-appearance-v1',{})
     },
     BODY:{body_measurements:bodyMeasurements()},
-    TRAINING:{workout_templates:workoutTemplates()},
+    TRAINING:{workout_templates:workoutTemplates(),workout_week_swaps:pxWorkoutWeekSwaps()},
     MEALS:{meal_planner:mealPlanner()}
   };
 }
@@ -9027,6 +9176,7 @@ function applyCloudProfilePart(kind,dataPart){
     if(Array.isArray(p.body_measurements))PXStore.setItem(BODY_MEASUREMENTS_KEY,JSON.stringify(p.body_measurements));
   }else if(kind==='TRAINING'){
     if(Array.isArray(p.workout_templates))PXStore.setItem(WORKOUT_TEMPLATES_KEY,JSON.stringify(p.workout_templates));
+    if(Array.isArray(p.workout_week_swaps))PXStore.setItem(WORKOUT_WEEK_SWAPS_KEY,JSON.stringify(pxValidWorkoutWeekSwaps(p.workout_week_swaps)));
   }else if(kind==='MEALS'){
     if(Array.isArray(p.meal_planner))PXStore.setItem(MEAL_PLANNER_KEY,JSON.stringify(p.meal_planner));
   }
