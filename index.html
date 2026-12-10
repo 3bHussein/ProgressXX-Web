@@ -2380,7 +2380,8 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
 </style>
 <style>
 #pxProgressReportEntry{order:-1;margin:0}
-#pxProgressReportEntry button{min-height:44px}
+#pxHomeReportEntry{order:0;margin:0}
+#pxHomeReportEntry button,#pxProgressReportEntry button{min-height:44px}
 #pxSettingsUpdates .pxReleaseNotes{display:grid;gap:10px;padding-inline-start:22px;line-height:1.55}
 #pxSettingsUpdates .actions a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
 </style>
@@ -2395,8 +2396,10 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
 <div class="pxMobilePageHeader"><div><h2 id="pxMobilePageTitle">Home</h2><p id="pxMobilePageDescription">Your training, food and daily habits.</p></div><time id="pxMobilePageDate" class="pxMobilePageDate" data-px-user="1"></time></div>
 
 <section id="home" class="section active">
-<div class="hero"><div class="eyebrow">Training dashboard</div><div class="weekHero"><div class="weekCircle" id="heroWeek">W19</div><div><h2 style="margin-bottom:4px">Build. Track. Progress.</h2><p style="margin:0">Your training history, notes, calculations and backups in one mobile-first app.</p></div></div><div class="actions" style="margin-top:18px"><button class="btn primary" onclick="openEditor()">＋ Log workout</button><button type="button" class="btn soft" onclick="pxOpenWeeklyReport()">Weekly workout report</button></div></div>
+<div class="hero"><div class="eyebrow">Training dashboard</div><div class="weekHero"><div class="weekCircle" id="heroWeek">W19</div><div><h2 style="margin-bottom:4px">Build. Track. Progress.</h2><p style="margin:0">Your training history, notes, calculations and backups in one mobile-first app.</p></div></div><div class="actions" style="margin-top:18px"><button class="btn primary" onclick="openEditor()">＋ Log workout</button></div></div>
 
+
+<div class="actions" id="pxHomeReportEntry"><button type="button" class="btn soft" onclick="pxOpenWeeklyReport()">Weekly workout report</button></div>
 
 <div class="panel homeOrderPlan">
   <div class="panelHead">
