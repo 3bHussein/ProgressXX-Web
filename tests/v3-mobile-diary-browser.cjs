@@ -25,9 +25,13 @@ assert.equal(await p.locator('#pxDailyWeek button').evaluateAll(es=>new Set(es.m
 const done=p.locator('#dailyReminderGrid .reminderTop button');await done.click();assert.equal(await done.getAttribute('aria-pressed'),'true');assert.equal(await p.locator('.pxDailyProgress').getAttribute('aria-valuenow'),'100');await done.click();assert.equal(await done.getAttribute('aria-pressed'),'false');
 assert.equal(await p.locator('.pxReminderEdit input').first().isVisible(),false);await p.locator('#pxDailyManageButton').click();await p.locator('.pxReminderEdit summary').click();await p.locator('.pxReminderEdit input').first().fill('Vitamin updated');await p.locator('.pxReminderEdit input').first().press('Tab');assert.equal(await p.locator('.reminderName').textContent(),'Vitamin updated');
 await p.evaluate(()=>{go('settings');pxShowSettingsHome(false)});
-assert.equal(await p.locator('.pxSettingsTile').count(),6);assert.equal(await p.locator('#pxSettingsSyncCenter').count(),0);assert.equal(await p.locator('#appScriptUrl').count(),0);
+assert.equal(await p.locator('.pxSettingsTile').count(),7);assert.equal(await p.locator('#pxSettingsSyncCenter').count(),0);assert.equal(await p.locator('#appScriptUrl').count(),0);
 await p.locator('.pxSettingsTile').filter({hasText:'Account & sync'}).click();await p.locator('#pxSettingsRecovery > summary').click();assert.equal(await p.locator('#syncCenterWorkout').isVisible(),true);
-await p.evaluate(()=>{pxShowSettingsHome(false)});await p.locator('.pxSettingsTile').filter({hasText:'Backup & recovery'}).click();assert.equal(await p.locator('#pxSettingsSnapshots').isVisible(),true);assert.equal(await p.locator('#pxSettingsHealth').isVisible(),true);assert.equal(await p.locator('#pxSettingsRepair').isVisible(),true);
+await p.evaluate(()=>{pxShowSettingsHome(false)});await p.locator('.pxSettingsTile').filter({hasText:'Backup & recovery'}).click();assert.equal(await p.locator('#pxSettingsSnapshots').isVisible(),true);assert.equal(await p.locator('#pxSettingsHealth').isVisible(),false);
+await p.evaluate(()=>pxShowSettingsHome(false));
+await p.locator('.pxSettingsTile[aria-controls="pxSettingsAdvanced"]').click();
+assert.equal(await p.locator('#pxSettingsHealth').isVisible(),true);
+assert.equal(await p.locator('#pxSettingsBackup').isVisible(),false);assert.equal(await p.locator('#pxSettingsRepair').isVisible(),true);
 for(const lang of ['en','ar'])for(const width of [320,390,768,1280]){
  await p.setViewportSize({width,height:900});await p.evaluate(lang=>pxSetUILanguage(lang),lang);
  for(const section of ['nutrition','daily','settings']){await p.evaluate(id=>{go(id);if(id==='settings')pxShowSettingsHome(false)},section);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`${lang} ${section} ${width} overflow`);}
