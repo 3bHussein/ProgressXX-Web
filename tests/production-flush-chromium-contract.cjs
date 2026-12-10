@@ -11,7 +11,7 @@ assert.ok(match,'Production flush helper not found');
   await page.goto('http://127.0.0.1:8765/prototypes/sync-delete-conflict-preview.html');
   const outcome=await page.evaluate(async source=>{
    const events=[];
-   const env={syncConflictHold:false,snapshotBaseline:'[]',snapshotDigest:p=>JSON.stringify(Object.entries(p).sort(([a],[b])=>a.localeCompare(b))),markPending:()=>{},ready:true,uploading:false,revision:1,savedRevision:0,account:'qa-user',
+   const env={localWorkspace:false,rememberDeviceSession(){},syncConflictHold:false,snapshotBaseline:'[]',snapshotDigest:p=>JSON.stringify(Object.entries(p).sort(([a],[b])=>a.localeCompare(b))),markPending:()=>{},ready:true,uploading:false,revision:1,savedRevision:0,account:'qa-user',
     values:{'progressx-reminders':'[]'},navigator:{onLine:true},Date,JSON,Error,Object,
     cloud:async(path,method='GET')=>{if(method==='GET')return [{payload:{}}];events.push('post');if(events.filter(x=>x==='post').length===1)throw Error('503');return []},
     mirrorWorkoutScheduleToTable:async()=>events.push('mirror'),
@@ -24,7 +24,7 @@ assert.ok(match,'Production flush helper not found');
    const restored={saved:env.savedRevision,clears:events.filter(x=>x==='clear').length};
    // A newer edit made before the original POST returns must remain unacknowledged.
    let unlock;const wait=new Promise(resolve=>unlock=resolve);
-   const concurrent={...env,revision:1,savedRevision:0,uploading:false,
+   const concurrent={localWorkspace:false,rememberDeviceSession(){},...env,revision:1,savedRevision:0,uploading:false,
     snapshotBaseline:'[]',values:{sample:'old'},cloud:async(path,method='GET')=>method==='GET'?[{payload:{}}]:wait,clearPending:()=>events.push('unexpected-clear'),
     mirrorWorkoutScheduleToTable:async()=>{},tell:()=>{},scheduleCloudSync:()=>{}};
    const inFlight=new Function('env','with(env){let syncRetryFailures=0;'+source+';return flush}')(concurrent);
