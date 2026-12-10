@@ -2460,3 +2460,8 @@ Initial runtime `f4b30fce2636d33798fce75b4f70d8e17a5bdfb5` passed Fast https://g
 ## 2026-12-10 — Repository discoverability
 
 - Refreshed the README introduction, feature overview, and visitor links. Existing screenshots, setup instructions, release evidence, and documentation remain available. This is a documentation change.
+
+## 2026-12-10 — Settings organization
+
+- Consolidate theme, accent, text size and density into the existing Appearance panel. Keep full backup, restore, inspection and automatic snapshots together in Backup & recovery.
+- Add a bilingual Advanced category for diagnostics, storage, data health, repair and workout-only JSON/CSV tools. Preserve the existing import, export and repair handlers and account storage. Add an in-app release note under What’s new.

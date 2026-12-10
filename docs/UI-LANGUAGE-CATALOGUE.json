@@ -788,7 +788,6 @@
   "Sun": "أحد",
   "Account & sync": "الحساب والمزامنة",
   "Account status, cloud connection and sign out": "حالة الحساب والاتصال السحابي وتسجيل الخروج",
-  "Appearance, notifications and diagnostic logs": "المظهر والإشعارات وسجلات التشخيص",
   "Backup & recovery": "النسخ الاحتياطي والاستعادة",
   "Export, restore and protect your data": "تصدير بياناتك واستعادتها وحمايتها",
   "Interface language and text direction": "لغة الواجهة واتجاه النص",
@@ -896,5 +895,10 @@
   "Filter supplements by what’s left and swap exercises for one training week.": "اعرض المكملات المتبقية وبدّل التمارين لأسبوع واحد.",
   "Workout Log keeps its filters visible and shows the latest records first.": "فلاتر سجل التمارين تفضل ظاهرة، وأحدث التسجيلات تظهر أولًا.",
   "Development log": "سجل التطوير",
-  "Release history": "سجل الإصدارات"
+  "Release history": "سجل الإصدارات",
+  "Appearance, notifications and visible sections": "المظهر والإشعارات والأقسام الظاهرة",
+  "Advanced": "متقدم",
+  "Diagnostics, data repair and workout file tools": "التشخيص وإصلاح البيانات وملفات التمارين",
+  "Workout files": "ملفات التمارين",
+  "Find diagnostics, data repair and workout file tools under Advanced.": "أدوات التشخيص وإصلاح البيانات وملفات التمارين موجودة في الإعدادات المتقدمة."
 }
