@@ -11388,7 +11388,7 @@ window.__legacyBoot=init;
  const browserStorage=window.localStorage;
  const DEVICE_SESSION_KEY=SESSION_KEY+':device';
  const DEVICE_WINDOW_MS=2*60*60*1000;
- let localWorkspace=false,reconnectInFlight=false,deviceVerifiedAt=0;
+ let localWorkspace=false,reconnectInFlight=false,signingOut=false,deviceVerifiedAt=0;
  function readDeviceSession(){
   try{
    const record=JSON.parse(browserStorage.getItem(DEVICE_SESSION_KEY)||'null');
@@ -11398,10 +11398,11 @@ window.__legacyBoot=init;
   return null;
  }
  function rememberDeviceSession(){
-  if(!deviceVerifiedAt||!auth?.refresh_token||typeof snapshotBaseline!=='string')return;
+  if(signingOut||!deviceVerifiedAt||!auth?.refresh_token||typeof snapshotBaseline!=='string')return;
   try{browserStorage.setItem(DEVICE_SESSION_KEY,JSON.stringify({session:auth,verifiedAt:deviceVerifiedAt,baseline:snapshotBaseline}))}catch{}
  }
  function forgetDeviceSession(){
+  signingOut=true;deviceVerifiedAt=0;auth=null;
   sessionStorage.removeItem(SESSION_KEY);
   browserStorage.removeItem(DEVICE_SESSION_KEY);
  }
@@ -12019,7 +12020,7 @@ window.__legacyBoot=init;
   }finally{reconnectInFlight=false}
  }
  document.getElementById('pxLogout').addEventListener('click',async()=>{await flush();if(revision!==savedRevision&&!confirm('Cloud sync is still pending. Sign out anyway? Local changes will remain on this device.'))return;forgetDeviceSession();location.reload()});
- window.addEventListener('storage',event=>{if(account&&event.key===DEVICE_SESSION_KEY&&!event.newValue){sessionStorage.removeItem(SESSION_KEY);location.reload()}});
+ window.addEventListener('storage',event=>{if(account&&event.key===DEVICE_SESSION_KEY&&!event.newValue){signingOut=true;deviceVerifiedAt=0;auth=null;sessionStorage.removeItem(SESSION_KEY);location.reload()}});
  window.addEventListener('online',()=>{if(localWorkspace){void reconnectLocalWorkspace();return}const label=document.getElementById('pxSettingsConnection');if(label)label.textContent='Connected';if(ready)void flush()});
  window.addEventListener('offline',()=>{const label=document.getElementById('pxSettingsConnection');if(label)label.textContent='Offline'});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ready)void flush();else if(localWorkspace&&!readDeviceSession())lockDeviceSession()});
