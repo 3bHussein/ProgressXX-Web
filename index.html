@@ -2380,7 +2380,7 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
 </style>
 <style>
 #pxProgressReportEntry{order:-1;margin:0}
-#pxHomeReportEntry{order:0;margin:0}
+#pxHomeReportEntry{order:1;margin:0}
 #pxHomeReportEntry button,#pxProgressReportEntry button{min-height:44px}
 #pxSettingsUpdates .pxReleaseNotes{display:grid;gap:10px;padding-inline-start:22px;line-height:1.55}
 #pxSettingsUpdates .actions a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
@@ -2400,6 +2400,22 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
 #pxHomeHub .pxHomeCardActions>.primary{min-height:54px;border-radius:16px}
 body .bottomNav .pxNavIcon svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-offset:-3px}
+</style>
+<style id="px-home-today-style">
+#pxHomeHub .pxHomeAction[data-home-card="training"]{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+#pxHomeHub [data-home-card="training"]>:is(h4,b,p){grid-column:1}
+#pxHomeHub .pxHomeTodayRing{grid-column:2;grid-row:1/4;align-self:center;position:relative;isolation:isolate;width:86px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:conic-gradient(var(--accent2) var(--score),var(--line) 0)}
+#pxHomeHub .pxHomeTodayRing::before{content:"";position:absolute;inset:6px;background:var(--card);border-radius:inherit;z-index:-1}
+#pxHomeHub .pxHomeTodayRing bdi{font-size:22px;font-weight:800}
+#pxHomeHub .pxHomeTodayRing span{font-size:10px;color:var(--muted);text-align:center;max-width:65px}
+#pxHomeHub .pxHomeCardActions{display:flex;flex-wrap:wrap;gap:6px}
+#pxHomeHub .pxHomeCardActions,#pxHomeHub .pxHomeProteinProgress{grid-column:1/-1}
+#pxHomeHub .pxHomeProteinProgress{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+#pxHomeHub .pxHomeProteinProgress progress{width:100%;height:7px;accent-color:var(--green)}
+#pxHomeHub .pxHomeTodayAction{width:100%;min-height:54px;border-radius:16px}
+@media(max-width:820px){
+ #pxHomeHub .pxHomeAction[data-home-card="food"]>.pxHomeTodayAction:not(.pxHomeMealPlan){grid-column:1/-1;grid-row:auto}
+}
 </style>
 </head>
 <body>
@@ -12258,32 +12274,69 @@ function pxOpenTodayMealPlan(){
    summary.focus({preventScroll:true});
  });
 }
+function pxLogFoodToday(){
+ $('nutritionDate').value=localDateKey();
+ pxHomeJump('nutrition','foodQuickProduct');
+}
 function pxRenderHomeHub(){
  const home=$('home');if(!home)return;
  let hub=$('pxHomeHub');if(!hub){hub=document.createElement('div');hub.id='pxHomeHub';hub.className='pxHomeHub';hub.setAttribute('data-px-user','1');home.querySelector('.hero').after(hub);
  const nutrition=document.createElement('details');nutrition.className='pxHomeMore';nutrition.id='pxHomeNutrition';nutrition.style.order='2';nutrition.setAttribute('data-px-user','1');nutrition.innerHTML='<summary></summary>';home.append(nutrition);nutrition.append(home.querySelector('.homeOrderNutrition'));
  const more=document.createElement('details');more.className='pxHomeMore';more.id='pxHomeMore';more.innerHTML='<summary></summary>';home.append(more);['.homeOrderPlan','.homeOrderScore','.homeOrderWeekly','.homeOrderRecent','.homeOrderStats'].forEach(q=>{const node=home.querySelector(q);if(node)more.append(node)});
  }
- const t=(en,ar)=>pxExplain(en,ar),date=localDateKey(),rest=isRestDay(date),scheduled=scheduledTrainingForDate(date),rows=data.filter(x=>x.date===date&&x.status==='Completed'),food=nutritionTotals(date),logs=foodLog.filter(x=>x.date===date),water=getWaterState(),active=activeDailyReminders(),doneMap=dailyDoneMap()[date]||{},done=active.filter(x=>normalizeDailyDoneValue(doneMap[x.id])).length;
+ const t=(en,ar)=>pxExplain(en,ar),date=localDateKey(),rest=isRestDay(date),scheduled=scheduledTrainingForDate(date),rows=data.filter(x=>workoutDateKey(x.date)===date&&String(x.status||'Completed').toLowerCase()==='completed'),food=nutritionTotals(date),water=getWaterState(),active=activeDailyReminders(),doneMap=dailyDoneMap()[date]||{},done=active.filter(x=>normalizeDailyDoneValue(doneMap[x.id])).length;
  const target=Number(nutritionTargets.calories)||0,used=Math.round(Number(food.calories)||0),left=Math.round(Math.abs(target-used));
  const savedSession=pxSavedSessionInfo();
+ const foodFirst=rest&&!savedSession;
+ const exercises=scheduled&&scheduled!=='REST'&&!rest&&!savedSession?pxApplyWorkoutWeekSwaps(orderedExercisesForDay(scheduled,activeWeek()),scheduled,activeWeek()):[];
+ const listed=exercises.slice(0,3);
+ const locale=document.documentElement.lang==='ar'?'ar-EG':'en-GB';
+ const exerciseNames=new Intl.ListFormat(locale,{style:'short'}).format(listed);
+ const preview=exercises.length>listed.length?exerciseNames+' '+t('and '+(exercises.length-listed.length)+' more','و'+(exercises.length-listed.length)+' كمان'):exerciseNames;
+ const completed=foodFirst?data.filter(x=>workoutDateKey(x.date)&&String(x.status||'Completed').toLowerCase()==='completed').sort(pxWorkoutChronological)[0]:null;
+ const proteinTarget=Number(nutritionTargets.protein)||0;
+ const protein=Math.round(Number(food.protein)||0);
+ const score=todayScoreData().total;
  const training=savedSession?t('Session in progress','جلسة لسه مستمرة'):rest?t('Rest day','يوم راحة'):rows.length?t('Training logged','تم تسجيل تمرين'):scheduled&&scheduled!=='REST'?scheduled:t('Choose a workout','اختار تمرينك');
- const card=(title,value,note,action,label,progress='',key='')=>{
+ const card=(title,value,note,action,label,progress='',key='',primary=false)=>{
   const detail=Array.isArray(note)
    ? '<p class="pxHomeCalorieDetails">'+note.map(([name,amount])=>'<span>'+esc(name)+' <bdi dir="ltr">'+esc(amount)+'</bdi></span>').join(' ')+'</p>'
    : '<p>'+esc(note)+'</p>';
   return '<article class="pxHomeAction" data-home-card="'+key+'"><h4>'+esc(title)+'</h4><b>'+
    (key==='training'?esc(value):'<bdi dir="ltr">'+esc(value)+'</bdi>')+'</b>'+detail+progress+
-   '<button type="button" class="btn soft" onclick="'+action+'">'+esc(label)+'</button></article>';
+   '<button type="button" class="btn '+(primary?'primary pxHomeTodayAction':'soft')+'" onclick="'+action+'">'+esc(label)+'</button></article>';
  };
  const meter=(value,max,label)=>'<progress aria-label="'+esc(label)+'" value="'+Math.max(0,Math.min(value,max))+'" max="'+Math.max(1,max)+'"></progress>';
+ const trainingNote=savedSession
+  ?'W'+savedSession.week+' • '+savedSession.day+' • '+t('Exercise','تمرين')+' '+(Math.max(0,Math.min(savedSession.exercises.length-1,Number(savedSession.index)||0))+1)+' / '+savedSession.exercises.length
+  :rest
+   ?completed?t('Last exercise: ','آخر تمرين: ')+completed.exercise+' · '+workoutDateKey(completed.date):t('No completed exercises yet.','لسه مفيش تمارين مكتملة.')
+   :rows.length?rows.length+' '+t('completed exercise entries today; this may be a partial session.','سجل تمرين مكتمل النهارده؛ ممكن تكون الجلسة لسه مستمرة.')
+   :preview||t('Start a session and record each set as you go.','ابدأ جلسة وسجل كل مجموعة أثناء التمرين.');
+ const trainingAction=savedSession?'openWorkoutSession();resumeWorkoutSession()'
+  :rest?"go('log')":exercises.length&&!rows.length?'launchScheduledWorkout()':'openWorkoutSession()';
+ const trainingLabel=savedSession?t('Resume session','استكمل الجلسة')
+  :rest?t('View workouts','عرض التمارين'):rows.length?t('Open session','افتح جلسة التمرين'):t('Start workout','ابدأ التمرين');
+ const trainingCardHtml=card(t("Today's plan",'خطة النهارده'),training,trainingNote,trainingAction,trainingLabel,'','training',!foodFirst);
+ const foodCardHtml=card(target>0?(used===target?t('Calorie target reached','وصلت لهدف السعرات'):used>target?t('Above calorie target','فوق هدف السعرات'):t('Calories remaining','السعرات المتبقية')):t('Food today','أكل النهارده'),(target>0&&used!==target?left:used)+' kcal',target>0?[[t('Logged','المسجّل'),used+' kcal'],[t('Target','الهدف'),target+' kcal']]:t('Set a calorie target in Food when ready.','حدد هدف السعرات في صفحة الأكل لما تكون جاهز.'),"pxLogFoodToday()",foodFirst?t('Log food','سجّل وجبة'):t('Add food','سجل أكل'),target>0?meter(used,target,t('Logged calories against saved target','السعرات المسجلة من الهدف المحفوظ')):'','food',foodFirst);
  hub.innerHTML='<div class="pxHomeHubHead"><h3>'+t('Today at a glance','ملخص النهارده')+'</h3><bdi class="pill pxHomeHubWeek" dir="ltr">W'+esc(activeWeek())+'</bdi><span class="pill pxHomeHubDate">'+esc(new Date().toLocaleDateString(document.documentElement.lang==='ar'?'ar-EG':'en-GB',{weekday:'short',day:'numeric',month:'short'}))+'</span></div><div class="pxHomeHubGrid">'+
- card(t('Training','التمرين'),training,savedSession?'W'+savedSession.week+' • '+savedSession.day+' • '+t('Exercise','تمرين')+' '+(Math.max(0,Math.min(savedSession.exercises.length-1,Number(savedSession.index)||0))+1)+' / '+savedSession.exercises.length:rest?t('Your plan allows rest. Review your history whenever you need.','خطتك تسمح بالراحة. تقدر تراجع سجلك في أي وقت.'):rows.length?rows.length+' '+t('completed exercise entries today; this may be a partial session.','سجل تمرين مكتمل النهارده؛ ممكن تكون الجلسة لسه مستمرة.'):t('Start a session and record each set as you go.','ابدأ جلسة وسجل كل مجموعة أثناء التمرين.'),savedSession?"openWorkoutSession()":rest?"go('log')":scheduled&&scheduled!=='REST'&&!rows.length?'launchScheduledWorkout()':"openWorkoutSession()",savedSession?t('Resume session','استكمل الجلسة'):rest?t('View workouts','عرض التمارين'):rows.length?t('Open session','افتح جلسة التمرين'):t('Start workout','ابدأ التمرين'),'','training')+
- card(target>0?(used===target?t('Calorie target reached','وصلت لهدف السعرات'):used>target?t('Above calorie target','فوق هدف السعرات'):t('Calories remaining','السعرات المتبقية')):t('Food today','أكل النهارده'),(target>0&&used!==target?left:used)+' kcal',target>0?[[t('Logged','المسجّل'),used+' kcal'],[t('Target','الهدف'),target+' kcal']]:t('Set a calorie target in Food when ready.','حدد هدف السعرات في صفحة الأكل لما تكون جاهز.'),"pxHomeJump('nutrition','foodQuickProduct')",t('Add food','سجل أكل'),target>0?meter(used,target,t('Logged calories against saved target','السعرات المسجلة من الهدف المحفوظ')):'','food')+
+ (foodFirst?foodCardHtml+trainingCardHtml:trainingCardHtml+foodCardHtml)+
  card(t('Water','الماء'),Number(water.current).toLocaleString('en-GB',{maximumFractionDigits:2})+' / '+Number(water.target).toLocaleString('en-GB',{maximumFractionDigits:2})+' L',t('Logged today','المسجّل النهارده'),"pxHomeJump('daily','waterCurrentInput')",t('Update water','حدّث الماء'),meter(water.current,water.target,t('Recorded water','الماء المسجل')),'water')+
  card(t('Daily habits','عاداتك اليومية'),done+' / '+active.length,active.length?t('Completed today','اكتملت النهارده'):t('Add your own reminders to build a useful routine.','أضف تذكيراتك عشان تبني روتين مناسب ليك.'),"go('daily')",active.length?t('Review habits','راجع عاداتك'):t('Set up habits','أضف عاداتك'),active.length?meter(done,active.length,t('Completed habits','العادات المكتملة')):'','habits')+'</div><p class="pxHomeHint">'+t('These are your saved records, not a health or recovery assessment. Food totals include only what you logged.','ده ملخص سجلاتك، مش تقييم لصحتك أو تعافيك. إجمالي الأكل يشمل اللي سجلته فقط.')+'</p>';
  const hero=home.querySelector('.hero');hero.querySelector('h2').setAttribute('data-px-user','1');hero.querySelector('p').setAttribute('data-px-user','1');hero.querySelector('h2').textContent=t('Your day','يومك');hero.querySelector('p').textContent=t('Your training, food and daily habits.','تمرينك وتغذيتك وعاداتك اليومية.');
- const trainingCard=hub.querySelector('article');const restButton=document.createElement('button');restButton.type='button';restButton.className='btn soft';restButton.textContent=scheduled==='REST'?t('Edit rest schedule','عدل جدول الراحة'):rest?t('Unmark rest day','إلغاء تحديد يوم راحة'):t('Mark today as rest','حدد النهارده راحة');restButton.setAttribute('aria-pressed',String(rest));restButton.onclick=()=>scheduled==='REST'?go('settings'):toggleRestDay();const workoutAction=trainingCard.querySelector('button');workoutAction.classList.replace('soft','primary');const actions=document.createElement('div');actions.className='pxHomeCardActions';restButton.classList.add('pxHomeRestAction');workoutAction.after(actions);actions.append(workoutAction,restButton);
+ const trainingCard=hub.querySelector('[data-home-card="training"]');
+ const scoreBadge=document.createElement('div');
+ scoreBadge.className='pxHomeTodayRing';
+ scoreBadge.style.setProperty('--score',score+'%');
+ scoreBadge.innerHTML='<bdi>'+score+'%</bdi><span>'+t('Today score','مؤشر اليوم')+'</span>';
+ trainingCard.prepend(scoreBadge);
+ if(proteinTarget>0){
+  const proteinProgress=document.createElement('div');
+  proteinProgress.className='pxHomeProteinProgress';
+  proteinProgress.innerHTML='<span>'+t('Protein','البروتين')+' <bdi>'+protein+' / '+pnum(proteinTarget)+' g</bdi></span>'+meter(protein,proteinTarget,t('Logged protein against saved target','البروتين المسجل من الهدف المحفوظ'));
+  hub.querySelector('[data-home-card="food"]').append(proteinProgress);
+ }
+ const restButton=document.createElement('button');restButton.type='button';restButton.className='btn soft';restButton.textContent=scheduled==='REST'?t('Edit rest schedule','عدل جدول الراحة'):rest?t('Unmark rest day','إلغاء تحديد يوم راحة'):t('Mark today as rest','حدد النهارده راحة');restButton.setAttribute('aria-pressed',String(rest));restButton.onclick=()=>scheduled==='REST'?go('settings'):toggleRestDay();const workoutAction=trainingCard.querySelector('button');const actions=document.createElement('div');actions.className='pxHomeCardActions';restButton.classList.add('pxHomeRestAction');workoutAction.after(actions);actions.append(workoutAction,restButton);
  const planButton=document.createElement('button');
  planButton.type='button';
  planButton.className='btn soft pxHomeMealPlan';

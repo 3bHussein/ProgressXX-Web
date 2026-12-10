@@ -2465,3 +2465,8 @@ Initial runtime `f4b30fce2636d33798fce75b4f70d8e17a5bdfb5` passed Fast https://g
 
 - Consolidate theme, accent, text size and density into the existing Appearance panel. Keep full backup, restore, inspection and automatic snapshots together in Backup & recovery.
 - Add a bilingual Advanced category for diagnostics, storage, data health, repair and workout-only JSON/CSV tools. Preserve the existing import, export and repair handlers and account storage. Add an in-app release note under What’s new.
+
+## 2026-12-10 — Home daily action
+
+- Adapt the supplied design's activity ring, rounded cards and full-width action. The primary action starts the scheduled workout or resumes a saved session. On rest days without a saved session, the Food card comes first and opens today's diary.
+- Display the upcoming exercises with weekly replacements applied, or the latest completed exercise on a rest day. Show a protein progress bar when a target is set. Use the existing actual totals and score, and keep report and meal-plan links.
