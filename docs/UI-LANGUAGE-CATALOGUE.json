@@ -885,5 +885,16 @@
   "Original food": "الطعام الأصلي",
   "Alternative food": "الطعام البديل",
   "Amount (g)": "الكمية (جم)",
-  "Match by": "المطابقة حسب"
+  "Match by": "المطابقة حسب",
+  "Egyptian food references": "مراجع الأكل المصري",
+  "Search reference foods and packaged products. Review the serving before saving.": "ابحث عن الأطعمة المرجعية والمنتجات المعبأة. راجع الحصة قبل الحفظ.",
+  "Weekly workout report": "تقرير تمارين الأسبوع",
+  "What’s new": "آخر التحديثات",
+  "Recent changes and development log": "آخر التغييرات وسجل التطوير",
+  "Open the weekly workout report directly from Home and Progress.": "افتح تقرير تمارين الأسبوع مباشرة من الرئيسية والتقدم.",
+  "Search the food library online for Egyptian baladi bread and plain boiled fava beans, with sources per 100 g.": "في البحث داخل مكتبة الأكل، هتلاقي العيش البلدي المصري والفول المسلوق السادة مع مصادر القيم لكل ١٠٠ جم.",
+  "Filter supplements by what’s left and swap exercises for one training week.": "اعرض المكملات المتبقية وبدّل التمارين لأسبوع واحد.",
+  "Workout Log keeps its filters visible and shows the latest records first.": "فلاتر سجل التمارين تفضل ظاهرة، وأحدث التسجيلات تظهر أولًا.",
+  "Development log": "سجل التطوير",
+  "Release history": "سجل الإصدارات"
 }

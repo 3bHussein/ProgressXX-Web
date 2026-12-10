@@ -2,6 +2,13 @@
 
 Production: root `index.html`. Version labels identify frontend releases; they do not approve commercial launch or change data formats. Exact commits and CI/deployment evidence are recorded in `docs/DEVELOPMENT-LOG.md`.
 
+## 2.2.0 — 2026-12-10 — frontend release
+
+- Expose the weekly workout report on Home and at the top of Progress, independently of the collapsed calendar. Retain PDF print and HTML export.
+- Make recent releases reachable via Settings → What’s new. Replace the legacy static feature inventory with dated, user-facing release notes and links.
+- Add an offline Egyptian reference view to the existing Food Library search, with Egyptian baladi bread and a plain boiled fava bean reference. Saving a product uses the existing confirmation flow.
+- Simplify duplicate Home and Food controls while preserving the Calculator in More and the existing Food workflows.
+
 ## 2.1.1 — 2026-11-19 — frontend release candidate
 
 - Compact the mobile Food summary and show Quick add when requested. Add direct recent, favorite and barcode actions, collapsible meals and keyboard focus return after editing.

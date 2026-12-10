@@ -14,9 +14,15 @@ for(const lang of ['en','ar']){
    fits:tile.scrollWidth<=tile.clientWidth,
    arrow:getComputedStyle(tile,'::after').transform
   })));
-  assert.equal(cards.length,5);
+  assert.equal(cards.length,6);
   assert(cards.every(card=>card.fits&&card.left===cards[0].left&&card.height>=44&&card.height<88),lang+' '+width+' Settings tiles');
   assert(cards.every(card=>lang==='ar'?card.arrow!=='none':card.arrow==='none'));
+  const updates=p.locator('.pxSettingsTile[aria-controls="pxSettingsUpdates"]');
+  await updates.click();
+  assert(await p.locator('#pxSettingsUpdates').isVisible());
+  assert.match(await p.locator('#pxSettingsDetailTitle').textContent(),lang==='ar'?/آخر التحديثات/:/What’s new/);
+  await p.locator('.pxSettingsDetailBar button').click();
+  assert(await updates.evaluate(el=>document.activeElement===el));
   const tile=p.locator('.pxSettingsTile[aria-controls="pxLanguagePanel"]');
   await tile.focus();
   await p.keyboard.press('Enter');

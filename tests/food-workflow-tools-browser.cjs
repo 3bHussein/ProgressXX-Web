@@ -6,6 +6,20 @@ await c.route('https://commons.wikimedia.org/wiki/Special:FilePath/Pectoralis-ma
 const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());await p.goto('http://127.0.0.1:8765/index.html');await p.waitForFunction(()=>qaReady);
 await p.evaluate(()=>{foodProducts=[{id:'oats',name:'Oats <literal>',servingQty:100,servingUnit:'g',calories:400,protein:12,carbs:60,fat:8},{id:'duplicate',name:'Oats <literal>',servingQty:50,servingUnit:'g',calories:200,protein:6,carbs:30,fat:4},{id:'b',name:'Rice',servingQty:100,servingUnit:'g',calories:100,protein:2,carbs:20,fat:1}];foodLog=[{id:'one',productId:'oats',name:'Oats <literal>',date:'2026-10-25',meal:'Breakfast',time:'08:00',amount:100,servingQty:100,servingUnit:'g',calories:400,protein:12,carbs:60,fat:8},{id:'two',productId:'b',name:'Rice',date:'2026-10-25',meal:'Lunch',time:'12:00',amount:200,servingQty:100,servingUnit:'g',calories:200,protein:4,carbs:40,fat:2}];PXStore.setItem(FOOD_PRODUCTS_KEY,JSON.stringify(foodProducts));PXStore.setItem(FOOD_LOG_KEY,JSON.stringify(foodLog));$('nutritionDate').value='2026-10-25';renderNutrition();$('foodQuickProduct').value='oats';updateFoodQuickPreview();window.qaSource=JSON.stringify(foodLog)});
 await p.evaluate(()=>{go('nutrition');pxShowAllPageSections('nutrition');pxRevealNavigationTarget($('foodQuickPreview'))});
+await p.evaluate(()=>{pxFocusFoodSearch();$('pxEgyptianFoods').closest('details').open=true});
+const egypt=p.locator('#pxEgyptianFoods');
+await egypt.click();
+const bread=p.locator('.onlineFoodCard').filter({hasText:'Egyptian baladi bread'});
+assert.match(await bread.innerText(),/254 kcal \/ 100g/);
+assert.match(await bread.innerText(),/Egypt NNI/);
+const fava=p.locator('.onlineFoodCard').filter({hasText:'Fava beans, boiled plain without oil'});
+assert.match(await fava.innerText(),/110 kcal \/ 100g/);
+assert.match(await fava.innerText(),/USDA FoodData Central 173753/);
+assert.deepEqual(await p.evaluate(()=>searchCommonFoods('عيش بلدي').slice(0,1).map(x=>x.calories)),[254]);
+assert.deepEqual(await p.evaluate(()=>searchCommonFoods('فول مدمس').slice(0,1).map(x=>x.calories)),[110]);
+assert(await p.evaluate(()=>foodProducts.length===3&&JSON.stringify(foodLog)===qaSource&&qaApi.length===0));
+await p.evaluate(()=>pxRevealNavigationTarget($('foodQuickPreview')));
+
 assert.equal(await p.evaluate(()=>pxSaveFoodPortion('oats','piece <literal>',35)),true);assert.equal(await p.evaluate(()=>PXStore.getItem(PX_FOOD_WORKFLOW_KEY)),null,'Device preferences never enter the account cloud snapshot store');assert.equal(await p.evaluate(()=>pxSaveFoodPortion('oats','bad',Infinity)),false);assert.equal(await p.evaluate(()=>pxApplyFoodPortion('oats',0,1e308)),false);assert.equal(await p.evaluate(()=>pxApplyFoodPortion('wrong-id',0,2)),false);assert.equal(await p.evaluate(()=>pxApplyFoodPortion('oats',0,2.5)),true);assert.equal(await p.locator('#foodQuickAmount').inputValue(),'87.5');await p.locator('#foodQuickPreview').waitFor({state:'visible'});assert.equal(await p.locator('#foodQuickPreview').isVisible(),true);assert.match(await p.locator('#foodQuickPreview').textContent(),/350 kcal/);assert.equal(await p.evaluate(()=>JSON.stringify(foodLog)===qaSource&&qaApi.length===0),true);
 await p.locator('#pxPortionTools > summary').click();await p.locator('#pxQuickPortionCount').fill('3');await p.locator('#pxPortionTools button').click();assert.equal(await p.locator('#foodQuickAmount').inputValue(),'105');assert.equal(await p.evaluate(()=>{foodProducts[0].servingUnit='piece';const valid=pxFoodPortions(foodProducts[0]).length;foodProducts[0].servingUnit='g';return valid}),0);
 await p.reload();await p.waitForFunction(()=>qaReady);assert.equal(await p.evaluate(()=>pxFoodPortions(foodProducts[0])[0].amount),35);assert.equal(await p.evaluate(()=>pxDuplicateFoodGroups().length),1);
@@ -72,7 +86,14 @@ assert.deepEqual(await p.evaluate(()=>{
   return [JSON.stringify(now)===JSON.stringify(qaPlanningSnapshot),qaPlanningWrites];
 }),[true,0]);
 const report=await p.evaluate(()=>{data=[{id:'w1',date:'24/10/2026',day:'ANTERIOR 1',exercise:'Incline chest press',week:22,performance:'35*8,35*7',notes:'Grip <wide>\nSeat 4\n[[PXTIME:18:30]]',status:'Completed'},{id:'w2',date:'2026-10-24',day:'ANTERIOR 1',exercise:'Triceps',week:22,status:'Completed'},{id:'future',date:'2026-10-26',exercise:'Outside week',status:'Completed'}];saveProgressPhotos([{id:'x',date:'2026-10-23',weight:80}]);const r=pxWeeklyReportModel('2026-10-25');return {trainingDays:r.trainingDays,workouts:r.workouts,foodDays:r.foodDays,cal:r.averageCalories,protein:r.averageProtein,weight:r.weight.mean,invalid:pxWeeklyReportModel('2026-10-26'),empty:pxWeeklyReportModel('2026-09-01').averageCalories}});assert.deepEqual(report,{trainingDays:1,workouts:2,foodDays:1,cal:600,protein:16,weight:80,invalid:null,empty:null});
-await p.evaluate(()=>{go('analytics');pxOpenWeeklyReport()});assert.equal(await p.locator('#pxWeeklyReportDialog').evaluate(e=>e.open),true);assert.match(await p.locator('#pxWeeklyReportBody').innerText(),/Missing days are unknown/);
+await p.evaluate(()=>go('home'));
+const homeReport=p.locator('#home').getByRole('button',{name:'Weekly workout report'});
+await homeReport.click();
+await p.locator('#pxWeeklyReportActions button').last().click();
+assert(await homeReport.evaluate(el=>el===document.activeElement));
+await p.evaluate(()=>go('analytics'));
+assert.equal(await p.locator('#pxProgressExtras').evaluate(el=>el.open),false);
+await p.locator('#pxWeeklyReportButton').click();assert.equal(await p.locator('#pxWeeklyReportDialog').evaluate(e=>e.open),true);assert.match(await p.locator('#pxWeeklyReportBody').innerText(),/Missing days are unknown/);
 const workout=p.locator('.pxReportExercise').filter({hasText:'Incline chest press'});
 assert.equal(await workout.locator('h4').textContent(),'Incline chest press');
 assert.deepEqual(await workout.locator('.pxReportSets bdi').allTextContents(),['35 kg × 8','35 kg × 7']);

@@ -1323,3 +1323,9 @@ Initial runtime `f4b30fce2636d33798fce75b4f70d8e17a5bdfb5` passed Fast https://g
 - Verified live https://3bhussein.github.io/ProgressXX-Web/ root index, worker and manifest are byte-for-byte identical to tested source. SHA-256: index `4bb357a63526bcdc888048a1f1acf36501cd08409633f26bbe3449c47c714193`; worker `2b8eef87f5f046b2b5e502cbe748112b620d400661e91248bd7692ec396e7ade`; manifest `6980b6ac936461e1b92d81847fa1f9feb6a8441413441d6815c2ab8a0b60b743`.
 - Ready to try: refresh both phone and desktop; open Daily, change completion/water on one device, and return to Daily on the other. Clean devices adopt the complete Daily group. Mobile save details use a three-dot status control and shorter sheet; Daily history uses search and bounded scrolling. All static styles precede body rendering, preventing the old-design flash.
 - Existing pending/conflict drafts remain protected and require the established review flow. This release does not auto-resolve previous conflicts or add atomic server CAS. No live-account login/write, database/auth/API/schema migration or new backup workflow occurred. Advanced issue #48 and physical-device acceptance remain OPEN. This follow-up updates tracking documents only; runtime is unchanged.
+
+## 2026-12-10 — Product clarity and nutritional provenance
+
+- First batch implemented: report discoverability, Settings release history, and two documented Egyptian Food references.
+- In research: consolidate repetitive views and expose why suggestions apply based on existing logs and coverage.
+- Next: validate actual mobile workflows across the eight sections, then calculate mixed dishes from weighed recipes. [Audit and staged priorities](docs/PRODUCT-CLARITY-AUDIT.md)
