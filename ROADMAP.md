@@ -1329,3 +1329,8 @@ Initial runtime `f4b30fce2636d33798fce75b4f70d8e17a5bdfb5` passed Fast https://g
 - First batch implemented: report discoverability, Settings release history, and two documented Egyptian Food references.
 - In research: consolidate repetitive views and expose why suggestions apply based on existing logs and coverage.
 - Next: validate actual mobile workflows across the eight sections, then calculate mixed dishes from weighed recipes. [Audit and staged priorities](docs/PRODUCT-CLARITY-AUDIT.md)
+
+
+## 2026-12-10 — Repository discoverability
+
+- Refreshed the README introduction, feature overview, and visitor links. Existing screenshots, setup instructions, release evidence, and documentation remain available. This is a documentation change.
