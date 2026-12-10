@@ -1589,3 +1589,8 @@ Initial runtime `f4b30fce2636d33798fce75b4f70d8e17a5bdfb5` passed Fast https://g
 ## 2026-12-10 — Product clarity
 
 Weekly reports were deployed in #85. The 2.2.0 batch moves access to Home and Progress, releases a Settings update directory and pilots two documented Egyptian food references. See the [audit](PRODUCT-CLARITY-AUDIT.md) for the next mobile acceptance tasks and recipe data requirements.
+
+
+## 2026-12-10 — Repository discoverability
+
+- Refreshed the README introduction, feature overview, and visitor links. Existing screenshots, setup instructions, release evidence, and documentation remain available. This is a documentation change.
