@@ -2449,3 +2449,9 @@ Initial runtime `f4b30fce2636d33798fce75b4f70d8e17a5bdfb5` passed Fast https://g
 - [Product audit and food research](PRODUCT-CLARITY-AUDIT.md) lists concrete follow-ups and food provenance. Complex mixed dishes and stronger personalization are open; the existing 30-day usual-food ranking and recorded-portion display are available today.
 - Local Chromium passes cover the actual Home and Progress report buttons, focus return, PDF/HTML workflow, Arabic/English Settings on the eight routes, food-reference provenance, and immutable synthetic diary data. Follow deployment status on [PR #86](https://github.com/3bHussein/ProgressXX-Web/pull/86).
 - The eight-page mobile geometry suite caught the account toolbar behind the bottom navigation after the Settings directory grew. Fixed mobile footer clearance and scroll margins; the same Chromium suite then passed.
+
+## 2026-12-10 — Offline continuity and visual refresh
+
+- Keep the last successfully verified account usable on the same device for up to two hours during a connection failure, including after closing the tab. A successful server response is required before cloud writes resume. Signing out clears the local session grant without deleting pending records. Existing snapshot conflict checks remain active on reconnect.
+- Apply the supplied design's blue accent, rounded surfaces and primary navigation icons to the existing layouts, retaining real workout, nutrition, reporting and daily handlers in both languages. No database migration.
+- Local Chromium mocked checks exercise closing and reopening on a weak connection, preserving a pending edit through a second reload, reconnecting and confirming the queued snapshot. Offline service-worker shell and eight-page mobile checks also ran successfully.

@@ -7,7 +7,7 @@ assert.ok(match,'Serialized refresh helper missing');
 const source=match[0]+'\nthis.callRefresh=refreshToken;';
 let calls=0,auth={user:{id:'test-user'},refresh_token:'old',access_token:'old'};
 const storage={};
-const context={auth,SESSION_KEY:'test-session',sessionStorage:{setItem(k,v){storage[k]=v}},tokenRequest:async()=>{calls++;await new Promise(r=>setTimeout(r,20));return {user:{id:'test-user'},refresh_token:'new',access_token:'new'}},Error,Promise};
+const context={auth,rememberDeviceSession(){},localWorkspace:false,SESSION_KEY:'test-session',sessionStorage:{setItem(k,v){storage[k]=v}},tokenRequest:async()=>{calls++;await new Promise(r=>setTimeout(r,20));return {user:{id:'test-user'},refresh_token:'new',access_token:'new'}},Error,Promise};
 vm.runInNewContext(source,context);
 (async()=>{
  const [a,b,c]=await Promise.all([context.callRefresh(),context.callRefresh(),context.callRefresh()]);
