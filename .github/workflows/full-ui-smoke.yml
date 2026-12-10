@@ -79,6 +79,7 @@ jobs:
             tests/barcode-lazy-library-browser.cjs \
             tests/pwa-shell-cache-contract.cjs \
             tests/pwa-offline-shell-browser.cjs \
+            tests/offline-login-window-browser.cjs \
             tests/pwa-install-permission-recovery-browser.cjs \
             tests/pwa-update-failure-browser.cjs \
             tests/auth-retry-browser.cjs \

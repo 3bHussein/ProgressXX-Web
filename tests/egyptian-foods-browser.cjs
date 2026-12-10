@@ -3,6 +3,9 @@ const { browserType } = require('./helpers/browser-engine.cjs');
 
 const origin = process.env.PX_TEST_ORIGIN || 'http://127.0.0.1:8765';
 const url = origin + (origin.endsWith('/') ? 'index.html' : '/index.html');
+// Keep the mock diary on the same calendar day across UTC and Cairo.
+const fixtureTime = new Date('2026-11-12T12:00:00Z');
+const fixtureExpiry = Math.floor(fixtureTime.getTime() / 1000) + 3600;
 const user = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'nutrition@example.test' };
 const original = {
   id: 'prior-cheese', source_id: 'prior-cheese', name: 'My saved cheese',
@@ -14,15 +17,19 @@ const tables = {
 };
 let snapshot = null;
 
-async function openAccount(browser, viewport, resume = false) {
+async function openAccount(browser, viewport) {
   const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
-  if (resume) await context.addInitScript(user => {
-    sessionStorage.setItem('pxx_commercial_auth_preview_v1', JSON.stringify({
+  // Exercise account restoration with a verified token. Sign-in form flow has its own browser tests.
+  await context.addInitScript(({ user, expiresAt }) => {
+    const key = 'pxx_commercial_auth_preview_v1';
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, JSON.stringify({
       access_token: 'mock-account-token', refresh_token: 'mock-refresh',
-      expires_at: Math.floor(Date.now() / 1000) + 3600, user
+      expires_at: expiresAt, user
     }));
-  }, user);
+  }, { user, expiresAt: fixtureExpiry });
   const page = await context.newPage();
+  await page.clock.setFixedTime(fixtureTime);
   const calls = [];
   page.on('dialog', dialog => dialog.accept());
   const errors = [];
@@ -36,7 +43,7 @@ async function openAccount(browser, viewport, resume = false) {
       calls.push(target.pathname);
       return respond({
         access_token: 'mock-account-token', refresh_token: 'mock-refresh',
-        expires_at: Math.floor(Date.now() / 1000) + 3600, user
+        expires_at: fixtureExpiry, user
       });
     }
     if (target.pathname.startsWith('/rest/v1/')) {
@@ -73,13 +80,8 @@ async function openAccount(browser, viewport, resume = false) {
   });
 
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  if (!resume) {
-    await page.fill('#pxEmail', user.email);
-    await page.fill('#pxPassword', 'mock-only');
-    await page.click('#pxSignin');
-  }
   try {
-    await page.waitForFunction(() => window.__pxCommercialReady?.() === true, null, { polling: 100, timeout: 10000 });
+    await page.waitForFunction(() => window.__pxCommercialReady?.() === true && document.getElementById('pxCommercialGate')?.hidden, null, { polling: 100, timeout: 20000 });
   } catch (error) {
     throw new Error(JSON.stringify({ url: page.url(), calls, errors, gate: await page.locator('#pxCommercialGate').textContent() }), { cause: error });
   }
@@ -181,7 +183,7 @@ async function test() {
     assert.match(snapshot?.['pxx-food-deleted-ids'] || '', /eg-konafa/);
 
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__pxCommercialReady?.() === true);
+    await page.waitForFunction(() => window.__pxCommercialReady?.() === true && document.getElementById('pxCommercialGate')?.hidden);
     const verify = () => {
       const foods = pxLibraryFoods();
       return {
@@ -199,7 +201,7 @@ async function test() {
     assert.deepEqual(await page.evaluate(verify), expected);
 
     await context.close();
-    const desktop = await openAccount(browser, { width: 1440, height: 950 }, true);
+    const desktop = await openAccount(browser, { width: 1440, height: 950 });
     await desktop.page.evaluate(() => window.__pxRefreshNutrition(true));
     assert.deepEqual(await desktop.page.evaluate(verify), expected);
     assert.equal(await desktop.page.evaluate(() => $('foodQuickProduct').options.length), 175);
