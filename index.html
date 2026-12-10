@@ -6746,6 +6746,8 @@ function buildFullBackup(){
   const localPrefs={};
   [
     FOOD_FAVORITES_KEY,
+    PX_EGYPTIAN_ARCHIVE_KEY,
+    'pxx-food-deleted-ids',
     DAILY_HISTORY_KEY,
     DAILY_DONE_TIME_KEY,
     DAILY_LAST_DATE_KEY,
@@ -6854,6 +6856,16 @@ async function restoreFullBackup(e){
     PXStore.setItem(MEAL_PLANNER_KEY,JSON.stringify(Array.isArray(j.meal_planner)?j.meal_planner:[]));
     PXStore.setItem(FOOD_TIME_META_KEY,JSON.stringify(j.food_time_meta||{byId:{},byKey:{}}));
     PXStore.setItem(FOOD_FAVORITES_KEY,JSON.stringify(j.food_favorites||[]));
+    for(const key of [PX_EGYPTIAN_ARCHIVE_KEY,'pxx-food-deleted-ids']){
+      const raw=j.local_preferences?.[key];
+      if(typeof raw==='string'){
+        let ids;
+        try{ids=JSON.parse(raw)}catch{continue}
+        if(Array.isArray(ids)&&ids.every(id=>typeof id==='string')){
+          PXStore.setItem(key,JSON.stringify([...new Set([...loadLocalArray(key),...ids])]));
+        }
+      }
+    }
     PXStore.setItem(NUTRITION_TARGETS_KEY,JSON.stringify(j.nutrition_targets||{}));
     if(j.tdee_profile)PXStore.setItem(TDEE_PROFILE_KEY,JSON.stringify(j.tdee_profile));
     else PXStore.removeItem(TDEE_PROFILE_KEY);
@@ -6869,7 +6881,7 @@ async function restoreFullBackup(e){
 
     if(j.local_preferences&&typeof j.local_preferences==='object'){
       Object.entries(j.local_preferences).forEach(([k,v])=>{
-        if(typeof v==='string')PXStore.setItem(k,v);
+        if(typeof v==='string'&&k!==PX_EGYPTIAN_ARCHIVE_KEY&&k!=='pxx-food-deleted-ids')PXStore.setItem(k,v);
       });
     }
 
@@ -7388,7 +7400,7 @@ const COMMON_FOODS=[
 ].map((x,i)=>({id:'common_'+(i+1),source:'common',servingQty:100,servingUnit:'g',barcode:'',...x}));
 
 function normalizeFoodSearch(s){
-  return String(s||'').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+  return pxFoodNameKey(s);
 }
 function commonFoodScore(food,q){
   const nq=normalizeFoodSearch(q);
@@ -7407,15 +7419,16 @@ function commonFoodScore(food,q){
   return score;
 }
 function searchCommonFoods(q){
-  return COMMON_FOODS.map(f=>({food:f,score:commonFoodScore(f,q)}))
+  const catalog=PX_EGYPTIAN_FOODS.filter(f=>f.id!=='eg-baladi'&&f.id!=='eg-fava');
+  return [...COMMON_FOODS,...catalog].map(f=>({food:f,score:commonFoodScore(f,q)}))
     .filter(x=>x.score>0)
     .sort((a,b)=>b.score-a.score||a.food.name.localeCompare(b.food.name))
     .slice(0,8)
     .map(x=>({...x.food,_score:x.score}));
 }
 function commonFoodToOnlineResult(f){
-  return {source:'common',barcode:'',name:f.name,nameAr:f.nameAr,brand:'Common food',reference:f.reference,servingQty:100,servingUnit:'g',
-    calories:f.calories,protein:f.protein,carbs:f.carbs,fat:f.fat,originalServing:'100 g',quantity:'',image:''};
+  return {source:'common',barcode:'',name:f.name,nameAr:f.nameAr,brand:'Common food',reference:f.estimated?'Estimated · '+f.reference:f.reference,servingQty:100,servingUnit:f.servingUnit||'g',
+    calories:f.calories,protein:f.protein,carbs:f.carbs,fat:f.fat,originalServing:'100 '+(f.servingUnit||'g'),quantity:'',image:''};
 }
 
 /* ===========================
@@ -7533,13 +7546,13 @@ function renderOnlineFoodResults(){
         <div class="onlineFoodName" dir="auto">${esc(pxExplain(p.name,p.nameAr||p.name))}</div>
         <div style="margin-top:4px"><span class="sourceBadge ${p.source==='common'?'common':'packaged'}">${p.source==='common'?'Common food':'Packaged product'}</span></div>
         ${p.reference||p.brand&&p.source!=='common'?`<div class="onlineFoodBrand">${esc(p.reference||p.brand)}</div>`:''}
-        <div class="tiny muted" style="margin-top:4px">${Math.round(Number(p.calories)||0)} kcal / 100g${p.quantity?` • ${esc(p.quantity)}`:''}</div>
+        <div class="tiny muted" style="margin-top:4px">${Math.round(Number(p.calories)||0)} kcal / 100${esc(p.servingUnit||'g')}${p.quantity?` • ${esc(p.quantity)}`:''}</div>
         <div class="foodMacros">
           <span class="pill">P ${pnum(p.protein)}g</span>
           <span class="pill">C ${pnum(p.carbs)}g</span>
           <span class="pill">F ${pnum(p.fat)}g</span>
         </div>
-        ${p.source==='common'?`<div class="commonHint">Standard estimate per 100g. Exact values vary with cut, brand and cooking method.</div>`:''}
+        ${p.source==='common'?`<div class="commonHint">Standard value per 100${esc(p.servingUnit||'g')}. Exact values vary with cut, brand and cooking method.</div>`:''}
       </div>
       <div class="onlineFoodActions">
         <button class="btn primary" onclick="saveOnlineFoodToLibrary(${i})">＋ Save to library</button>
@@ -7551,9 +7564,9 @@ function renderOnlineFoodResults(){
 async function saveOnlineFoodToLibrary(index){
   const p=onlineFoodResultsCache[index];if(!p)return;
 
-  const duplicate=foodProducts.find(x=>
+  const duplicate=pxLibraryFoods().find(x=>
     (p.barcode&&x.barcode&&String(x.barcode)===String(p.barcode)) ||
-    (!p.barcode&&String(x.name||'').toLowerCase()===String(p.name||'').toLowerCase())
+    (!p.barcode&&(pxFoodNameKey(x.name)===pxFoodNameKey(p.name)||PX_EGYPTIAN_NAMES_BY_ID.get(x.id)?.includes(pxFoodNameKey(p.name))))
   );
   if(duplicate){
     setOnlineFoodSearchState(`${p.name} is already in your Food Library.`,true);
@@ -7629,6 +7642,222 @@ const MEAL_PLANNER_KEY='progressx-meal-planner-v1';
   personal ProgressX history or a private Apps Script endpoint.
 */
 const PROGRESSX_DEMO_FOOD_PRODUCTS=[];
+// Defaults are projected into the saved library. Only user changes go into account storage.
+const PX_EGYPTIAN_FOODS=[
+ // BEGIN EGYPTIAN FOOD DATA
+  ["baladi","Egyptian baladi bread","عيش بلدي مصري",["aish baladi","عيش بلدي","خبز بلدي"],254,8.8,52.5,1,"g","Egypt NNI (2006), Bread Baladi",false],
+  ["fava","Fava beans, boiled plain without oil","فول مسلوق سادة بدون زيت",["ful medames","foul","فول مدمس","فول سادة"],110.0,7.6,19.65,0.4,"g","USDA SR Legacy 16053, Broadbeans (fava beans), mature seeds, cooked, boiled, without salt",false],
+  ["ful-oil","Ful medames with oil and lemon","فول مدمس بالزيت والليمون",["ful bil zeit","فول بالزيت"],146.06,7.0,18.29,5.38,"g","Recipe estimate · USDA SR Legacy",true],
+  ["ful-tahini","Ful medames with tahini","فول بالطحينة",["ful tahina","فول بالطحينه"],149.25,8.08,19.15,5.19,"g","Recipe estimate · USDA SR Legacy",true],
+  ["ful-eggs","Ful medames with eggs","فول بالبيض",["foul with egg","فول بالبيض المسلوق"],153.56,8.69,13.68,7.24,"g","Recipe estimate · USDA SR Legacy",true],
+  ["ful-alex","Alexandrian ful","فول إسكندراني",["ful iskandarani","فول اسكندراني"],121.86,5.87,15.67,4.34,"g","Recipe estimate · USDA SR Legacy",true],
+  ["ful-butter","Ful with ghee","فول بالسمنة",["ful with samna","فول بالسمن"],148.3,7.23,18.67,5.35,"g","Recipe estimate · USDA SR Legacy",true],
+  ["ful-sandwich","Ful sandwich","ساندوتش فول",["foul sandwich","سندوتش فول"],194.63,7.81,33.68,3.41,"g","Recipe estimate · Egypt NNI (2006) / USDA SR Legacy",true],
+  ["taameya","Egyptian taameya","طعمية مصرية",["tameya","taamia","fava falafel","طعمية","فلافل"],266.92,11.36,26.39,13.7,"g","Recipe estimate · USDA SR Legacy",true],
+  ["taameya-sesame","Sesame taameya","طعمية بالسمسم",["sesame falafel","طعمية سمسم"],279.16,11.61,26.28,15.14,"g","Recipe estimate · USDA SR Legacy",true],
+  ["taameya-sandwich","Taameya sandwich","ساندوتش طعمية",["falafel pita","سندوتش فلافل"],259.18,9.55,35.53,9.44,"g","Recipe estimate · Egypt NNI (2006) / USDA SR Legacy",true],
+  ["taameya-egg","Taameya and egg sandwich","ساندوتش طعمية وبيض",["falafel egg sandwich","سندوتش طعمية بالبيض"],228.18,10.7,29.25,7.69,"g","Recipe estimate · Egypt NNI (2006) / USDA SR Legacy",true],
+  ["egg-boiled","Hard-boiled eggs","بيض مسلوق",["boiled egg","بيض سلق"],155.0,12.58,1.12,10.61,"g","USDA SR Legacy 01129, Egg, whole, cooked, hard-boiled",false],
+  ["egg-poached","Poached eggs","بيض مسلوق بدون قشر",["poached egg","بيض بوشيه"],143.0,12.51,0.71,9.47,"g","USDA SR Legacy 01131, Egg, whole, cooked, poached",false],
+  ["egg-fried","Fried eggs","بيض مقلي",["fried egg","بيض عيون"],196.0,13.61,0.83,14.84,"g","USDA SR Legacy 01128, Egg, whole, cooked, fried",false],
+  ["egg-scramble","Scrambled eggs","بيض مخفوق",["scrambled egg","بيض اسكرامبل"],149.0,9.99,1.61,10.98,"g","USDA SR Legacy 01132, Egg, whole, cooked, scrambled",false],
+  ["egg-omelet","Plain omelet","أومليت سادة",["omelette","بيض اومليت"],154.0,10.57,0.64,11.66,"g","USDA SR Legacy 01130, Egg, whole, cooked, omelet",false],
+  ["egg-ghee","Eggs fried in ghee","بيض بالسمنة",["eggs samna","بيض بالسمن"],190.1,10.06,0.61,16.05,"g","Recipe estimate · USDA SR Legacy",true],
+  ["shakshuka","Egyptian shakshuka","شكشوكة مصرية",["shakshouka","بيض بالطماطم"],138.3,6.13,3.15,11.29,"g","Recipe estimate · USDA SR Legacy",true],
+  ["egg-pita","Boiled egg sandwich","ساندوتش بيض مسلوق",["egg pita","سندوتش بيض"],206.48,10.61,27.84,5.61,"g","Recipe estimate · Egypt NNI (2006) / USDA SR Legacy",true],
+  ["feta","White feta cheese","جبنة بيضاء فيتا",["feta","جبنة فيتا"],265.0,14.21,3.88,21.49,"g","USDA SR Legacy 01019, Cheese, feta",false],
+  ["areesh","Egyptian areesh cheese","جبنة قريش",["areesh","karish","gebna areesh","جبن قريش"],72.0,12.39,2.72,1.02,"g","Proxy · USDA SR Legacy 01016, Cheese, cottage, lowfat, 1% milkfat",true],
+  ["domiati","Domiati cheese","جبنة دمياطي",["domiati","damietta cheese","جبن دمياطي"],265.0,14.21,3.88,21.49,"g","Proxy · USDA SR Legacy 01019, Cheese, feta",true],
+  ["roumy","Roumy cheese","جبنة رومي",["roumi","ras cheese","جبن رومي"],392.0,35.75,3.22,25.0,"g","Proxy · USDA SR Legacy 01033, Cheese, parmesan, hard",true],
+  ["cheese-tomato","White cheese with tomatoes","جبنة بيضاء بالطماطم",["feta tomato","جبنة بطماطم"],178.55,9.54,3.88,14.04,"g","Recipe estimate · USDA SR Legacy",true],
+  ["cheese-pita","White cheese and cucumber sandwich","ساندوتش جبنة بيضاء وخيار",["feta cucumber pita","سندوتش جبنة بالخيار"],219.61,9.39,27.66,8.03,"g","Recipe estimate · Egypt NNI (2006) / USDA SR Legacy",true],
+  ["roumy-sandwich","Roumy cheese sandwich","ساندوتش جبنة رومي",["roumi fino","سندوتش جبن رومي"],320.81,19.38,32.77,11.71,"g","Recipe estimate · USDA SR Legacy",true],
+  ["fino","Egyptian fino roll","عيش فينو",["fino bread","خبز فينو"],279.0,9.77,50.12,3.91,"g","Proxy · USDA SR Legacy 18350, Rolls, hamburger or hotdog, plain",true],
+  ["shami","Shami white pita","عيش شامي",["shami bread","خبز شامي"],275.0,9.1,55.7,1.2,"g","USDA SR Legacy 18041, Bread, pita, white, enriched",false],
+  ["shami-whole","Whole wheat Shami pita","عيش شامي أسمر",["whole wheat pita","خبز شامي اسمر"],262.0,9.8,55.89,1.71,"g","USDA SR Legacy 18042, Bread, pita, whole-wheat",false],
+  ["feteer","Plain feteer meshaltet","فطير مشلتت سادة",["fiteer meshaltet","فطير مشلتت"],403.16,5.54,40.44,24.39,"g","Recipe estimate · USDA SR Legacy",true],
+  ["feteer-honey","Feteer with honey","فطير بالعسل",["fiteer with honey","فطير مشلتت بالعسل"],384.32,4.55,48.42,19.76,"g","Recipe estimate · USDA SR Legacy",true],
+  ["feteer-cheese","Feteer with white cheese","فطير بالجبنة البيضاء",["fiteer with feta","فطير حادق بالجبنة"],363.09,8.06,29.84,23.55,"g","Recipe estimate · USDA SR Legacy",true],
+  ["feteer-molasses","Feteer with black molasses","فطير بالعسل الأسود",["fiteer with molasses","فطير مشلتت بعسل اسود"],381.66,4.49,46.96,19.78,"g","Recipe estimate · USDA SR Legacy",true],
+  ["koshari","Egyptian koshari","كشري مصري",["koshary","kushari","koshari","كشري"],143.16,4.78,22.97,3.64,"g","Recipe estimate · USDA SR Legacy",true],
+  ["koshari-alex","Alexandrian yellow lentil koshari","كشري إسكندراني",["alexandrian koshary","كشري اسكندراني اصفر"],142.38,5.74,22.3,3.29,"g","Recipe estimate · USDA SR Legacy",true],
+  ["hawawshi","Egyptian beef hawawshi","حواوشي مصري",["hawawshy","حواوشي لحمة"],241.4,15.29,25.23,8.59,"g","Recipe estimate · Egypt NNI (2006) / USDA SR Legacy",true],
+  ["hawawshi-alex","Alexandrian dough hawawshi","حواوشي إسكندراني",["alexandrian hawawshy","حواوشي اسكندراني"],245.2,16.45,24.93,8.32,"g","Recipe estimate · USDA SR Legacy",true],
+  ["fatta-beef","Egyptian beef fatta","فتة لحمة مصرية",["beef fattah","فتة باللحمة"],179.42,8.63,21.19,6.52,"g","Recipe estimate · Egypt NNI (2006) / USDA SR Legacy",true],
+  ["fatta-lamb","Egyptian lamb fatta","فتة لحمة ضاني",["lamb fattah","فتة بالضاني"],179.84,8.17,21.19,6.77,"g","Recipe estimate · Egypt NNI (2006) / USDA SR Legacy",true],
+  ["fatta-chicken","Egyptian chicken fatta","فتة فراخ",["chicken fattah","فتة بالدجاج"],160.31,9.32,21.19,4.06,"g","Recipe estimate · Egypt NNI (2006) / USDA SR Legacy",true],
+  ["bechamel-pasta","Macarona bechamel with beef","مكرونة بشاميل باللحمة",["macarona bel bechamel","مكرونة بالبشاميل"],171.41,9.1,17.11,7.14,"g","Recipe estimate · USDA SR Legacy",true],
+  ["bechamel","White bechamel sauce","صوص بشاميل",["white sauce","بشاميل"],144.28,3.52,10.09,10.08,"g","Recipe estimate · USDA SR Legacy",true],
+  ["mesakaa","Egyptian mesakaa with eggplant","مسقعة مصرية",["mesa'aa","moussaka","مسقعة باذنجان"],99.54,0.86,6.99,8.23,"g","Recipe estimate · USDA SR Legacy",true],
+  ["mesakaa-beef","Mesakaa with minced beef","مسقعة باللحمة المفرومة",["minced beef moussaka","مسقعة باللحمة"],141.78,8.12,5.11,10.14,"g","Recipe estimate · USDA SR Legacy",true],
+  ["mesakaa-pita","Mesakaa sandwich","ساندوتش مسقعة",["eggplant pita","سندوتش مسقعة"],167.5,4.36,27.02,5.05,"g","Recipe estimate · Egypt NNI (2006) / USDA SR Legacy",true],
+  ["mahshi-filling","Egyptian mahshi rice filling","خلطة رز المحشي",["mahshi stuffing","خلطة محشي"],140.1,2.0,21.16,5.22,"g","Recipe estimate · USDA SR Legacy",true],
+  ["mahshi-cabbage","Cabbage mahshi","محشي كرنب",["mahshi kromb","محشي ملفوف"],93.26,1.71,14.9,3.16,"g","Recipe estimate · USDA SR Legacy",true],
+  ["mahshi-grape","Grape leaf mahshi","محشي ورق عنب",["warak enab","wara2 3enab","ورق عنب"],120.19,2.64,18.52,4.31,"g","Recipe estimate · USDA SR Legacy",true],
+  ["mahshi-zucchini","Zucchini mahshi","محشي كوسة",["mahshi kousa","كوسا محشي"],75.05,1.55,11.56,2.69,"g","Recipe estimate · USDA SR Legacy",true],
+  ["mahshi-pepper","Green pepper mahshi","محشي فلفل أخضر",["mahshi felfel","فلفل محشي"],90.78,1.53,14.8,3.01,"g","Recipe estimate · USDA SR Legacy",true],
+  ["mahshi-eggplant","Eggplant mahshi","محشي باذنجان",["mahshi betengan","بتنجان محشي"],85.45,1.39,14.7,2.63,"g","Recipe estimate · USDA SR Legacy",true],
+  ["mahshi-onion","Onion mahshi","محشي بصل",["stuffed onion","بصل محشي"],97.82,1.72,16.32,3.01,"g","Recipe estimate · USDA SR Legacy",true],
+  ["mahshi-tomato","Tomato mahshi","محشي طماطم",["stuffed tomato","طماطم محشية"],72.95,1.42,11.73,2.41,"g","Recipe estimate · USDA SR Legacy",true],
+  ["mahshi-beef","Zucchini mahshi with beef","محشي كوسة باللحمة",["beef stuffed zucchini","كوسة محشية باللحمة"],98.32,6.45,7.72,4.66,"g","Recipe estimate · USDA SR Legacy",true],
+  ["molokhia","Egyptian molokhia with garlic","ملوخية مصرية بالتقلية",["molokheya","mulukhiyah","ملوخية خضرا"],71.77,2.56,5.37,5.18,"g","Recipe estimate · USDA SR Legacy",true],
+  ["molokhia-chicken","Molokhia with chicken","ملوخية بالفراخ",["chicken molokheya","ملوخية بالدجاج"],95.08,9.67,4.03,4.77,"g","Recipe estimate · USDA SR Legacy",true],
+  ["molokhia-shrimp","Alexandrian shrimp molokhia","ملوخية إسكندراني بالجمبري",["shrimp molokheya","ملوخية بالجمبري"],78.58,7.91,4.08,3.95,"g","Recipe estimate · USDA SR Legacy",true],
+  ["bamya","Bamya in tomato sauce","بامية بالصلصة",["okra stew","بامية مطبوخة"],58.28,1.6,4.86,4.22,"g","Recipe estimate · USDA SR Legacy",true],
+  ["bamya-beef","Bamya with beef","بامية باللحمة",["okra beef stew","طاجن بامية باللحمة"],105.73,7.87,3.69,6.88,"g","Recipe estimate · USDA SR Legacy",true],
+  ["peas-carrots","Egyptian peas and carrots stew","بسلة بالجزر",["basella","بسله بالجزر"],81.93,3.07,10.97,3.22,"g","Recipe estimate · USDA SR Legacy",true],
+  ["peas-beef","Peas and carrots with beef","بسلة بالجزر واللحمة",["basella with beef","بسلة باللحمة"],120.23,8.49,8.55,5.88,"g","Recipe estimate · USDA SR Legacy",true],
+  ["spinach","Egyptian spinach stew","سبانخ بالصلصة",["sabanekh","سبانخ مطبوخة"],59.35,2.32,4.47,4.25,"g","Recipe estimate · USDA SR Legacy",true],
+  ["spinach-beef","Spinach stew with beef","سبانخ باللحمة",["spinach beef stew","طاجن سبانخ باللحمة"],104.58,8.16,3.44,6.79,"g","Recipe estimate · USDA SR Legacy",true],
+  ["potato-tray","Egyptian potato tray","صينية بطاطس بالفرن",["saniyet batates","بطاطس بالصلصة"],102.38,1.51,15.53,4.14,"g","Recipe estimate · USDA SR Legacy",true],
+  ["potato-chicken","Egyptian potato and chicken tray","صينية بطاطس بالفراخ",["chicken batates","صينية دجاج بالبطاطس"],128.87,9.43,11.18,5.16,"g","Recipe estimate · USDA SR Legacy",true],
+  ["potato-beef","Egyptian potato and beef tray","صينية بطاطس باللحمة",["beef batates","بطاطس باللحمة"],143.86,8.59,11.34,7.16,"g","Recipe estimate · USDA SR Legacy",true],
+  ["potato-mash","Mashed potatoes with cumin and ghee","بطاطس مهروسة بالكمون والسمنة",["mashed batates","بطاطس بيوريه"],128.39,1.8,19.25,5.29,"g","Recipe estimate · USDA SR Legacy",true],
+  ["potato-fries","French fries","بطاطس مقلية",["fries","بطاطس محمرة"],158.0,2.75,25.55,5.48,"g","USDA SR Legacy 11403, Potatoes, french fried, all types, salt added in processing, frozen, home-prepared, oven heated",false],
+  ["potato-pita","Fries sandwich","ساندوتش بطاطس",["fries pita","سندوتش بطاطس"],193.16,5.38,36.46,3.15,"g","Recipe estimate · Egypt NNI (2006) / USDA SR Legacy",true],
+  ["green-bean-stew","Green beans in tomato sauce","فاصوليا خضراء بالصلصة",["fasolia khadra","فاصوليا خضرا"],66.99,1.64,7.11,4.27,"g","Recipe estimate · USDA SR Legacy",true],
+  ["green-bean-beef","Green beans with beef","فاصوليا خضراء باللحمة",["green bean beef stew","فاصوليا خضرا باللحمة"],114.24,8.16,5.33,7.03,"g","Recipe estimate · USDA SR Legacy",true],
+  ["zucchini-tomato","Zucchini in tomato sauce","كوسة بالصلصة",["kousa stew","كوسة مطبوخة"],53.39,1.12,3.58,4.32,"g","Recipe estimate · USDA SR Legacy",true],
+  ["cauliflower-fried","Egyptian battered cauliflower","قرنبيط مقلي",["fried arnabeet","قرنبيط محمر"],145.39,3.49,10.66,10.28,"g","Recipe estimate · USDA SR Legacy",true],
+  ["baba","Egyptian baba ghanoush","بابا غنوج",["baba ghanouj","بابا غنوج بالطحينة"],149.38,4.19,11.81,10.94,"g","Recipe estimate · USDA SR Legacy",true],
+  ["tahini-salad","Egyptian tahini salad","سلطة طحينة",["tahina salad","طحينة مخففة"],244.67,7.03,10.16,21.54,"g","Recipe estimate · USDA SR Legacy",true],
+  ["baladi-salad","Egyptian baladi salad","سلطة بلدي",["salata baladi","سلطة خضرا"],20.53,0.87,4.76,0.18,"g","Recipe estimate · USDA SR Legacy",true],
+  ["torshi-turnip","Turnip torshi","لفت مخلل",["torshi lift","مخلل لفت"],28.26,0.87,6.2,0.1,"g","Recipe estimate · USDA SR Legacy",true],
+  ["torshi-cucumber","Cucumber pickles","خيار مخلل",["torshi khiyar","مخلل خيار"],12.0,0.5,2.41,0.3,"g","USDA SR Legacy 11937, Pickles, cucumber, dill or kosher dill",false],
+  ["lupin","Boiled salted lupin beans","ترمس مسلوق",["termes","turmus","ترمس"],116.0,15.57,9.29,2.92,"g","USDA SR Legacy 16377, Lupins, mature seeds, cooked, boiled, with salt",false],
+  ["kofta-beef","Grilled Egyptian beef kofta","كفتة لحمة مشوية",["beef kufta","كفتة مشوية"],214.58,21.83,1.53,12.85,"g","Recipe estimate · USDA SR Legacy",true],
+  ["kofta-lamb","Grilled lamb kofta","كفتة ضاني مشوية",["lamb kufta","كفتة ضاني"],221.22,21.52,1.53,13.74,"g","Recipe estimate · USDA SR Legacy",true],
+  ["kofta-rice","Egyptian rice kofta in tomato sauce","كفتة رز بالصلصة",["koftet roz","كفتة أرز"],162.68,11.51,8.62,8.96,"g","Recipe estimate · USDA SR Legacy",true],
+  ["kofta-pita","Kofta sandwich","ساندوتش كفتة",["kofta pita","سندوتش كفتة"],235.54,14.32,24.99,8.68,"g","Recipe estimate · Egypt NNI (2006) / USDA SR Legacy",true],
+  ["kebab-lamb","Grilled lamb kebab","كباب ضاني مشوي",["lahm mashwi","كباب ضاني"],258.0,25.55,0.0,16.48,"g","Proxy · USDA SR Legacy 17012, Lamb, leg, whole (shank and sirloin), separable lean and fat, trimmed to 1/4\" fat, choice, cooked, roasted",true],
+  ["kebab-beef","Grilled beef kebab","كباب لحمة بقري مشوي",["beef kebab","كباب بقري"],242.0,26.0,0.8,15.0,"g","Proxy · USDA SR Legacy 23278, Beef, loin, top sirloin cap steak, boneless, separable lean and fat, trimmed to 1/8\" fat, all grades, cooked, grilled",true],
+  ["liver-alex","Alexandrian liver","كبدة إسكندراني",["kebda iskandarani","liver alexandria","كبدة اسكندراني"],187.24,20.54,6.25,8.61,"g","Recipe estimate · USDA SR Legacy",true],
+  ["liver-fino","Alexandrian liver sandwich","ساندوتش كبدة إسكندراني",["kebda sandwich","سندوتش كبدة اسكندراني"],234.04,15.05,28.63,6.21,"g","Recipe estimate · USDA SR Legacy",true],
+  ["sausage","Egyptian beef sojouk with peppers","سجق بلدي بالفلفل",["sogo2","sojok","سجق شرقي"],255.74,22.12,2.31,17.2,"g","Recipe estimate · USDA SR Legacy",true],
+  ["sausage-fino","Egyptian sausage sandwich","ساندوتش سجق",["sojouk sandwich","سندوتش سجق"],267.14,16.07,25.73,10.69,"g","Recipe estimate · USDA SR Legacy",true],
+  ["shawarma-beef","Egyptian beef shawarma","شاورما لحمة مصرية",["beef shawerma","شاورما لحم"],249.0,21.37,2.13,17.39,"g","Recipe estimate · USDA SR Legacy",true],
+  ["shawarma-beef-pita","Beef shawarma sandwich","ساندوتش شاورما لحمة",["beef shawarma pita","سندوتش شاورما لحمة"],260.01,14.54,26.51,10.68,"g","Recipe estimate · USDA SR Legacy",true],
+  ["chicken-grilled","Grilled chicken breast","صدر فراخ مشوي",["grilled chicken","صدور دجاج مشوية"],165.0,31.02,0.0,3.57,"g","Proxy · USDA SR Legacy 05064, Chicken, broilers or fryers, breast, meat only, cooked, roasted",true],
+  ["chicken-grilled-thigh","Grilled chicken thigh","ورك فراخ مشوي",["grilled thigh","ورك دجاج مشوي"],179.0,24.76,0.0,8.15,"g","Proxy · USDA SR Legacy 05098, Chicken, broilers or fryers, thigh, meat only, cooked, roasted",true],
+  ["chicken-boiled","Boiled skinless chicken","فراخ مسلوقة بدون جلد",["boiled chicken","دجاج مسلوق"],177.0,27.29,0.0,6.71,"g","USDA SR Legacy 05014, Chicken, broilers or fryers, meat only, cooked, stewed",false],
+  ["chicken-boiled-breast","Boiled chicken breast","صدر فراخ مسلوق",["boiled breast","صدر دجاج مسلوق"],151.0,28.98,0.0,3.03,"g","USDA SR Legacy 05065, Chicken, broilers or fryers, breast, meat only, cooked, stewed",false],
+  ["chicken-roast-breast","Roast chicken breast with skin","صدر فراخ بالفرن بالجلد",["roast chicken breast","صدر دجاج بالفرن"],197.0,29.8,0.0,7.78,"g","USDA SR Legacy 05060, Chicken, broilers or fryers, breast, meat and skin, cooked, roasted",false],
+  ["chicken-roast-thigh","Roast chicken thigh with skin","ورك فراخ بالفرن بالجلد",["roast chicken thigh","ورك دجاج بالفرن"],232.0,23.26,0.0,14.71,"g","USDA SR Legacy 05094, Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted",false],
+  ["chicken-fried","Fried chicken thigh with flour","ورك فراخ مقلي بالدقيق",["fried chicken","ورك دجاج مقلي"],262.0,26.75,3.18,14.98,"g","USDA SR Legacy 05093, Chicken, broilers or fryers, thigh, meat and skin, cooked, fried, flour",false],
+  ["chicken-pane","Chicken paneh","فراخ بانيه",["chicken pane","بانيه فراخ"],249.02,25.5,8.67,11.79,"g","Recipe estimate · USDA SR Legacy",true],
+  ["chicken-pane-fino","Chicken paneh sandwich","ساندوتش بانيه",["pane sandwich","سندوتش فراخ بانيه"],244.61,15.98,28.11,7.08,"g","Recipe estimate · USDA SR Legacy",true],
+  ["chicken-tawook","Shish tawook","شيش طاووق",["shish tawouk","شيش فراخ"],181.15,26.66,0.58,7.3,"g","Recipe estimate · USDA SR Legacy",true],
+  ["chicken-shawarma","Egyptian chicken shawarma","شاورما فراخ مصرية",["chicken shawerma","شاورما دجاج"],190.95,20.63,1.66,10.93,"g","Recipe estimate · USDA SR Legacy",true],
+  ["chicken-shawarma-pita","Chicken shawarma sandwich","ساندوتش شاورما فراخ",["chicken shawarma wrap","سندوتش شاورما دجاج"],212.78,14.06,24.96,5.9,"g","Recipe estimate · USDA SR Legacy",true],
+  ["chicken-liver","Pan-fried chicken liver with onions","كبد فراخ بالبصل",["kebdet ferakh","كبدة دجاج بالبصل"],185.42,18.37,2.67,10.86,"g","Recipe estimate · USDA SR Legacy",true],
+  ["tilapia-grilled","Grilled Nile tilapia","سمك بلطي مشوي",["bolti","grilled tilapia","بلطي مشوي"],128.0,26.15,0.0,2.65,"g","USDA SR Legacy 15262, Fish, tilapia, cooked, dry heat",false],
+  ["tilapia-fried","Egyptian fried tilapia","سمك بلطي مقلي",["fried bolti","بلطي مقلي"],214.92,22.53,6.1,11.28,"g","Recipe estimate · USDA SR Legacy",true],
+  ["tilapia-tray","Tilapia baked with tomatoes","صينية بلطي بالطماطم",["tilapia tray","بلطي بالفرن"],133.0,18.63,1.82,5.92,"g","Recipe estimate · USDA SR Legacy",true],
+  ["mullet-grilled","Grilled mullet","سمك بوري مشوي",["bouri","بوري مشوي"],150.0,24.81,0.0,4.86,"g","USDA SR Legacy 15056, Fish, mullet, striped, cooked, dry heat",false],
+  ["mullet-sengari","Mullet sengari","سمك بوري سنجاري",["sengary mullet","بوري سنجاري"],156.28,17.63,1.61,8.45,"g","Recipe estimate · USDA SR Legacy",true],
+  ["shrimp-boiled","Boiled shrimp","جمبري مسلوق",["boiled prawns","روبيان مسلوق"],99.0,23.98,0.2,0.28,"g","USDA SR Legacy 15271, Crustaceans, shrimp, cooked",false],
+  ["shrimp-fried","Breaded fried shrimp","جمبري مقلي بالبقسماط",["fried prawns","جمبري بانيه"],242.0,21.39,11.47,12.28,"g","USDA SR Legacy 15150, Crustaceans, shrimp, mixed species, cooked, breaded and fried",false],
+  ["shrimp-garlic","Shrimp with garlic and butter","جمبري بالثوم والزبدة",["garlic shrimp","جمبري بالزبدة"],143.76,21.83,1.18,5.94,"g","Recipe estimate · USDA SR Legacy",true],
+  ["herring","Smoked herring renga","رنجة مدخنة",["ringa","renga","سمك رنجة"],217.0,24.58,0.0,12.37,"g","Proxy · USDA SR Legacy 15042, Fish, herring, Atlantic, kippered",true],
+  ["herring-salad","Egyptian renga salad","سلطة رنجة",["renga salad","رنجة بالبصل والطماطم"],170.42,15.55,2.22,10.73,"g","Recipe estimate · USDA SR Legacy",true],
+  ["feseekh","Egyptian feseekh","فسيخ",["fesikh","fessikh","سمك فسيخ"],157.15,22.63,0.31,7.27,"g","EJABF, Fermented Mullet Fish, Table 1 (T); energy calculated",true],
+  ["sayadeya","Egyptian sayadeya rice","أرز صيادية",["sayadieh rice","رز صيادية"],155.66,2.1,24.69,5.18,"g","Recipe estimate · USDA SR Legacy",true],
+  ["sayadeya-shrimp","Sayadeya rice with shrimp","أرز صيادية بالجمبري",["shrimp sayadieh","رز صيادية جمبري"],138.1,8.88,17.1,3.66,"g","Recipe estimate · USDA SR Legacy",true],
+  ["rice-white","Egyptian short-grain rice, cooked plain","أرز مصري أبيض مسلوق",["egyptian rice","رز مصري سادة"],130.0,2.36,28.73,0.19,"g","USDA SR Legacy 20453, Rice, white, short-grain, cooked, unenriched",false],
+  ["rice-ghee","White rice with ghee","أرز أبيض بالسمنة",["roz bel samna","رز بالسمنة"],159.84,2.28,27.58,4.16,"g","Recipe estimate · USDA SR Legacy",true],
+  ["rice-vermicelli","Egyptian rice with vermicelli","أرز بالشعرية",["roz bel shaareya","رز بالشعيرية"],164.04,2.79,27.9,4.27,"g","Recipe estimate · USDA SR Legacy",true],
+  ["rice-brown","Cooked brown rice","أرز بني مسلوق",["brown roz","رز بني"],112.0,2.32,23.51,0.83,"g","USDA SR Legacy 20041, Rice, brown, medium-grain, cooked (Includes foods for USDA's Food Distribution Program)",false],
+  ["rice-muammar","Savory roz meammar","أرز معمر حادق",["roz moammar","رز معمر مالح"],152.62,2.53,20.05,6.77,"g","Recipe estimate · USDA SR Legacy",true],
+  ["pasta-red","Egyptian pasta in tomato sauce","مكرونة بالصلصة الحمراء",["macarona salsa","مكرونة حمرا"],157.56,4.56,24.0,4.75,"g","Recipe estimate · USDA SR Legacy",true],
+  ["pasta-beef","Egyptian pasta with minced beef","مكرونة باللحمة المفرومة",["macarona minced beef","مكرونة باللحمة"],180.2,9.89,18.48,7.18,"g","Recipe estimate · USDA SR Legacy",true],
+  ["pasta-plain","Cooked plain pasta","مكرونة مسلوقة سادة",["plain macarona","مكرونة سادة"],158.0,5.8,30.86,0.93,"g","USDA SR Legacy 20121, Pasta, cooked, enriched, without added salt",false],
+  ["lesan","Lesan asfour soup","شوربة لسان عصفور",["orzo soup","شوربة لسان العصفور"],70.1,1.92,8.03,3.37,"g","Recipe estimate · USDA SR Legacy",true],
+  ["soup-lentils","Egyptian yellow lentil soup","شوربة عدس أصفر",["shorbet ads","شوربة عدس"],81.18,4.72,11.18,2.27,"g","Recipe estimate · USDA SR Legacy",true],
+  ["soup-veggies","Egyptian vegetable soup","شوربة خضار",["shorbet khodar","شوربة خضروات"],29.98,1.34,6.0,0.21,"g","Recipe estimate · USDA SR Legacy",true],
+  ["soup-chicken","Chicken broth","شوربة فراخ صافية",["shorbet ferakh","مرقة دجاج"],6.0,0.64,0.44,0.21,"g","USDA SR Legacy 06194, Soup, chicken broth, ready-to-serve",false],
+  ["soup-chicken-pieces","Chicken soup with chicken pieces","شوربة فراخ بقطع الدجاج",["chicken soup","شوربة دجاج بقطع الفراخ"],39.35,7.16,0.34,0.86,"g","Recipe estimate · USDA SR Legacy",true],
+  ["soup-lamb","Lamb soup with meat","شوربة لحمة ضاني",["lamb soup","مرقة لحمة ضاني"],62.22,6.51,0.03,3.8,"g","Recipe estimate · USDA SR Legacy",true],
+  ["soup-tomato","Tomato soup","شوربة طماطم",["tomato shorba","شوربة البندورة"],44.74,0.97,3.74,3.25,"g","Recipe estimate · USDA SR Legacy",true],
+  ["hummus-drink","Egyptian halabessa","حمص الشام حلبسة",["halabessa","halabisa","حمص الشام"],61.13,3.23,10.31,1.12,"g","Recipe estimate · USDA SR Legacy",true],
+  ["chickpeas","Boiled chickpeas","حمص مسلوق",["boiled hummus","حمص حب"],164.0,8.86,27.42,2.59,"g","USDA SR Legacy 16057, Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",false],
+  ["hummus-tahini","Hummus with tahini","حمص بالطحينة",["hummus tahina","حمص بطحينة"],205.9,8.91,23.85,9.42,"g","Recipe estimate · USDA SR Legacy",true],
+  ["lentils","Boiled lentils","عدس مسلوق",["boiled ads","عدس بجبة مسلوق"],116.0,9.02,20.13,0.38,"g","USDA SR Legacy 16070, Lentils, mature seeds, cooked, boiled, without salt",false],
+  ["white-beans","White bean tomato stew","فاصوليا بيضاء بالصلصة",["fasolia beida","فاصوليا بيضا"],135.5,6.79,18.44,4.31,"g","Recipe estimate · USDA SR Legacy",true],
+  ["cowpeas","Egyptian cowpea stew","لوبيا بالصلصة",["lobia","لوبيا مطبوخة"],120.12,5.47,15.54,4.43,"g","Recipe estimate · USDA SR Legacy",true],
+  ["bessara","Egyptian bessara","بصارة مصرية",["besara","بصارة بالفول"],134.26,6.14,16.36,5.34,"g","Recipe estimate · USDA SR Legacy",true],
+  ["milk-whole","Whole cow milk","لبن بقري كامل الدسم",["full fat milk","حليب كامل الدسم"],62.83,3.24,4.94,3.35,"ml","Recipe estimate · USDA SR Legacy",true],
+  ["milk-buffalo","Buffalo milk","لبن جاموسي",["gameoosi milk","حليب جاموسي"],99.91,3.86,5.34,7.1,"ml","Recipe estimate · USDA SR Legacy",true],
+  ["rayeb","Laban rayeb","لبن رايب",["laban rayeb","لبن رائب"],41.2,3.41,4.93,1.1,"ml","Recipe estimate · USDA SR Legacy",true],
+  ["yogurt","Plain full-fat yogurt","زبادي كامل الدسم",["zabadi","زبادي سادة"],61.0,3.47,4.66,3.25,"g","USDA SR Legacy 01116, Yogurt, plain, whole milk",false],
+  ["yogurt-light","Plain low-fat yogurt","زبادي قليل الدسم",["low fat zabadi","زبادي لايت"],63.0,5.25,7.04,1.55,"g","USDA SR Legacy 01117, Yogurt, plain, low fat",false],
+  ["yogurt-honey","Yogurt with honey","زبادي بالعسل",["zabadi with honey","زبادي بعسل"],85.3,3.15,12.43,2.92,"g","Recipe estimate · USDA SR Legacy",true],
+  ["basbousa","Egyptian basbousa","بسبوسة مصرية",["basboosa","بسبوسه"],368.94,5.4,58.96,12.74,"g","Recipe estimate · USDA SR Legacy",true],
+  ["basbousa-coconut","Coconut basbousa","بسبوسة بجوز الهند",["coconut basboosa","بسبوسة بجوز هند"],392.22,5.51,56.13,16.88,"g","Recipe estimate · USDA SR Legacy",true],
+  ["basbousa-cream","Basbousa with qishta","بسبوسة بالقشطة",["cream basboosa","بسبوسة بالقشطه"],362.57,4.83,46.61,17.87,"g","Recipe estimate · USDA SR Legacy",true],
+  ["konafa","Egyptian plain konafa","كنافة سادة",["kunafa","knafeh","كنافه"],387.15,3.45,54.24,17.8,"g","Recipe estimate · USDA SR Legacy",true],
+  ["konafa-cream","Konafa with qishta","كنافة بالقشطة",["cream kunafa","كنافة بالقشطه"],375.83,3.3,41.91,22.19,"g","Recipe estimate · USDA SR Legacy",true],
+  ["konafa-mango","Mango konafa","كنافة بالمانجو",["mango kunafa","كنافه مانجا"],304.83,2.75,37.5,16.54,"g","Recipe estimate · USDA SR Legacy",true],
+  ["om-ali","Egyptian Om Ali","أم علي",["umm ali","om aly","ام علي"],288.52,4.82,29.32,17.56,"g","Recipe estimate · USDA SR Legacy",true],
+  ["rice-pudding","Egyptian rice pudding","أرز باللبن",["roz bel laban","رز بلبن"],123.58,2.5,24.36,1.82,"g","Recipe estimate · USDA SR Legacy",true],
+  ["rice-pudding-nuts","Rice pudding with nuts","أرز باللبن بالمكسرات",["nut rice pudding","رز بلبن مكسرات"],164.57,4.18,24.11,6.15,"g","Recipe estimate · USDA SR Legacy",true],
+  ["zalabya","Egyptian zalabya in syrup","زلابية بالشربات",["luqmat al qadi","lokmet el kadi","لقمة القاضي"],372.06,4.44,58.81,13.42,"g","Recipe estimate · USDA SR Legacy",true],
+  ["balah-el-sham","Balah el sham","بلح الشام",["balah elsham","بلح شام"],366.89,6.19,54.12,14.08,"g","Recipe estimate · USDA SR Legacy",true],
+  ["kahk","Plain Egyptian kahk","كحك سادة",["kahk eid","كعك العيد"],498.97,6.07,55.26,28.42,"g","Recipe estimate · USDA SR Legacy",true],
+  ["kahk-date","Date-filled Egyptian kahk","كحك بالعجوة",["date kahk","كعك بالعجوة"],449.07,5.24,59.81,21.98,"g","Recipe estimate · USDA SR Legacy",true],
+  ["ghorayeba","Egyptian ghorayeba","غريبة مصرية",["ghorayebah","ghraybeh","غريبه"],511.73,5.55,59.44,28.37,"g","Recipe estimate · USDA SR Legacy",true],
+  ["halawa","Halawa tahinia","حلاوة طحينية",["halva","حلاوة طحينيه"],520,11.2,57,27.5,"g","Egypt NNI (2006), Halawa Tehinia",false],
+  ["halawa-fino","Halawa fino sandwich","ساندوتش حلاوة طحينية",["halawa sandwich","سندوتش حلاوة"],375.4,10.34,52.87,13.35,"g","Recipe estimate · Egypt NNI (2006) / USDA SR Legacy",true],
+  ["sweet-potato","Roasted sweet potato","بطاطا مشوية",["batata mashweya","بطاطا بالفرن"],90.0,2.01,20.71,0.15,"g","USDA SR Legacy 11508, Sweet potato, cooked, baked in skin, flesh, without salt",false],
+  ["dates","Dried dates","تمر مجفف",["dried balah","بلح ناشف"],282.0,2.45,75.03,0.39,"g","USDA SR Legacy 09087, Dates, deglet noor",false],
+  ["sugarcane","Fresh sugarcane juice","عصير قصب",["asab","aseer asab","عصير قصب السكر"],77.4,0.0,20.0,0.0,"ml","Sugar model · Frontiers 10.3389/fsufs.2025.1628211 · USDA SR Legacy",true],
+  ["hibiscus","Unsweetened karkadeh infusion","كركديه بدون سكر",["karkade","hibiscus tea","كركديه سادة"],0.0,0.0,0.0,0.0,"ml","Recipe estimate · USDA SR Legacy",true],
+  ["hibiscus-sweet","Sweetened karkadeh","كركديه محلى",["sweet karkade","كركديه بسكر"],34.83,0.0,9.0,0.0,"ml","Recipe estimate · USDA SR Legacy",true],
+  ["tamarind","Sweet tamarind drink","تمر هندي",["tamr hindi","tamarind juice","عصير تمر هندي"],56.34,0.25,14.62,0.05,"ml","Recipe estimate · USDA SR Legacy",true],
+  ["sahlab","Egyptian sahlab","سحلب مصري",["salep","sahlab milk","مشروب سحلب"],138.79,3.03,18.91,5.99,"ml","Recipe estimate · USDA SR Legacy",true],
+  ["sobia","Egyptian coconut sobia","سوبيا مصرية",["coconut sobya","عصير سوبيا"],126.18,2.6,14.37,6.98,"ml","Recipe estimate · USDA SR Legacy",true],
+  ["tea","Egyptian black tea without sugar","شاي أسود بدون سكر",["shai","شاي سادة"],1.0,0.0,0.3,0.0,"ml","Recipe estimate · USDA SR Legacy",true],
+  ["tea-sweet","Egyptian sweet black tea","شاي أسود بسكر",["shai bel sokkar","شاي بسكر"],20.3,0.0,5.28,0.0,"ml","Recipe estimate · USDA SR Legacy",true],
+  ["tea-milk","Egyptian tea with milk and sugar","شاي بلبن وسكر",["shai bel laban","شاي بالحليب"],37.47,1.1,5.87,1.14,"ml","Recipe estimate · USDA SR Legacy",true],
+  ["orange-juice","Fresh orange juice without added sugar","عصير برتقال فريش",["fresh orange juice","عصير برتقان"],46.8,0.73,10.82,0.21,"ml","Recipe estimate · USDA SR Legacy",true],
+  ["mango-juice","Egyptian mango juice with sugar","عصير مانجو محلى",["manga juice","عصير مانجا"],61.29,0.47,15.54,0.22,"ml","Recipe estimate · USDA SR Legacy",true],
+// END EGYPTIAN FOOD DATA
+].map(([slug,name,nameAr,aliases,calories,protein,carbs,fat,servingUnit,reference,estimated])=>({
+ id:'eg-'+slug,barcode:'',name,nameAr,aliases,servingQty:100,servingUnit,calories,protein,carbs,fat,reference,estimated
+}));
+const PX_EGYPTIAN_BY_ID=new Map(PX_EGYPTIAN_FOODS.map(food=>[food.id,food]));
+const PX_EGYPTIAN_ARCHIVE_KEY='progressxx-egyptian-food-archive';
+function pxFoodNameKey(value){
+ return String(value||'').normalize('NFKD').replace(/[\p{M}ـ]/gu,'')
+  .replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+  .toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+}
+const PX_EGYPTIAN_NAMES_BY_ID=new Map(PX_EGYPTIAN_FOODS.map(food=>
+ [food.id,[food.name,food.nameAr,...food.aliases].map(pxFoodNameKey)]));
+function pxLibraryFoods(){
+ const deleted=new Set(loadLocalArray('pxx-food-deleted-ids'));
+ const saved=foodProducts.filter(food=>!PX_EGYPTIAN_BY_ID.has(food.id)||!deleted.has(food.id));
+ const names=new Set(saved.map(food=>pxFoodNameKey(food.name)));
+ const ids=new Set(saved.map(food=>String(food.id)));
+ return saved.concat(PX_EGYPTIAN_FOODS.filter(food=>
+  !deleted.has(food.id)&&!ids.has(food.id)&&!PX_EGYPTIAN_NAMES_BY_ID.get(food.id).some(name=>names.has(name))));
+}
+function pxFoodMatches(food,key){
+ const names=PX_EGYPTIAN_NAMES_BY_ID.get(food.id)||[];
+ return !key||pxFoodNameKey(food.name).includes(key)||names.some(name=>name.includes(key));
+}
+function pxFoodDisplayName(food){
+ const seed=PX_EGYPTIAN_BY_ID.get(food.id);
+ return seed&&food.name===seed.name?pxExplain(food.name,seed.nameAr):food.name;
+}
+function pxFoodSourceLabel(food){
+ const seed=PX_EGYPTIAN_BY_ID.get(food.id);
+ if(!seed)return '';
+ if(['servingQty','servingUnit','calories','protein','carbs','fat'].some(key=>food[key]!==seed[key])){
+  return pxExplain('User-edited nutrition','قيم غذائية معدلة');
+ }
+ return (seed.estimated?pxExplain('Estimated · ','تقديري · '):'')+seed.reference;
+}
+
 
 const PROGRESSX_DEMO_FOOD_LOG=[];
 
@@ -8260,7 +8489,7 @@ function proteinSmartSuggestions(limit=3){
   if(proteinLeft<=0||caloriesLeft<=0)return [];
 
   const candidates=[];
-  for(const p of foodProducts){
+  for(const p of pxLibraryFoods()){
     if(typeof pxIsFoodArchived==='function'&&pxIsFoodArchived(p.id))continue;
     const serving=Number(p.servingQty)||1;
     const protein=Number(p.protein)||0;
@@ -8394,14 +8623,14 @@ function foodLogCard(x){
   </div>`;
 }
 function renderFoodLibrary(){
-  const q=String($('foodSearch')?.value||'').trim().toLowerCase();
-  const list=foodProducts.filter(x=>(typeof pxIsFoodArchived!=='function'||!pxIsFoodArchived(x.id)||$('pxShowArchivedFoods')?.checked)&&(!q||String(x.name).toLowerCase().includes(q))).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const q=pxFoodNameKey($('foodSearch')?.value);
+  const list=pxLibraryFoods().filter(x=>(typeof pxIsFoodArchived!=='function'||!pxIsFoodArchived(x.id)||$('pxShowArchivedFoods')?.checked)&&pxFoodMatches(x,q)).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   const page=typeof pxFoodLibraryPage==='function'?pxFoodLibraryPage(list,q):list;
   $('foodLibrary').innerHTML=page.map(p=>`<div class="foodProductCard" data-food-product-id="${esc(p.id)}">
     <div class="foodProductTop">
       <div>
-        <b>${esc(p.name)}</b>
-        <div class="tiny muted">Per ${pnum(p.servingQty)} ${esc(p.servingUnit)} • ${Math.round(Number(p.calories)||0)} kcal</div>${p.barcode?`<div class="foodBarcodeLine">Barcode: ${esc(p.barcode)}</div>`:''}
+        <b>${esc(pxFoodDisplayName(p))}</b>
+        <div class="tiny muted">Per ${pnum(p.servingQty)} ${esc(p.servingUnit)} • ${Math.round(Number(p.calories)||0)} kcal</div>${pxFoodSourceLabel(p)?'<div class="tiny muted">'+esc(pxFoodSourceLabel(p))+'</div>':''}${p.barcode?`<div class="foodBarcodeLine">Barcode: ${esc(p.barcode)}</div>`:''}
       </div>
       <div class="actions">
         <button class="btn soft" style="padding:7px 9px" onclick="toggleFoodFavorite('${esc(p.id)}')" title="Favorite">${isFoodFavorite(p.id)?'★':'☆'}</button>
@@ -8422,31 +8651,31 @@ function buildFoodQuickSelect(){
   const sel=$('foodQuickProduct');if(!sel)return;
   const old=sel.value;
   const foodNameOrder=new Intl.Collator(undefined,{sensitivity:'base',numeric:true});
-  const sorted=foodProducts.filter(p=>typeof pxIsFoodArchived!=='function'||!pxIsFoodArchived(p.id)).sort((a,b)=>foodNameOrder.compare(String(a.name),String(b.name)));
-  sel.innerHTML='<option value="">Choose food…</option>'+sorted.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+  const sorted=pxLibraryFoods().filter(p=>typeof pxIsFoodArchived!=='function'||!pxIsFoodArchived(p.id)).sort((a,b)=>foodNameOrder.compare(String(a.name),String(b.name)));
+  sel.innerHTML='<option value="">Choose food…</option>'+sorted.map(p=>`<option value="${esc(p.id)}">${esc(pxFoodDisplayName(p))}</option>`).join('');
   if(sorted.some(p=>String(p.id)===String(old)))sel.value=old;
   pxRenderQuickFoods();
 }
 let pxQuickFoodFilter='all',pxQuickFoodLimit=8;
 function pxFilterQuickFoods(filter){pxQuickFoodFilter=filter;pxQuickFoodLimit=8;pxRenderQuickFoods();}
 function pxChooseQuickFood(id){
-  const field=$('foodQuickProduct');if(!field||!foodProducts.some(p=>String(p.id)===String(id)))return;
+  const field=$('foodQuickProduct');if(!field||!pxLibraryFoods().some(p=>String(p.id)===String(id)))return;
   field.value=String(id);field.dispatchEvent(new Event('change',{bubbles:true}));
   pxRenderQuickFoods();$('pxFoodBrowse').open=false;
   $('foodQuickAmount').focus();
 }
 function pxRenderQuickFoods(){
   const host=$('pxQuickFoodList');if(!host)return;
-  const query=String($('pxQuickFoodSearch')?.value||'').trim().toLocaleLowerCase();
+  const query=pxFoodNameKey($('pxQuickFoodSearch')?.value);
   const favorites=new Set(foodFavoriteIds()),recent=recentFoodEntries(foodLog.length),rank=new Map(recent.map((x,i)=>[String(x._productId),i]));
   const order=new Intl.Collator(undefined,{sensitivity:'base',numeric:true});
-  const rows=foodProducts.filter(p=>(typeof pxIsFoodArchived!=='function'||!pxIsFoodArchived(p.id))&&(!query||String(p.name).toLocaleLowerCase().includes(query))&&(pxQuickFoodFilter!=='favorites'||favorites.has(String(p.id)))&&(pxQuickFoodFilter!=='recent'||rank.has(String(p.id)))).slice().sort((a,b)=>pxQuickFoodFilter==='recent'?rank.get(String(a.id))-rank.get(String(b.id)):order.compare(String(a.name),String(b.name)));
-  host.innerHTML=rows.slice(0,pxQuickFoodLimit).map(p=>'<button class="pxQuickFood" type="button" aria-pressed="'+(String($('foodQuickProduct').value)===String(p.id))+'" data-food-id="'+esc(p.id)+'" onclick="pxChooseQuickFood(this.dataset.foodId)"><span class="pxQuickFoodInfo"><span class="pxQuickFoodName" data-px-user="1" dir="auto">'+esc(p.name)+'</span><span class="pxQuickFoodPortion">'+pxUiText('Per')+' '+pnum(p.servingQty)+' '+esc(p.servingUnit)+'</span><span class="pxQuickFoodMacros" dir="ltr">P '+pnum(p.protein)+'g · C '+pnum(p.carbs)+'g · F '+pnum(p.fat)+'g</span></span><span class="pxQuickFoodEnergy"><b>'+Math.round(Number(p.calories)||0)+'</b><small>kcal</small></span></button>').join('')||'<div class="empty">'+pxUiText('No matching foods')+'</div>';
+  const rows=pxLibraryFoods().filter(p=>(typeof pxIsFoodArchived!=='function'||!pxIsFoodArchived(p.id))&&pxFoodMatches(p,query)&&(pxQuickFoodFilter!=='favorites'||favorites.has(String(p.id)))&&(pxQuickFoodFilter!=='recent'||rank.has(String(p.id)))).slice().sort((a,b)=>pxQuickFoodFilter==='recent'?rank.get(String(a.id))-rank.get(String(b.id)):order.compare(String(a.name),String(b.name)));
+  host.innerHTML=rows.slice(0,pxQuickFoodLimit).map(p=>'<button class="pxQuickFood" type="button" aria-pressed="'+(String($('foodQuickProduct').value)===String(p.id))+'" data-food-id="'+esc(p.id)+'" onclick="pxChooseQuickFood(this.dataset.foodId)"><span class="pxQuickFoodInfo"><span class="pxQuickFoodName" data-px-user="1" dir="auto">'+esc(pxFoodDisplayName(p))+'</span><span class="pxQuickFoodPortion">'+pxUiText('Per')+' '+pnum(p.servingQty)+' '+esc(p.servingUnit)+'</span><span class="pxQuickFoodMacros" dir="ltr">P '+pnum(p.protein)+'g · C '+pnum(p.carbs)+'g · F '+pnum(p.fat)+'g</span></span><span class="pxQuickFoodEnergy"><b>'+Math.round(Number(p.calories)||0)+'</b><small>kcal</small></span></button>').join('')||'<div class="empty">'+pxUiText('No matching foods')+'</div>';
   $('pxQuickFoodStatus').textContent=pxUiText('Showing')+' '+Math.min(rows.length,pxQuickFoodLimit)+' / '+rows.length;
   $('pxQuickFoodMore').hidden=rows.length<=pxQuickFoodLimit;
   document.querySelectorAll('[data-quick-filter]').forEach(button=>{const active=button.dataset.quickFilter===pxQuickFoodFilter;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));});
 }
-function selectedFoodProduct(){return foodProducts.find(p=>String(p.id)===String($('foodQuickProduct')?.value))||null}
+function selectedFoodProduct(){return pxLibraryFoods().find(p=>String(p.id)===String($('foodQuickProduct')?.value))||null}
 function foodFavoriteIds(){
   try{
     const x=JSON.parse(PXStore.getItem(FOOD_FAVORITES_KEY)||'[]');
@@ -8463,19 +8692,19 @@ function toggleFoodFavorite(id){
   renderNutrition();
 }
 function favoriteFoodEntries(){
- const index=pxFoodPortionIndex();return foodFavoriteIds().map(id=>{const product=foodProducts.find(p=>String(p.id)===String(id));if(!product||(typeof pxIsFoodArchived==='function'&&pxIsFoodArchived(product.id)))return null;const last=pxLastCompatiblePortion(product,index);return {productId:product.id,name:product.name,servingUnit:product.servingUnit,amount:last?Number(last.amount):Number(product.servingQty),meal:last?.meal||'Snack'}}).filter(Boolean);
+ const index=pxFoodPortionIndex(),foods=pxLibraryFoods();return foodFavoriteIds().map(id=>{const product=foods.find(p=>String(p.id)===String(id));if(!product||(typeof pxIsFoodArchived==='function'&&pxIsFoodArchived(product.id)))return null;const last=pxLastCompatiblePortion(product,index);return {productId:product.id,name:product.name,servingUnit:product.servingUnit,amount:last?Number(last.amount):Number(product.servingQty),meal:last?.meal||'Snack'}}).filter(Boolean);
 }
 function renderFavoriteFoods(){
  const wrap=$('favoriteFoodsWrap'),el=$('favoriteFoods');if(!wrap||!el)return;const rows=favoriteFoodEntries();wrap.style.display=rows.length?'block':'none';pxRenderPortionButtons(el,rows,'favoriteFoodBtn');
 }
 function recentFoodEntries(limit=6){
- const index=pxFoodPortionIndex();return foodProducts.filter(p=>typeof pxIsFoodArchived!=='function'||!pxIsFoodArchived(p.id)).map(product=>{const last=pxLastCompatiblePortion(product,index);return last?{...last,_productId:product.id,name:product.name}:null}).filter(Boolean).sort((a,b)=>pxFoodHistoryOrder(a,b)).slice(0,limit);
+ const index=pxFoodPortionIndex();return pxLibraryFoods().filter(p=>typeof pxIsFoodArchived!=='function'||!pxIsFoodArchived(p.id)).map(product=>{const last=pxLastCompatiblePortion(product,index);return last?{...last,_productId:product.id,name:product.name}:null}).filter(Boolean).sort((a,b)=>pxFoodHistoryOrder(a,b)).slice(0,limit);
 }
 function renderRecentFoods(){
  const wrap=$('recentFoodsWrap'),el=$('recentFoods');if(!wrap||!el)return;const rows=recentFoodEntries(6);wrap.style.display=rows.length?'block':'none';pxRenderPortionButtons(el,rows.map(x=>({...x,productId:x._productId})),'recentFoodBtn');
 }
 async function quickReAddFood(productId,meal,amount,sourceUnit){
- const sel=$('foodQuickProduct'),product=foodProducts.find(p=>String(p.id)===String(productId));if(!sel||!product)return;
+ const sel=$('foodQuickProduct'),product=pxLibraryFoods().find(p=>String(p.id)===String(productId));if(!sel||!product)return;
  if(sourceUnit!==undefined&&String(sourceUnit)!==String(product.servingUnit))return;
  const quantity=Number(amount);if(!Number.isFinite(quantity)||quantity<=0)return;
  sel.value=String(productId);const mealSelect=$('foodQuickMeal');if([...mealSelect.options].some(o=>o.value===meal))mealSelect.value=meal;
@@ -8507,7 +8736,7 @@ function toggleFoodProductForm(open=true){
   }
 }
 function editFoodProduct(id){
-  const p=foodProducts.find(x=>String(x.id)===String(id));if(!p)return;
+  const p=pxLibraryFoods().find(x=>String(x.id)===String(id));if(!p)return;
   $('foodEditId').value=p.id;$('foodBarcode').value=p.barcode||'';$('foodName').value=p.name;$('foodServingQty').value=p.servingQty;$('foodServingUnit').value=p.servingUnit;
   $('foodCalories').value=p.calories;$('foodProtein').value=p.protein;$('foodCarbs').value=p.carbs;$('foodFat').value=p.fat;
   toggleFoodProductForm(true);
@@ -8527,7 +8756,8 @@ async function pxFlushFoodOutbox(){
  pxFoodFlushing=true;
  const safetyScope=typeof pxSafetyScope==='function'?pxSafetyScope():null;
  try{
-  for(const item of pxFoodOutbox().slice().sort((a,b)=>(a.type==='product'?0:1)-(b.type==='product'?0:1)||a.createdAt-b.createdAt)){
+  const pending=pxFoodOutbox().sort((a,b)=>(a.type==='product'?0:1)-(b.type==='product'?0:1)||a.createdAt-b.createdAt);
+  for(const item of pending){
    const isProduct=item.type==='product';
    const rows=isProduct?foodProducts:foodLog;
    let row=rows.find(x=>String(x.id)===String(item.id));
@@ -8555,6 +8785,14 @@ async function pxFlushFoodOutbox(){
     if(safetyScope!==null&&safetyScope!==pxSafetyScope())return;
     if(!r?.ok||!r.id)throw Error(r?.error||'Sync failed');
     const oldId=row.id;
+    if(isProduct&&PX_EGYPTIAN_BY_ID.has(oldId)){
+     const latest=foodProducts.find(product=>product.id===oldId);
+     if(latest&&latest!==row){
+      const queued=pxFoodOutbox().find(entry=>entry.type==='product'&&entry.id===oldId);
+      if(queued)pending.push(queued);
+      continue;
+     }
+    }
     row.id=String(r.id);
     if(!isProduct&&typeof pxFoodRemapSafety==='function')pxFoodRemapSafety(String(oldId),String(r.id));
     const liveRow=(isProduct?foodProducts:foodLog).find(x=>String(x.id)===String(oldId));if(liveRow)liveRow.id=String(r.id);
@@ -8598,6 +8836,11 @@ async function saveFoodProduct(){
   };
 
   if(!product.name){alert('Product name is required.');return}
+  if(!product.id&&pxLibraryFoods().some(food=>PX_EGYPTIAN_BY_ID.has(food.id)&&
+    PX_EGYPTIAN_NAMES_BY_ID.get(food.id).includes(pxFoodNameKey(product.name)))){
+    alert(pxExplain('This food is already in your Food Library.','الطعام موجود بالفعل في مكتبتك.'));
+    return;
+  }
 
   const existingIndex=product.id
     ? foodProducts.findIndex(x=>String(x.id)===String(product.id))
@@ -8614,7 +8857,7 @@ async function saveFoodProduct(){
   renderNutrition();
   pxFoodQueue('product',tempId);
   setNutritionSyncState('Saved locally • syncing product…');
-  if(String(tempId).startsWith('temp_')){
+  if(String(tempId).startsWith('temp_')||PX_EGYPTIAN_BY_ID.has(tempId)){
     pxFlushFoodOutbox().catch(console.warn);
     return;
   }
@@ -8642,10 +8885,11 @@ async function saveFoodProduct(){
 async function deleteFoodProduct(id){
  if(!confirm('Delete this product from your Food Library? Existing diary entries will remain.'))return;
  id=String(id);
- const current=foodProducts.find(x=>String(x.id)===id);
+ const current=pxLibraryFoods().find(x=>String(x.id)===id);
  if(!current)return;
+ const bundledOnly=PX_EGYPTIAN_BY_ID.has(id)&&!foodProducts.some(x=>String(x.id)===id);
  const deletionKey='pxx-food-deleted-ids';
- const tombstones=new Set(JSON.parse(PXStore.getItem(deletionKey)||'[]'));
+ const tombstones=new Set(loadLocalArray(deletionKey));
  tombstones.add(id);
  // Tombstone first: a concurrent legacy backfill must never resurrect the item.
  PXStore.setItem(deletionKey,JSON.stringify([...tombstones]));
@@ -8654,6 +8898,7 @@ async function deleteFoodProduct(id){
  foodProducts=foodProducts.filter(x=>String(x.id)!==id);
  PXStore.setItem(FOOD_PRODUCTS_KEY,JSON.stringify(foodProducts));
  renderNutrition();
+ if(bundledOnly){setNutritionSyncState('Product removed from your Food Library',true);return}
  setNutritionSyncState('Deleting from Supabase…');
  try{
   const result=await apiCall('food_product_delete',{id});
@@ -8888,7 +9133,7 @@ function pxRenderWeeklyGroceries(date){
 function pxRenderFoodSwapOptions(){
   const from=$('pxSwapFrom'), to=$('pxSwapTo'), result=$('pxFoodSwapResult');
   const foods=[
-    ...foodProducts.filter(p=>!pxFoodProfile(p.id).archived).map(p=>({...p,key:'saved:'+p.id})),
+    ...pxLibraryFoods().filter(p=>!pxIsFoodArchived(p.id)).map(p=>({...p,key:'saved:'+p.id})),
     ...COMMON_FOODS.map(p=>({...p,key:'catalog:'+p.id}))
   ].filter(p=>String(p.servingUnit).trim().toLowerCase()==='g'&&Number.isFinite(Number(p.servingQty))&&Number(p.servingQty)>0&&
     [p.calories,p.protein].every(n=>(typeof n==='number'||typeof n==='string'&&n.trim())&&Number.isFinite(Number(n))&&Number(n)>=0));
@@ -9485,7 +9730,7 @@ async function syncNutritionFromSheet(dateOverride=null,silent=false,force=false
       renderNutritionHome();
       if($('nutritionDate'))renderNutrition();
 
-      if(!silent)setNutritionSyncState(`Nutrition synced • ${foodProducts.length} saved foods`,true);
+      if(!silent)setNutritionSyncState(`Nutrition synced • ${pxLibraryFoods().length} saved foods`,true);
       return true;
     }catch(e){
       renderNutritionHome();
@@ -11494,11 +11739,13 @@ window.__legacyBoot=init;
   const rows=await cloud('food_products?select=id,source_id,barcode,name,serving_qty,serving_unit,calories,protein_g,carbs_g,fat_g&order=created_at.desc&limit=2000');
   if(!Array.isArray(rows))throw Error('Product list unavailable');
   const deletedIds=new Set(JSON.parse(nodeStorage.getItem('pxx-food-deleted-ids')||'[]'));
-  const mapped=rows.filter(r=>!deletedIds.has(String(r.source_id||r.id))).map(r=>({id:r.source_id||r.id,barcode:r.barcode||'',name:r.name,
+  let mapped=rows.filter(r=>!deletedIds.has(String(r.source_id||r.id))).map(r=>({id:r.source_id||r.id,barcode:r.barcode||'',name:r.name,
    servingQty:Number(r.serving_qty)||1,servingUnit:r.serving_unit||'g',
    calories:Number(r.calories)||0,protein:Number(r.protein_g)||0,carbs:Number(r.carbs_g)||0,fat:Number(r.fat_g)||0}));
   // Keep entries not yet uploaded, but do not resurrect products deleted from the database.
   const pendingIds=new Set(pxFoodOutbox().filter(x=>x.type==='product').map(x=>String(x.id)));
+  const pendingOverrides=new Map(foodProducts.filter(p=>PX_EGYPTIAN_BY_ID.has(p.id)&&pendingIds.has(p.id)&&!deletedIds.has(p.id)).map(p=>[p.id,p]));
+  mapped=mapped.map(p=>pendingOverrides.get(p.id)||p);
   for(const p of foodProducts)if(!deletedIds.has(String(p.id))&&pendingIds.has(String(p.id))&&!mapped.some(x=>String(x.id)===String(p.id)))mapped.push(p);
   foodProducts=mapped;
   PXStore.setItem(FOOD_PRODUCTS_KEY,JSON.stringify(foodProducts));
@@ -11915,6 +12162,8 @@ window.__legacyBoot=init;
   savedRevision=pending?revision-1:revision;ready=true;tell(syncConflictHold?'⚠ Local edits preserved; remote data changed. Sync paused for review':pending?'◷ Locally queued edits restored · waiting to sync':'✓ Signed in · Supabase connected');
   const connectionLabel=document.getElementById('pxSettingsConnection');
   if(connectionLabel)connectionLabel.textContent=navigator.onLine?'Connected':'Offline';
+  foodProducts=loadLocalArray(FOOD_PRODUCTS_KEY,[]).map(normalizeFoodProduct);
+  foodLog=loadLocalArray(FOOD_LOG_KEY,[]);
   // Restore queued Food rows into the in-memory UI before the login boot/render.
   // The initial Food globals were created before the account storage became available.
   for(const item of pxFoodOutbox()){
@@ -12629,14 +12878,14 @@ function pxCompatibleFoodHistory(product,today=localDateKey(),index){if(!product
 function pxLastCompatiblePortion(product,index){return pxCompatibleFoodHistory(product,localDateKey(),index)[0]||null}
 function pxUsualFoodRows(today=localDateKey(),limit=6){
  const start=shiftDateKey(today,-29),seen=new Set(),out=[],index=pxFoodPortionIndex(today);
- for(const product of foodProducts){const id=String(product.id);if((typeof pxIsFoodArchived==='function'&&pxIsFoodArchived(id))||seen.has(id)||!Number.isFinite(Number(product.servingQty))||Number(product.servingQty)<=0)continue;seen.add(id);const history=pxCompatibleFoodHistory(product,today,index).filter(row=>row.date>=start);if(!history.length)continue;out.push({product,last:history[0],days:new Set(history.map(row=>row.date)).size,entries:history.length})}
+ for(const product of pxLibraryFoods()){const id=String(product.id);if((typeof pxIsFoodArchived==='function'&&pxIsFoodArchived(id))||seen.has(id)||!Number.isFinite(Number(product.servingQty))||Number(product.servingQty)<=0)continue;seen.add(id);const history=pxCompatibleFoodHistory(product,today,index).filter(row=>row.date>=start);if(!history.length)continue;out.push({product,last:history[0],days:new Set(history.map(row=>row.date)).size,entries:history.length})}
  return out.sort((a,b)=>b.days-a.days||b.entries-a.entries||pxFoodHistoryOrder(a.last,b.last)||String(a.product.name).localeCompare(String(b.product.name))).slice(0,limit);
 }
 function pxRenderPortionButtons(host,rows,cls){
  host.setAttribute('data-px-user','1');host.replaceChildren(...rows.map(row=>{const button=document.createElement('button');button.type='button';button.className='btn soft '+cls;const name=document.createElement('span');name.className='recentFoodName';name.dir='auto';name.textContent=row.name;const meta=document.createElement('span');meta.className='recentFoodMeta';meta.textContent=String(Number(row.amount))+' '+row.servingUnit+' • '+pxExplain(row.meal,PX_UI_AR[row.meal]||row.meal);button.append(name,meta);button.onclick=()=>quickReAddFood(row.productId,row.meal,row.amount,row.servingUnit);return button}));
 }
 function pxChooseUsualFood(id){pxRevealNavigationTarget($('foodQuickProduct'));
- const item=pxUsualFoodRows(localDateKey(),foodProducts.length).find(x=>String(x.product.id)===String(id));if(!item)return;const select=$('foodQuickProduct');select.value=String(id);$('foodQuickAmount').dataset.changed='1';$('foodQuickAmount').value=Number(item.last.amount);updateFoodQuickPreview();pxRenderUsualFoods();$('foodQuickAmount').scrollIntoView({behavior:pxScrollBehavior(),block:'center'});$('foodQuickAmount').focus({preventScroll:true});
+ const item=pxUsualFoodRows(localDateKey(),pxLibraryFoods().length).find(x=>String(x.product.id)===String(id));if(!item)return;const select=$('foodQuickProduct');select.value=String(id);$('foodQuickAmount').dataset.changed='1';$('foodQuickAmount').value=Number(item.last.amount);updateFoodQuickPreview();pxRenderUsualFoods();$('foodQuickAmount').scrollIntoView({behavior:pxScrollBehavior(),block:'center'});$('foodQuickAmount').focus({preventScroll:true});
 }
 function pxSearchUsualFood(){pxRevealNavigationTarget($('foodQuickProduct'));const browse=$('pxFoodBrowse');browse.open=true;pxFilterQuickFoods('all');const input=$('pxQuickFoodSearch');input.scrollIntoView({behavior:pxScrollBehavior(),block:'center'});input.focus({preventScroll:true})}
 function pxRenderUsualFoods(){
@@ -12672,10 +12921,21 @@ function pxWorkflowStorageKey(){const scope=window.__pxSaveState?.().scope;retur
 function pxWorkflowPrefs(){const scope=pxSafetyScope(),key=pxWorkflowStorageKey();let raw=null;try{if(key)raw=localStorage.getItem(key)}catch{}if(pxWorkflowCache?.scope===scope&&pxWorkflowCache.raw===raw)return pxWorkflowCache.value;let value;try{value=JSON.parse(raw)}catch{}if(!value||value.version!==1||!value.products||typeof value.products!=='object'||Array.isArray(value.products))value={version:1,products:{},hidden:[]};if(!Array.isArray(value.hidden))value.hidden=[];pxWorkflowCache={scope,raw,value};return value}
 function pxWriteWorkflowPrefs(next){const key=pxWorkflowStorageKey();let before=null,readBefore=false;try{if(!key)throw Error('Account not available');before=localStorage.getItem(key);readBefore=true;const value=JSON.stringify(next);localStorage.setItem(key,value);if(localStorage.getItem(key)!==value)throw Error('Storage verification failed');pxWorkflowCache=null;return true}catch{if(key&&readBefore)try{before===null?localStorage.removeItem(key):localStorage.setItem(key,before)}catch{}alert(pxExplain('Could not save this preference on this device.','تعذر حفظ الاختيار على الجهاز.'));return false}}
 function pxFoodProfile(id){return pxWorkflowPrefs().products['p:'+String(id)]||{}}
-function pxIsFoodArchived(id){return pxFoodProfile(id).archived===true}
+function pxIsFoodArchived(id){
+ return PX_EGYPTIAN_BY_ID.has(String(id))
+  ? loadLocalArray(PX_EGYPTIAN_ARCHIVE_KEY).includes(String(id))
+  : pxFoodProfile(id).archived===true;
+}
 function pxFoodPortions(product){const rows=pxFoodProfile(product?.id).portions;return Array.isArray(rows)?rows.filter(p=>p&&p.unit===String(product.servingUnit)&&typeof p.name==='string'&&p.name.trim()&&Number.isFinite(p.amount)&&p.amount>0).slice(0,12):[]}
-function pxSetFoodArchive(id,archived){if(String(id).startsWith('temp_'))return false;if(!foodProducts.some(p=>String(p.id)===String(id)))return false;const next=clone(pxWorkflowPrefs()),key='p:'+String(id);next.products[key]={...next.products[key],archived:!!archived};if(!pxWriteWorkflowPrefs(next))return false;renderNutrition();return true}
-function pxSaveFoodPortion(id,name,amount){const p=foodProducts.find(p=>String(p.id)===String(id));name=String(name||'').trim();amount=Number(amount);if(!p||!name||name.length>60||!Number.isFinite(amount)||amount<=0||!Number.isFinite(Number(p.servingQty))||Number(p.servingQty)<=0||String(id).startsWith('temp_'))return false;const next=clone(pxWorkflowPrefs()),key='p:'+String(id),profile=next.products[key]||{},rows=pxFoodPortions(p).filter(r=>r.name.toLocaleLowerCase()!==name.toLocaleLowerCase());if(rows.length>=12)return false;rows.push({name,amount,unit:String(p.servingUnit)});next.products[key]={...profile,portions:rows};if(!pxWriteWorkflowPrefs(next))return false;pxRenderPortionTools();return true}
+function pxSetFoodArchive(id,archived){if(String(id).startsWith('temp_'))return false;if(!pxLibraryFoods().some(p=>String(p.id)===String(id)))return false;
+ if(PX_EGYPTIAN_BY_ID.has(String(id))){
+  const ids=new Set(loadLocalArray(PX_EGYPTIAN_ARCHIVE_KEY));
+  if(archived)ids.add(String(id));else ids.delete(String(id));
+  PXStore.setItem(PX_EGYPTIAN_ARCHIVE_KEY,JSON.stringify([...ids]));
+  renderNutrition();return true;
+ }
+const next=clone(pxWorkflowPrefs()),key='p:'+String(id);next.products[key]={...next.products[key],archived:!!archived};if(!pxWriteWorkflowPrefs(next))return false;renderNutrition();return true}
+function pxSaveFoodPortion(id,name,amount){const p=pxLibraryFoods().find(p=>String(p.id)===String(id));name=String(name||'').trim();amount=Number(amount);if(!p||!name||name.length>60||!Number.isFinite(amount)||amount<=0||!Number.isFinite(Number(p.servingQty))||Number(p.servingQty)<=0||String(id).startsWith('temp_'))return false;const next=clone(pxWorkflowPrefs()),key='p:'+String(id),profile=next.products[key]||{},rows=pxFoodPortions(p).filter(r=>r.name.toLocaleLowerCase()!==name.toLocaleLowerCase());if(rows.length>=12)return false;rows.push({name,amount,unit:String(p.servingUnit)});next.products[key]={...profile,portions:rows};if(!pxWriteWorkflowPrefs(next))return false;pxRenderPortionTools();return true}
 function pxApplyFoodPortion(id,index,count){const p=selectedFoodProduct(),rows=pxFoodPortions(p||{});count=Number(count);if(!p||String(p.id)!==String(id)||!Number.isInteger(index)||!rows[index]||!Number.isFinite(count)||count<=0)return false;const amount=rows[index].amount*count;if(!Number.isFinite(amount)||amount<=0)return false;$('foodQuickAmount').dataset.changed='1';$('foodQuickAmount').value=String(amount);updateFoodQuickPreview();return true}
 function pxWorkflowNode(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el}
 function pxWorkflowButton(en,ar,action){const b=pxWorkflowNode('button',pxExplain(en,ar),'btn soft');b.type='button';b.dataset.pxWorkflowEn=en;b.dataset.pxWorkflowAr=ar;b.onclick=action;return b}
@@ -12699,7 +12959,7 @@ function pxInitFoodWorkflow(){
  pxRenderFoodWorkflow();
 }
 function pxRenderPortionTools(){const d=$('pxPortionTools');if(!d)return;d.querySelector('summary').textContent=pxExplain('Use a saved portion','استخدم حصة محفوظة');const body=d.querySelector('div'),p=selectedFoodProduct(),rows=pxFoodPortions(p||{});d.hidden=!p||!rows.length;if(!rows.length){body.replaceChildren();return}const signature=String(p.id)+JSON.stringify(rows)+document.documentElement.lang;if(body.dataset.signature===signature)return;body.dataset.signature=signature;body.replaceChildren();const label=pxWorkflowNode('label',pxExplain('Portion','الحصة'));label.htmlFor='pxQuickPortion';const select=pxWorkflowNode('select');select.id='pxQuickPortion';rows.forEach((r,i)=>select.append(new Option(r.name+' = '+r.amount+' '+r.unit,String(i))));const countLabel=pxWorkflowNode('label',pxExplain('Number of portions','عدد الحصص'));countLabel.htmlFor='pxQuickPortionCount';const count=pxWorkflowNode('input');count.id='pxQuickPortionCount';count.type='number';count.min='.01';count.step='any';count.value='1';const apply=pxWorkflowButton('Apply amount to preview','تطبيق الكمية للمعاينة',()=>{if(!pxApplyFoodPortion(p.id,Number(select.value),count.value))alert(pxExplain('Enter a positive, finite portion count.','أدخل عدد حصص موجبًا وصالحًا.'))});body.append(label,select,countLabel,count,apply,pxWorkflowNode('p',pxExplain('This changes the preview only. Press Add to log the food. Base diary unit stays unchanged.','ده بيغيّر المعاينة فقط. اضغط إضافة للتسجيل. وحدة السجل الأساسية تفضل كما هي.')))}
-function pxRenderPortionManager(){if(!$('pxPortionManager'))return;const d=$('pxPortionManager');d.querySelector('summary').textContent=pxExplain('Portions & library organization','الحصص وتنظيم المكتبة');d.querySelector('p').textContent=pxLocalPreferenceHint();document.querySelector('label[for="pxPortionProduct"]').textContent=pxExplain('Product','المنتج');document.querySelector('label[for="pxPortionName"]').textContent=pxExplain('Portion name (e.g. one piece)','اسم الحصة (مثلًا قطعة واحدة)');const select=$('pxPortionProduct'),previous=select.value;select.replaceChildren(...foodProducts.map(p=>new Option(p.name,String(p.id))));if(foodProducts.some(p=>String(p.id)===previous))select.value=previous;const product=foodProducts.find(p=>String(p.id)===select.value);$('pxPortionBaseLabel').textContent=pxExplain('Base quantity per portion','الكمية الأساسية للحصة')+(product?' ('+product.servingUnit+')':'');const list=$('pxPortionSavedList');list.replaceChildren(...pxFoodPortions(product||{}).map((r,i)=>{const row=pxWorkflowNode('div',undefined,'pxWorkflowRow');row.append(pxWorkflowNode('span',r.name+' = '+r.amount+' '+r.unit),pxWorkflowButton('Remove','إزالة',()=>{const next=clone(pxWorkflowPrefs()),key='p:'+String(product.id);next.products[key]={...next.products[key],portions:pxFoodPortions(product).filter((_,j)=>j!==i)};if(pxWriteWorkflowPrefs(next)){pxRenderPortionManager();pxRenderPortionTools()}}));return row}));const duplicates=pxDuplicateFoodGroups();$('pxFoodDuplicateList').replaceChildren(pxWorkflowNode('h4',pxExplain('Possible duplicates','منتجات قد تكون مكررة')),pxWorkflowNode('p',pxExplain('Same barcode, or same normalized name when no barcode exists. Review quantities and nutrients manually; nothing is merged or deleted.','نفس الباركود، أو نفس الاسم بعد توحيده لو الباركود مش موجود. راجع الكميات والقيم يدويًا؛ مفيش دمج أو حذف تلقائي.')),...duplicates.slice(0,20).map(group=>{const row=pxWorkflowNode('div',undefined,'pxWorkflowRow');row.textContent=group.map(p=>p.name+' · '+p.servingQty+' '+p.servingUnit+' · '+p.calories+' kcal').join(' / ');return row}));if(!duplicates.length)$('pxFoodDuplicateList').append(pxWorkflowNode('p',pxExplain('No possible duplicates found.','لم يتم العثور على تكرار محتمل.')))}
+function pxRenderPortionManager(){if(!$('pxPortionManager'))return;const d=$('pxPortionManager');d.querySelector('summary').textContent=pxExplain('Portions & library organization','الحصص وتنظيم المكتبة');d.querySelector('p').textContent=pxLocalPreferenceHint();document.querySelector('label[for="pxPortionProduct"]').textContent=pxExplain('Product','المنتج');document.querySelector('label[for="pxPortionName"]').textContent=pxExplain('Portion name (e.g. one piece)','اسم الحصة (مثلًا قطعة واحدة)');const select=$('pxPortionProduct'),previous=select.value,foods=pxLibraryFoods();select.replaceChildren(...foods.map(p=>new Option(p.name,String(p.id))));if(foods.some(p=>String(p.id)===previous))select.value=previous;const product=foods.find(p=>String(p.id)===select.value);$('pxPortionBaseLabel').textContent=pxExplain('Base quantity per portion','الكمية الأساسية للحصة')+(product?' ('+product.servingUnit+')':'');const list=$('pxPortionSavedList');list.replaceChildren(...pxFoodPortions(product||{}).map((r,i)=>{const row=pxWorkflowNode('div',undefined,'pxWorkflowRow');row.append(pxWorkflowNode('span',r.name+' = '+r.amount+' '+r.unit),pxWorkflowButton('Remove','إزالة',()=>{const next=clone(pxWorkflowPrefs()),key='p:'+String(product.id);next.products[key]={...next.products[key],portions:pxFoodPortions(product).filter((_,j)=>j!==i)};if(pxWriteWorkflowPrefs(next)){pxRenderPortionManager();pxRenderPortionTools()}}));return row}));const duplicates=pxDuplicateFoodGroups();$('pxFoodDuplicateList').replaceChildren(pxWorkflowNode('h4',pxExplain('Possible duplicates','منتجات قد تكون مكررة')),pxWorkflowNode('p',pxExplain('Same barcode, or same normalized name when no barcode exists. Review quantities and nutrients manually; nothing is merged or deleted.','نفس الباركود، أو نفس الاسم بعد توحيده لو الباركود مش موجود. راجع الكميات والقيم يدويًا؛ مفيش دمج أو حذف تلقائي.')),...duplicates.slice(0,20).map(group=>{const row=pxWorkflowNode('div',undefined,'pxWorkflowRow');row.textContent=group.map(p=>p.name+' · '+p.servingQty+' '+p.servingUnit+' · '+p.calories+' kcal').join(' / ');return row}));if(!duplicates.length)$('pxFoodDuplicateList').append(pxWorkflowNode('p',pxExplain('No possible duplicates found.','لم يتم العثور على تكرار محتمل.')))}
 function pxRenderLibraryArchive(){if(!$('pxShowArchivedFoods'))return;$('pxShowArchivedFoods').nextElementSibling.textContent=pxExplain('Show archived products','عرض المنتجات المؤرشفة');for(const card of document.querySelectorAll('#foodLibrary [data-food-product-id]')){card.querySelectorAll('.pxLibraryArchiveButton').forEach(b=>b.remove());const id=card.dataset.foodProductId;const button=pxWorkflowButton(pxIsFoodArchived(id)?'Restore to quick choices':'Archive from quick choices',pxIsFoodArchived(id)?'إرجاع للاختيارات السريعة':'أرشفة من الاختيارات السريعة',()=>pxSetFoodArchive(id,!pxIsFoodArchived(id)));button.classList.add('pxLibraryArchiveButton');button.disabled=String(id).startsWith('temp_');if(button.disabled)button.title=pxExplain('Wait for the product to finish saving first.','انتظر اكتمال حفظ المنتج أولًا.');card.querySelector('.actions')?.append(button)} }
 function pxResetBatchScope(){const scope=pxSafetyScope(),date=selectedNutritionDate();if(pxBatchScope!==scope||pxBatchDate!==date){pxBatchScope=scope;pxBatchDate=date;pxBatchSelection.clear();if($('pxBatchDate')){$('pxBatchDate').value='';$('pxBatchMeal').value='';$('pxBatchStatus').textContent=''}}const valid=new Set(nutritionEntries().map(x=>String(x.id)));pxBatchSelection=new Set([...pxBatchSelection].filter(id=>valid.has(id)))}
 function pxRenderFoodBatch(){const d=$('pxFoodBatch');if(!d)return;pxResetBatchScope();d.querySelector('summary').textContent=pxExplain('Select & move foods together','اختار وانقل أطعمة معًا');d.querySelector('p').textContent=pxExplain('Choose diary items below, then a meal and/or date. Quantities and nutrients stay unchanged.','اختار عناصر السجل تحت، وبعدها الوجبة و/أو التاريخ. الكميات والقيم الغذائية لا تتغير.');document.querySelector('label[for="pxBatchMeal"]').textContent=pxExplain('Destination meal (optional)','الوجبة الجديدة (اختياري)');document.querySelector('label[for="pxBatchDate"]').textContent=pxExplain('Destination date (optional)','التاريخ الجديد (اختياري)');$('pxBatchDate').max=localDateKey();document.querySelectorAll('#foodDiaryList .pxBatchChoice').forEach(e=>e.remove());if(d.open)for(const card of document.querySelectorAll('#foodDiaryList [data-food-entry-id]')){const label=pxWorkflowNode('label',undefined,'pxBatchChoice'),input=pxWorkflowNode('input');input.type='checkbox';input.checked=pxBatchSelection.has(card.dataset.foodEntryId);input.onchange=()=>{input.checked?pxBatchSelection.add(card.dataset.foodEntryId):pxBatchSelection.delete(card.dataset.foodEntryId);$('pxBatchStatus').textContent=pxBatchSelection.size+' '+pxExplain('selected','محدد')};label.append(input,pxWorkflowNode('span',pxExplain('Select this food','اختار الأكل ده')));card.prepend(label)}}
@@ -12990,7 +13250,7 @@ function pxRenderLibraryPager(total){let box=$('pxFoodLibraryPager');if(!box){bo
 
 function pxRepeatFoodRows(){
  const all=[...pxFoodPortionIndex().values()].flat().sort(pxFoodHistoryOrder),seen=new Set(),rows=[];
- for(const row of all){if(!['number','string'].includes(typeof row.amount)||!String(row.amount).trim()||!String(row.productId).trim()||typeof row.servingUnit!=='string'||!row.servingUnit.trim())continue;const key=JSON.stringify([String(row.productId),String(row.servingUnit),Number(row.amount),String(row.meal)]);if(seen.has(key))continue;seen.add(key);const product=foodProducts.find(p=>String(p.id)===String(row.productId)),available=!!product&&String(product.servingUnit)===String(row.servingUnit)&&!pxIsFoodArchived(product.id);rows.push({key,row,product,available})}return rows;
+ for(const row of all){if(!['number','string'].includes(typeof row.amount)||!String(row.amount).trim()||!String(row.productId).trim()||typeof row.servingUnit!=='string'||!row.servingUnit.trim())continue;const key=JSON.stringify([String(row.productId),String(row.servingUnit),Number(row.amount),String(row.meal)]);if(seen.has(key))continue;seen.add(key);const product=pxLibraryFoods().find(p=>String(p.id)===String(row.productId)),available=!!product&&String(product.servingUnit)===String(row.servingUnit)&&!pxIsFoodArchived(product.id);rows.push({key,row,product,available})}return rows;
 }
 function pxUseRepeatFood(key){if(pxRepeatFoodScope!==pxSafetyScope())return pxCheckNavigationScope();const found=pxRepeatFoodRows().find(r=>r.key===key);if(!found?.available)return;const {row,product}=found;pxRevealNavigationTarget($('foodQuickProduct'));const select=$('foodQuickProduct');if(![...select.options].some(o=>o.value===String(product.id)))buildFoodQuickSelect();select.value=String(product.id);const meal=$('foodQuickMeal');if([...meal.options].some(o=>o.value===row.meal))meal.value=row.meal;$('foodQuickAmount').dataset.changed='1';$('foodQuickAmount').value=Number(row.amount);updateFoodQuickPreview();pxRepeatFoodOpener=null;$('pxRepeatFoodDialog').close();$('foodQuickAmount').scrollIntoView({behavior:pxScrollBehavior(),block:'center'});$('foodQuickAmount').focus({preventScroll:true})}
 function pxRenderRepeatFood(){const list=$('pxRepeatFoodList');if(!list)return;const query=$('pxRepeatFoodSearch').value.trim().toLocaleLowerCase(),rows=pxRepeatFoodRows().filter(r=>(String(r.row.name||'')+' '+String(r.product?.name||'')).toLocaleLowerCase().includes(query));list.replaceChildren();for(const item of rows.slice(0,pxRepeatFoodLimit)){const {row,product,available}=item,card=pxWorkspaceNode('article',undefined,'pxRepeatFoodRow'),info=pxWorkspaceNode('div');info.append(pxWorkspaceNode('b',product?.name||row.name||pxExplain('Previous food','أكلة سابقة')));const amount=pxWorkspaceNode('small',pxInsightLtr(Number(row.amount)+' '+row.servingUnit)+' · '+pxExplain(row.meal,PX_UI_AR[row.meal]||row.meal));info.append(amount,pxWorkspaceNode('small',pxExplain('Last logged: ','آخر تسجيل: ')+pxInsightLtr(row.date)));if(!available)info.append(pxWorkspaceNode('small',pxExplain('Unavailable: deleted, archived or changed unit','غير متاح: محذوف أو مؤرشف أو وحدته اتغيّرت'),'pxRepeatUnavailable'));const b=pxWorkspaceButton('Use amount','نفس الكمية',()=>pxUseRepeatFood(item.key));b.disabled=!available;b.dataset.repeatFoodKey=item.key;card.append(info,b);list.append(card)}if(!rows.length)list.append(pxWorkspaceNode('p',pxExplain('No previous food matches. Try another search.','مفيش أكلة سابقة مطابقة. جرّب بحث تاني.')));$('pxRepeatFoodMore').hidden=rows.length<=pxRepeatFoodLimit;$('pxRepeatFoodCount').textContent=pxInsightLtr(Math.min(rows.length,pxRepeatFoodLimit)+' / '+rows.length);}
@@ -13121,8 +13381,8 @@ function pxChoiceViewport(viewport=window.visualViewport){
 window.visualViewport?.addEventListener('resize',()=>pxChoiceViewport());
 window.visualViewport?.addEventListener('scroll',()=>pxChoiceViewport());
 window.addEventListener('resize',()=>pxChoiceViewport());
-function pxChoiceFoodMeta(id){
- const product=foodProducts.find(p=>String(p.id)===String(id));if(!product)return '';
+function pxChoiceFoodMeta(product){
+ if(!product)return '';
  const serving=Number(product.servingQty),unit=String(product.servingUnit||'');if(!(serving>0)||!unit)return '';
  const kcal=product.calories;return pxChoiceText('Per ','لكل ')+pxInsightLtr(serving+' '+unit)+(kcal!==null&&kcal!==undefined&&String(kcal).trim()!==''&&Number.isFinite(Number(kcal))&&Number(kcal)>=0?' · '+pxInsightLtr(Number(kcal)+' kcal'):'');
 }
@@ -13131,13 +13391,19 @@ function pxChoiceRender(){
  $('pxChoiceTitle').textContent=history?pxChoiceText('Daily history','سجل اليوميات'):food?pxChoiceText('Choose food','اختار أكلة'):pxChoiceText('Choose exercise','اختار تمرين');$('pxChoiceClose').textContent=pxChoiceText('Close','إغلاق');
  let context='';if(history)context=pxChoiceText('Choose a saved date','اختار يوم محفوظ');else if(food)context=pxChoiceText('Saved foods · choose one to review the quantity','الأكلات المحفوظة · اختار أكلة لمراجعة الكمية');else if(s.source.id==='fExerciseSelect')context=$('fDay')?.value||'';else if(s.source.id==='sessionExerciseSelect')context=workoutSession?.day||'';else context=pxChoiceText('Your saved exercises','تمارينك المحفوظة');$('pxChoiceContext').textContent=context;
  const search=$('pxChoiceSearch');search.placeholder=history?pxChoiceText('Search dates…','ابحث بالتاريخ…'):food?pxChoiceText('Search foods…','ابحث عن أكلة…'):pxChoiceText('Search exercises…','ابحث عن تمرين…');search.setAttribute('aria-label',history?pxChoiceText('Search Daily history','ابحث في سجل اليوميات'):food?pxChoiceText('Search food choices','ابحث في اختيارات الأكل'):pxChoiceText('Search exercise choices','ابحث في اختيارات التمارين'));
- const query=pxChoiceNormalize(search.value),options=Array.from(s.source.options).filter(o=>o.value!==''&&!o.disabled&&!o.parentElement?.disabled),matches=options.filter(o=>pxChoiceNormalize(o.textContent).includes(query));
+ const query=food?pxFoodNameKey(search.value):pxChoiceNormalize(search.value);
+ const products=food?new Map(pxLibraryFoods().map(product=>[String(product.id),product])):null;
+ const options=Array.from(s.source.options).filter(o=>o.value!==''&&!o.disabled&&!o.parentElement?.disabled);
+ const matches=options.filter(option=>{
+  const product=products?.get(option.value);
+  return product?pxFoodMatches(product,query):pxChoiceNormalize(option.textContent).includes(query);
+ });
  const list=$('pxChoiceList');list.setAttribute('aria-label',history?pxChoiceText('Saved dates','الأيام المحفوظة'):food?pxChoiceText('Food choices','اختيارات الأكل'):pxChoiceText('Exercise choices','اختيارات التمارين'));list.replaceChildren();
  for(const option of matches.slice(0,s.limit)){
   const row=pxChoiceElement('button',undefined,'pxChoiceOption');row.type='button';row.dataset.choiceIndex=String(option.index);row.setAttribute('aria-pressed',String(option.selected));
   const badge=pxChoiceElement('span',history?'▦':food?'◉':'↗','pxChoiceBadge');badge.setAttribute('aria-hidden','true');
   const copy=pxChoiceElement('span',undefined,'pxChoiceCopy'),name=pxChoiceElement('strong',option.textContent);name.dir='auto';copy.append(name);
-  const meta=food?pxChoiceFoodMeta(option.value):'';if(meta)copy.append(pxChoiceElement('small',meta));
+  const meta=food?pxChoiceFoodMeta(products.get(option.value)):'';if(meta)copy.append(pxChoiceElement('small',meta));
   const mark=pxChoiceElement('span',option.selected?'✓':'','pxChoiceMark');mark.setAttribute('aria-hidden','true');row.append(badge,copy,mark);row.onclick=()=>pxChoiceApply(option.index,option.value);list.append(row);
  }
  if(!matches.length)list.append(pxChoiceElement('p',query?pxChoiceText('No matches. Try another name.','مفيش نتيجة مطابقة. جرّب اسم تاني.'):pxChoiceText('No saved choices here yet.','مفيش اختيارات محفوظة هنا لسه.'),'pxChoiceEmpty'));
