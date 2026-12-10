@@ -3,6 +3,10 @@ const { browserType } = require('./helpers/browser-engine.cjs');
 
 const origin = process.env.PX_TEST_ORIGIN || 'http://127.0.0.1:8765';
 const url = origin + (origin.endsWith('/') ? 'index.html' : '/index.html');
+// Keep the mock diary on the same calendar day across UTC and Cairo.
+const fixtureTime = new Date();
+fixtureTime.setUTCHours(12, 0, 0, 0);
+const fixtureExpiry = Math.floor(fixtureTime.getTime() / 1000) + 3600;
 const user = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'nutrition@example.test' };
 const original = {
   id: 'prior-cheese', source_id: 'prior-cheese', name: 'My saved cheese',
@@ -16,13 +20,14 @@ let snapshot = null;
 
 async function openAccount(browser, viewport, resume = false) {
   const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
-  if (resume) await context.addInitScript(user => {
+  if (resume) await context.addInitScript(({ user, expiresAt }) => {
     sessionStorage.setItem('pxx_commercial_auth_preview_v1', JSON.stringify({
       access_token: 'mock-account-token', refresh_token: 'mock-refresh',
-      expires_at: Math.floor(Date.now() / 1000) + 3600, user
+      expires_at: expiresAt, user
     }));
-  }, user);
+  }, { user, expiresAt: fixtureExpiry });
   const page = await context.newPage();
+  await page.clock.setFixedTime(fixtureTime);
   const calls = [];
   page.on('dialog', dialog => dialog.accept());
   const errors = [];
@@ -36,7 +41,7 @@ async function openAccount(browser, viewport, resume = false) {
       calls.push(target.pathname);
       return respond({
         access_token: 'mock-account-token', refresh_token: 'mock-refresh',
-        expires_at: Math.floor(Date.now() / 1000) + 3600, user
+        expires_at: fixtureExpiry, user
       });
     }
     if (target.pathname.startsWith('/rest/v1/')) {
