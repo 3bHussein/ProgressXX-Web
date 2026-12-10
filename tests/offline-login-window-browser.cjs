@@ -29,6 +29,10 @@ const account = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'offline@ex
     async function open(path = '/index.html') {
       const page = await context.newPage();
       page.on('pageerror', error => errors.push(error.message));
+      page.on('console', message => {
+        if (message.text().includes('Account activation failed')) errors.push(message.text());
+      });
+      page.on('dialog', dialog => dialog.accept());
       const response = await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
       assert.equal(response.status(), 200);
       return page;
@@ -63,7 +67,16 @@ const account = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'offline@ex
     const onlineRequests = requests;
     await page.close();
     page = await open('/?from=installed-app');
-    await page.waitForFunction(() => window.__pxSaveState().localWorkspace && document.getElementById('pxCommercialGate').hidden);
+    try {
+      await page.waitForFunction(() => window.__pxSaveState().localWorkspace && document.getElementById('pxCommercialGate').hidden, null, { timeout: 8000 });
+    } catch (error) {
+      const state = await page.evaluate(key => ({
+        online: navigator.onLine, workspace: window.__pxSaveState(),
+        hasSession: Boolean(localStorage.getItem(key)),
+        status: document.getElementById('pxLoginMessage').textContent
+      }), deviceKey);
+      throw new Error(JSON.stringify({ state, errors }), { cause: error });
+    }
     assert.equal(await page.evaluate(() => window.__pxSaveState().scope), account.id);
     assert.equal(await page.evaluate(() => window.__pxActiveStore.getItem('qa-login-account')), 'retained');
     assert.equal(requests, onlineRequests);

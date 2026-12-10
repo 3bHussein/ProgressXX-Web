@@ -12376,7 +12376,13 @@ window.__legacyBoot=init;
  }
  updateLoginControls();
  setLoginBusy(true);
- void resumeDevice().catch(reportAccountLoginError).finally(()=>setLoginBusy(false));
+ const restoreInitialSession=()=>void resumeDevice().catch(error=>{
+  if(localWorkspace){localWorkspace=false;ready=false;account=null;auth=null}
+  reportAccountLoginError(error);
+ }).finally(()=>setLoginBusy(false));
+ // An offline resume can run synchronously before later UI scripts are initialized.
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restoreInitialSession,{once:true});
+ else restoreInitialSession();
 })();
 </script>
 
