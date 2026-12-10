@@ -4,8 +4,7 @@ const { browserType } = require('./helpers/browser-engine.cjs');
 const origin = process.env.PX_TEST_ORIGIN || 'http://127.0.0.1:8765';
 const url = origin + (origin.endsWith('/') ? 'index.html' : '/index.html');
 // Keep the mock diary on the same calendar day across UTC and Cairo.
-const fixtureTime = new Date();
-fixtureTime.setUTCHours(12, 0, 0, 0);
+const fixtureTime = new Date('2026-11-12T12:00:00Z');
 const fixtureExpiry = Math.floor(fixtureTime.getTime() / 1000) + 3600;
 const user = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'nutrition@example.test' };
 const original = {
@@ -84,7 +83,7 @@ async function openAccount(browser, viewport, resume = false) {
     await page.click('#pxSignin');
   }
   try {
-    await page.waitForFunction(() => window.__pxCommercialReady?.() === true, null, { polling: 100, timeout: 10000 });
+    await page.waitForFunction(() => window.__pxCommercialReady?.() === true && document.getElementById('pxCommercialGate')?.hidden, null, { polling: 100, timeout: 20000 });
   } catch (error) {
     throw new Error(JSON.stringify({ url: page.url(), calls, errors, gate: await page.locator('#pxCommercialGate').textContent() }), { cause: error });
   }
@@ -186,7 +185,7 @@ async function test() {
     assert.match(snapshot?.['pxx-food-deleted-ids'] || '', /eg-konafa/);
 
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__pxCommercialReady?.() === true);
+    await page.waitForFunction(() => window.__pxCommercialReady?.() === true && document.getElementById('pxCommercialGate')?.hidden);
     const verify = () => {
       const foods = pxLibraryFoods();
       return {
