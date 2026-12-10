@@ -6881,7 +6881,7 @@ async function restoreFullBackup(e){
 
     if(j.local_preferences&&typeof j.local_preferences==='object'){
       Object.entries(j.local_preferences).forEach(([k,v])=>{
-        if(typeof v==='string')PXStore.setItem(k,v);
+        if(typeof v==='string'&&k!==PX_EGYPTIAN_ARCHIVE_KEY&&k!=='pxx-food-deleted-ids')PXStore.setItem(k,v);
       });
     }
 
