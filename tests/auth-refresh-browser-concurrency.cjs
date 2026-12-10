@@ -13,7 +13,7 @@ const assert=require('node:assert/strict');
    const runs=[];
    const auth={user:{id:'mock-user'},refresh_token:'old-refresh',access_token:'expired-access',expires_at:1};
    const persisted=[];
-   const local={auth,SESSION_KEY:'synthetic',sessionStorage:{setItem:(key,value)=>persisted.push({key,value})},
+   const local={auth,rememberDeviceSession(){},localWorkspace:false,SESSION_KEY:'synthetic',sessionStorage:{setItem:(key,value)=>persisted.push({key,value})},
     tokenRequest:async(path,body)=>{
      runs.push({type:'refresh',path,token:body.refresh_token});
      await new Promise(resolve=>setTimeout(resolve,35));
@@ -38,7 +38,7 @@ const assert=require('node:assert/strict');
   const rejected=await page.evaluate(async source=>{
    const account={user:{id:'mock-user'},refresh_token:'old',access_token:'expired',expires_at:1};
    let databaseReads=0,stored=0,renewalCalls=0;
-   const env={auth:account,SESSION_KEY:'mock-session',sessionStorage:{setItem(){stored++}},
+   const env={auth:account,rememberDeviceSession(){},localWorkspace:false,SESSION_KEY:'mock-session',sessionStorage:{setItem(){stored++}},
     tokenRequest:async()=>{renewalCalls++;return {user:{id:'different-user'},refresh_token:'other',access_token:'other',expires_at:Math.floor(Date.now()/1000)+3600}},
     headers:()=>({Authorization:'Bearer '+env.auth.access_token}),
     BASE:'https://example.invalid',Error,Date,JSON,Number,Promise,

@@ -1,5 +1,5 @@
 // Cache only the public shell. Account/API data never enters this cache.
-const CACHE='progressxx-web-full-v5-product-clarity';
+const CACHE='progressxx-web-full-v6-offline-continuity';
 const BASE=new URL('./',self.location.href);
 const STATIC=['index.html','manifest.webmanifest','icon-192.svg','icon-512.svg'].map(path=>new URL(path,BASE).href);
 const SHELL=STATIC[0];
@@ -15,7 +15,7 @@ self.addEventListener('fetch',event=>{
  const canonical=new URL(url.pathname,BASE.origin).href;
  const key=url.pathname===BASE.pathname?SHELL:STATIC.find(path=>path===canonical);
  if(!key)return;
- const response=fetch(request).then(async result=>{
+ const response=(request.mode==='navigate' ? fetch(request,{signal:AbortSignal.timeout(4500)}) : fetch(request)).then(async result=>{
   // Error responses must not replace the last working shell.
   if(result.ok&&!result.redirected){
    try{await (await caches.open(CACHE)).put(key,result.clone())}catch(_){}

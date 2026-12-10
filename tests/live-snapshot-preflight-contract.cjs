@@ -12,7 +12,7 @@ assert.match(section,/syncConflictHold=true;markPending\(\)/);
 assert.match(section,/if\(!syncConflictHold&&revision!==savedRevision\)scheduleCloudSync\(\)/);
 assert.match(section,/snapshotBaseline=snapshotDigest\(submitted\)/);
 assert.match(html,/snapshotBaseline=snapshotDigest\(cloudValues\);syncConflictHold=false/);
-assert.match(html,/function scheduleCloudSync\(\)\{if\(!ready\|\|syncConflictHold\)return/);
+assert.match(html,/function scheduleCloudSync\(\)\{if\(!ready\|\|localWorkspace\|\|syncConflictHold\)return/);
 assert.match(html,/baseDigest:snapshotBaseline/);
 assert.match(html,/pendingRecord\?\.baseDigest!==snapshotBaseline\)syncConflictHold=true/);
 assert.ok(/on_conflict=user_id/.test(section),'old unsafe write still exists (CAS not deployed)');

@@ -4,7 +4,7 @@ const digestSource=source.match(/const snapshotDigest=payload=>[^\n]+/)[0];
 const ctx={};vm.runInNewContext(digestSource+';this.digest=snapshotDigest',ctx);
 function fixture(payload={}){
  let remote={...payload};
- return {syncConflictHold:false,snapshotBaseline:ctx.digest(remote),snapshotDigest:ctx.digest,
+ return {localWorkspace:false,rememberDeviceSession(){},syncConflictHold:false,snapshotBaseline:ctx.digest(remote),snapshotDigest:ctx.digest,
   markPending:()=>{},
   cloud:async(path,method='GET',body)=>{
    if(method==='GET')return [{payload:{...remote}}];

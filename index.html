@@ -2389,6 +2389,18 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
  #pxAccountTools button{scroll-margin-block-end:calc(var(--px-mobile-clearance) + env(safe-area-inset-bottom,0px))}
 }
 </style>
+<style id="px-reference-redesign">
+:root[data-theme="light"]{--bg:#f6f7f4;--bg2:#e9ebe6;--card:#fff;--card2:#f6f7f4;--soft:#eef2ff;--text:#1e2430;--muted:#5e6677;--line:#dcdfe4}
+:root,:root[data-theme="dark"]{--bg:#161a22;--bg2:#0f1218;--card:#1f2430;--card2:#191e27;--soft:#232b45;--text:#eef0f4;--muted:#a3abba;--line:#343d50}
+:root:is(:not([data-px-accent]),[data-px-accent="default"]),:root[data-theme="dark"]:is(:not([data-px-accent]),[data-px-accent="default"]){--accent:#8ca5ff;--accent2:#8ca5ff;--cyan:#8ca5ff;--mint-on-accent:#0f1218}
+:root[data-theme="light"]:is(:not([data-px-accent]),[data-px-accent="default"]){--accent:#2d50e6;--accent2:#2d50e6;--cyan:#2d50e6;--mint-on-accent:#fff}
+:root{--radius:22px}
+:is(#home,#analytics,#nutrition,#daily) .panel{border-radius:22px}
+#pxHomeHub .pxHomeAction{border-radius:22px}
+#pxHomeHub .pxHomeCardActions>.primary{min-height:54px;border-radius:16px}
+body .bottomNav .pxNavIcon svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-offset:-3px}
+</style>
 </head>
 <body>
 <div class="app">
@@ -3351,7 +3363,7 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
 <div class="panel"><h3>💪 Recovery & Planning</h3><div id="v2RecoveryInfo"></div></div>
 <div class="panel"><h3>🌙 Daily Recovery Check-in</h3><p class="tiny muted">Optional local check-in. Saved with Full Backup; no Google Sheet changes.</p><div class="formGrid"><label>Sleep hours<input id="v2Sleep" type="number" min="0" max="24" step=".5" placeholder="7.5"></label><label>Soreness (1–5)<select id="v2Soreness"><option value="">Not entered</option><option value="1">1 • Low</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 • High</option></select></label><label>Energy (1–5)<select id="v2Energy"><option value="">Not entered</option><option value="1">1 • Low</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 • High</option></select></label></div><button class="btn primary" onclick="saveV2Checkin()">Save today's check-in</button><div id="v2ReadinessInfo" class="tiny muted"></div></div><div class="panel"><h3>🗺 Muscle Training History</h3><p class="tiny muted">Dates show training history, not recovery. Date-only entries use an approximate midday timestamp. Check automatic muscle links manually.</p><div id="v2MuscleCards" class="v2MuscleCards"></div><details class="v2RecoveryDetails"><summary>Detailed training dates</summary><div id="v2MuscleMap"></div></details><div style="margin-top:14px"><p class="tiny muted">Correct an exercise mapping (one primary muscle group per override):</p><select id="v2MapExercise" aria-label="Exercise to map" onchange="v2SyncSelectedMuscle()"></select><select id="v2MapMuscle" aria-label="Primary muscle mapping"></select><button class="btn soft" onclick="saveV2MuscleOverride()">Save mapping</button><div id="v2MappingStatus" class="tiny muted" role="status" aria-live="polite"></div></div></div>
 <div class="panel"><h3>📅 Smart Workout Planner</h3><p class="tiny muted">Suggestions only. Nothing is automatically added to your workout log or schedule.</p><div id="v2Planner"></div></div><div class="panel"><h3>🏆 Personal Records & Live Training</h3><p>Existing PR dashboard and Workout Session remain available in Progress and Log.</p><button class="btn soft" onclick="pxOpenProgressReference('.progressOrderPR')">View PRs</button> <button class="btn soft" onclick="go('log')">Workout Log</button></div></section>
-<nav class="bottomNav" aria-label="Main navigation"><button class="navbtn active" aria-current="page" data-page="home" onclick="go('home')"><span>⌂</span><span class="label">Home</span></button><button class="navbtn" data-page="log" onclick="go('log')"><span>☷</span><span class="label">Log</span></button><button class="navbtn" data-page="analytics" onclick="go('analytics')"><span>⌁</span><span class="label">Progress</span></button><button class="navbtn" data-page="nutrition" onclick="go('nutrition')"><span>◉</span><span class="label">Food</span></button><button class="navbtn" data-page="daily" onclick="go('daily')"><span>◷</span><span class="label">Daily</span></button><button class="navbtn" data-page="calculators" onclick="go('calculators')"><span>∑</span><span class="label">Calculate</span></button><button class="navbtn" data-page="intelligence" onclick="go('intelligence')"><span>🧠</span><span class="label">Insights</span></button><button class="navbtn" data-page="settings" onclick="go('settings')"><span>⚙</span><span class="label">Settings</span></button><button id="pxMoreButton" type="button" class="navbtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pxMoreNav" data-px-user="1"><span aria-hidden="true">···</span><span class="label">More</span></button><dialog id="pxMoreNav" class="pxNavDialog" aria-labelledby="pxMoreNavTitle"><div class="pxNavDialogHeader" data-px-user="1"><h3 id="pxMoreNavTitle">More</h3><button id="pxMoreNavClose" class="btn soft" type="button" aria-label="Close">×</button></div><div class="pxMoreLinks"></div></dialog></nav>
+<nav class="bottomNav" aria-label="Main navigation"><button class="navbtn active" aria-current="page" data-page="home" onclick="go('home')"><span aria-hidden="true" class="pxNavIcon"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="label">Home</span></button><button class="navbtn" data-page="log" onclick="go('log')"><span aria-hidden="true" class="pxNavIcon"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 7v10m12-10v10M3 10v4m18-4v4M6 12h12"/></svg></span><span class="label">Log</span></button><button class="navbtn" data-page="nutrition" onclick="go('nutrition')"><span aria-hidden="true" class="pxNavIcon"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/></svg></span><span class="label">Food</span></button><button class="navbtn" data-page="analytics" onclick="go('analytics')"><span aria-hidden="true" class="pxNavIcon"><svg viewBox="0 0 24 24" focusable="false"><path d="M3 20h18M6 16l4-5 4 3 5-7"/></svg></span><span class="label">Progress</span></button><button class="navbtn" data-page="daily" onclick="go('daily')"><span>◷</span><span class="label">Daily</span></button><button class="navbtn" data-page="calculators" onclick="go('calculators')"><span>∑</span><span class="label">Calculate</span></button><button class="navbtn" data-page="intelligence" onclick="go('intelligence')"><span>🧠</span><span class="label">Insights</span></button><button class="navbtn" data-page="settings" onclick="go('settings')"><span>⚙</span><span class="label">Settings</span></button><button id="pxMoreButton" type="button" class="navbtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="pxMoreNav" data-px-user="1"><span aria-hidden="true" class="pxNavIcon"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></span><span class="label">More</span></button><dialog id="pxMoreNav" class="pxNavDialog" aria-labelledby="pxMoreNavTitle"><div class="pxNavDialogHeader" data-px-user="1"><h3 id="pxMoreNavTitle">More</h3><button id="pxMoreNavClose" class="btn soft" type="button" aria-label="Close">×</button></div><div class="pxMoreLinks"></div></dialog></nav>
 
 <div id="prToast" class="prToast">
   <div class="prToastTitle">🏆 New PR</div>
@@ -11374,9 +11386,30 @@ window.__legacyBoot=init;
  const BASE="https://cleryiplpqhrtqzryhnx.supabase.co",PUB="sb_publishable_zzMo8GM_9JZ7U1uEUnDcgw_xVXn0Crm",SESSION_KEY='pxx_commercial_auth_preview_v1';
  const gate=document.getElementById('pxCommercialGate'),status=document.getElementById('pxLoginMessage'),pill=document.getElementById('pxSyncPill');
  const browserStorage=window.localStorage;
+ const DEVICE_SESSION_KEY=SESSION_KEY+':device';
+ const DEVICE_WINDOW_MS=2*60*60*1000;
+ let localWorkspace=false,reconnectInFlight=false,signingOut=false,deviceVerifiedAt=0;
+ function readDeviceSession(){
+  try{
+   const record=JSON.parse(browserStorage.getItem(DEVICE_SESSION_KEY)||'null');
+   const age=Date.now()-record?.verifiedAt;
+   if(age>=0&&age<DEVICE_WINDOW_MS&&record.session?.refresh_token&&record.session?.user?.id&&typeof record.baseline==='string')return record;
+  }catch{}
+  return null;
+ }
+ function rememberDeviceSession(){
+  if(signingOut||!deviceVerifiedAt||!auth?.refresh_token||typeof snapshotBaseline!=='string')return;
+  try{browserStorage.setItem(DEVICE_SESSION_KEY,JSON.stringify({session:auth,verifiedAt:deviceVerifiedAt,baseline:snapshotBaseline}))}catch{}
+ }
+ function forgetDeviceSession(){
+  signingOut=true;deviceVerifiedAt=0;auth=null;
+  sessionStorage.removeItem(SESSION_KEY);
+  browserStorage.removeItem(DEVICE_SESSION_KEY);
+ }
+ function transientConnection(error){return error?.name==='TimeoutError'||error?.name==='AbortError'||error instanceof TypeError||error?.status===429||error?.status>=500}
  let auth=null,account=null,values={},revision=0,savedRevision=0,timer=null,uploading=false,ready=false;
  let snapshotBaseline=null,syncConflictHold=false,lastSnapshotAck=0,lastSnapshotOwner=null;
- window.__pxSaveState=()=>({ready,scope:account,dirty:revision!==savedRevision,busy:uploading,conflict:syncConflictHold,confirmedAt:lastSnapshotOwner===account?lastSnapshotAck:0});
+ window.__pxSaveState=()=>({ready,localWorkspace,scope:account,dirty:revision!==savedRevision,busy:uploading,conflict:syncConflictHold,confirmedAt:lastSnapshotOwner===account?lastSnapshotAck:0});
  window.__pxRetrySnapshot=async()=>{if(!ready||syncConflictHold)return false;await flush();return revision===savedRevision};
  const snapshotDigest=payload=>JSON.stringify(Object.entries(payload||{}).sort(([a],[b])=>a.localeCompare(b)));
  const storagePrefix=id=>'pxx:full:'+id+':';
@@ -11426,7 +11459,7 @@ window.__legacyBoot=init;
   }
   // Advance only the fields actually adopted. Unrelated remote edits still
   // trigger the existing stale-snapshot guard before a subsequent upload.
-  snapshotBaseline=snapshotDigest(baseline);
+  snapshotBaseline=snapshotDigest(baseline);rememberDeviceSession();
   if(changed){dailyReminders=loadDailyReminders();renderDaily();renderNutritionHome()}
   return changed?'updated':'unchanged';
  };
@@ -11560,8 +11593,8 @@ window.__legacyBoot=init;
  };
  const headers=()=>({'apikey':PUB,'Authorization':'Bearer '+auth.access_token,'Content-Type':'application/json'});
  async function tokenRequest(path,body){
-  const response=await fetch(BASE+'/auth/v1/'+path,{method:'POST',headers:{'apikey':PUB,'Content-Type':'application/json'},body:JSON.stringify(body)});
-  const data=await response.json();if(!response.ok)throw Error(data.error_description||data.msg||data.message||'Authentication failed');return data;
+  const response=await fetch(BASE+'/auth/v1/'+path,{signal:AbortSignal.timeout(5500),method:'POST',headers:{'apikey':PUB,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(Error(data.error_description||data.msg||data.message||'Authentication failed'),{status:response.status});return data;
  }
  let refreshInFlight=null;
  async function refreshToken(){
@@ -11571,15 +11604,16 @@ window.__legacyBoot=init;
   refreshInFlight=(async()=>{
    const next=await tokenRequest('token?grant_type=refresh_token',{refresh_token:originalRefresh});
    if(!next?.access_token||!next?.refresh_token||next?.user?.id!==originalUser||auth?.user?.id!==originalUser)throw Error('Invalid refreshed account session');
-   auth=next;sessionStorage.setItem(SESSION_KEY,JSON.stringify(auth));
+   auth=next;sessionStorage.setItem(SESSION_KEY,JSON.stringify(auth));rememberDeviceSession();
    return next;
   })();
   try{return await refreshInFlight}finally{refreshInFlight=null}
  }
  async function cloud(path,method='GET',body){
+  if(localWorkspace)throw Error('Cloud connection pending');
   if(Date.now()/1000 > (auth?.expires_at||0)-50)await refreshToken();
-  const response=await fetch(BASE+'/rest/v1/'+path,{method,headers:{...headers(),...(method==='POST'?{'Prefer':'resolution=merge-duplicates,return=representation'}:{})},body:body?JSON.stringify(body):undefined});
-  if(!response.ok){let error;try{error=await response.json()}catch{}throw Error(error?.message||'Sync error '+response.status)}
+  const response=await fetch(BASE+'/rest/v1/'+path,{signal:AbortSignal.timeout(method==='GET'?5500:20000),method,headers:{...headers(),...(method==='POST'?{'Prefer':'resolution=merge-duplicates,return=representation'}:{})},body:body?JSON.stringify(body):undefined});
+  if(!response.ok){let error;try{error=await response.json()}catch{}throw Object.assign(Error(error?.message||'Sync error '+response.status),{status:response.status})}
   return response.status===204?null:response.json();
  }
  function tell(message,problem=false){if(syncConflictHold&&!message.includes('Sync paused'))message+=' · Sync paused for conflict review';pill.textContent=message;pill.style.color=problem?'#fecaca':'#d8faf1';pill.hidden=false;pill.title='Supabase account snapshot · '+(account||'not signed in');const exportButton=document.getElementById('pxExportPending');if(exportButton)exportButton.hidden=!syncConflictHold;const reviewButton=document.getElementById('pxReviewConflict');if(reviewButton)reviewButton.hidden=!syncConflictHold;const pairButton=document.getElementById('pxExportConflictPair');if(pairButton)pairButton.hidden=!syncConflictHold}
@@ -11742,9 +11776,9 @@ window.__legacyBoot=init;
   }
  }
  let syncRetryFailures=0;
- function scheduleCloudSync(){if(!ready||syncConflictHold)return;clearTimeout(timer);timer=setTimeout(()=>{void flush()},syncRetryFailures?Math.min(30000,1200*Math.pow(2,Math.min(syncRetryFailures,5))):1200)}
+ function scheduleCloudSync(){if(!ready||localWorkspace||syncConflictHold)return;clearTimeout(timer);timer=setTimeout(()=>{void flush()},syncRetryFailures?Math.min(30000,1200*Math.pow(2,Math.min(syncRetryFailures,5))):1200)}
  async function flush(){
-  if(!ready||uploading||syncConflictHold||!navigator.onLine||revision===savedRevision)return;
+  if(!ready||localWorkspace||uploading||syncConflictHold||!navigator.onLine||revision===savedRevision)return;
   uploading=true;const writing=revision,writingOwner=account;tell('↻ Syncing to Supabase…');
   try{
    // Safety preflight is NOT atomic CAS; it only catches already-visible remote changes.
@@ -11757,7 +11791,7 @@ window.__legacyBoot=init;
    }
    const submitted={...values};
    await cloud('user_app_snapshots?on_conflict=user_id','POST',{user_id:account,payload:submitted,updated_at:new Date().toISOString()});
-   snapshotBaseline=snapshotDigest(submitted);
+   snapshotBaseline=snapshotDigest(submitted);rememberDeviceSession();
    // Preserve a reload-safe draft until the table mirror also succeeds.
    markPending();
    await mirrorWorkoutScheduleToTable({...values});
@@ -11827,7 +11861,7 @@ window.__legacyBoot=init;
   const rows=await cloud('user_app_snapshots?select=payload&user_id=eq.'+encodeURIComponent(account)+'&limit=1');
   if(!Array.isArray(rows))throw Error('Invalid account snapshot response');
   const cloudValues=rows[0]?.payload||{};
-  snapshotBaseline=snapshotDigest(cloudValues);syncConflictHold=false;
+  snapshotBaseline=snapshotDigest(cloudValues);syncConflictHold=false;deviceVerifiedAt=Date.now();rememberDeviceSession();
   const pending=readPending(account);
   // An older local draft must never be blindly replayed after remote changes.
   let pendingRecord=null;
@@ -11905,7 +11939,7 @@ window.__legacyBoot=init;
  let nutritionRefreshInFlight=null,lastNutritionRefreshAt=0;
  window.__pxCommercialReady=()=>ready;
  window.__pxRefreshNutrition=async(force=false)=>{
-   if(!ready||!navigator.onLine)return;
+   if(!ready||localWorkspace||!navigator.onLine)return;
    if(nutritionRefreshInFlight)return nutritionRefreshInFlight;
    if(!force&&Date.now()-lastNutritionRefreshAt<12000&&!pxFoodOutbox().length)return;
    nutritionRefreshInFlight=(async()=>{
@@ -11931,30 +11965,89 @@ window.__legacyBoot=init;
    await window.__pxRefreshNutrition?.(true);
   }catch(e){tell('⚠ Sync failed: '+e.message,true)}finally{button.disabled=false}
  });
- document.getElementById('pxLogout').addEventListener('click',async()=>{await flush();if(revision!==savedRevision&&!confirm('Cloud sync is still pending. Sign out anyway? Local changes will remain on this device.'))return;sessionStorage.removeItem(SESSION_KEY);location.reload()});
- window.addEventListener('online',()=>{const label=document.getElementById('pxSettingsConnection');if(label)label.textContent='Connected';if(ready)void flush()});
- window.addEventListener('offline',()=>{const label=document.getElementById('pxSettingsConnection');if(label)label.textContent='Offline'});
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ready)void flush()});
- try{
-  const previous=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');
-  if(previous?.refresh_token&&previous?.user?.id){
-   const expiry=Number(previous.expires_at);
-   if(Number.isFinite(expiry)&&expiry>Math.floor(Date.now()/1000)+50){
-    auth=previous;void activate(previous).catch(e=>{reportAccountLoginError(e);gate.hidden=false;ready=false});
-   }else{
-    // Refresh an expired/near-expiry session before unlocking any account data.
-    // Never change account identity; keep all account-scoped data/pending writes intact on failure.
-    status.textContent='Renewing session…';
-    void tokenRequest('token?grant_type=refresh_token',{refresh_token:previous.refresh_token}).then(next=>{
-     if(!next?.access_token||!next?.refresh_token||next?.user?.id!==previous.user.id||!Number.isFinite(Number(next.expires_at))||Number(next.expires_at)<=Date.now()/1000+50)throw Error('Invalid refreshed account session');
-     return activate(next);
-    }).catch(()=>{
-     sessionStorage.removeItem(SESSION_KEY);auth=null;ready=false;account=null;gate.hidden=false;
-     status.textContent='Session expired. Sign in again to restore your workspace.';
-    });
-   }
+ async function openLocalWorkspace(record){
+  auth=record.session;account=auth.user.id;deviceVerifiedAt=record.verifiedAt;
+  const prefix=storagePrefix(account);
+  snapshotBaseline=record.baseline;
+  const pending=readPending(account);
+  if(pending){
+   const draft=JSON.parse(browserStorage.getItem(pendingKey(account)));
+   snapshotBaseline=draft.baseDigest;
   }
- }catch{}
+  values={};
+  for(let i=0;i<browserStorage.length;i++){
+   const key=browserStorage.key(i);
+   if(key?.startsWith(prefix))values[key.slice(prefix.length)]=browserStorage.getItem(key);
+  }
+  // Pending snapshots also preserve deleted keys and the original cloud baseline.
+  if(pending){values={...pending};revision++}
+  localWorkspace=true;
+  foodProducts=loadLocalArray(FOOD_PRODUCTS_KEY,[]).map(normalizeFoodProduct);
+  foodLog=loadLocalArray(FOOD_LOG_KEY,[]);
+  dailyReminders=loadDailyReminders();
+  ready=true;
+  await window.__legacyBoot();
+  gate.hidden=true;document.getElementById('pxAccountTools').hidden=false;
+  document.getElementById('pxSettingsConnection').textContent='Offline';
+  tell('Saved on this device · waiting for connection');
+ }
+ function lockDeviceSession(){
+  forgetDeviceSession();
+  if(localWorkspace){location.reload();return}
+  auth=null;account=null;ready=false;gate.hidden=false;
+  status.textContent='Session expired. Sign in again to restore your workspace.';
+ }
+ async function reconnectLocalWorkspace(){
+  if(!localWorkspace||reconnectInFlight||!navigator.onLine||
+     document.querySelector('#workoutSessionOverlay.show, #editorWrap.open, dialog[open]')||
+     document.activeElement?.matches('input, textarea, select, [contenteditable]'))return;
+  if(!readDeviceSession()){lockDeviceSession();return}
+  reconnectInFlight=true;
+  try{
+   // Verify the same account and the snapshot endpoint before reloading. Normal
+   // activation merges pending entries and applies the existing conflict checks.
+   if(Number(auth.expires_at)<=Date.now()/1000+50){
+    await refreshToken();
+    rememberDeviceSession();
+   }
+   const response=await fetch(BASE+'/rest/v1/user_app_snapshots?select=user_id&user_id=eq.'+encodeURIComponent(account)+'&limit=1',{headers:headers(),signal:AbortSignal.timeout(5500)});
+   if(response.status===401||response.status===403){lockDeviceSession();return}
+   const reachable=response.ok&&Array.isArray(await response.json().catch(()=>null));
+   if(reachable&&!document.querySelector('#workoutSessionOverlay.show, #editorWrap.open, dialog[open]')&&
+      !document.activeElement?.matches('input, textarea, select, [contenteditable]'))location.reload();
+  }catch(error){
+   if([400,401,403].includes(error?.status))lockDeviceSession();
+  }finally{reconnectInFlight=false}
+ }
+ document.getElementById('pxLogout').addEventListener('click',async()=>{await flush();if(revision!==savedRevision&&!confirm('Cloud sync is still pending. Sign out anyway? Local changes will remain on this device.'))return;forgetDeviceSession();location.reload()});
+ window.addEventListener('storage',event=>{if(account&&event.key===DEVICE_SESSION_KEY&&!event.newValue){signingOut=true;deviceVerifiedAt=0;auth=null;sessionStorage.removeItem(SESSION_KEY);location.reload()}});
+ window.addEventListener('online',()=>{if(localWorkspace){void reconnectLocalWorkspace();return}const label=document.getElementById('pxSettingsConnection');if(label)label.textContent='Connected';if(ready)void flush()});
+ window.addEventListener('offline',()=>{const label=document.getElementById('pxSettingsConnection');if(label)label.textContent='Offline'});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ready)void flush();else if(localWorkspace&&!readDeviceSession())lockDeviceSession()});
+ setInterval(()=>{if(!localWorkspace)return;if(!readDeviceSession()){lockDeviceSession();return}if(!document.hidden)void reconnectLocalWorkspace()},15000);
+ async function resumeDevice(){
+  let previous=null;try{previous=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null')}catch{}
+  const device=readDeviceSession();
+  previous=previous||device?.session;
+  if(!previous?.refresh_token||!previous.user?.id)return;
+  const compatible=device?.session.user.id===previous.user.id?device:null;
+  if(!navigator.onLine&&compatible){await openLocalWorkspace(compatible);return}
+  auth=previous;
+  status.textContent='Renewing session…';
+  try{
+   if(!(Number(auth.expires_at)>Date.now()/1000+50)){
+    await refreshToken();
+    // Rotation must be retained even when the following snapshot request fails.
+    if(compatible){deviceVerifiedAt=compatible.verifiedAt;snapshotBaseline=compatible.baseline;rememberDeviceSession()}
+   }
+   await activate(auth);
+  }catch(error){
+   if(transientConnection(error)&&compatible){await openLocalWorkspace(readDeviceSession()||compatible);return}
+   if([400,401,403].includes(error?.status)){lockDeviceSession();return}
+   reportAccountLoginError(error);gate.hidden=false;ready=false;auth=null;account=null;
+  }
+ }
+ void resumeDevice().catch(reportAccountLoginError);
 })();
 </script>
 
@@ -12400,7 +12493,7 @@ function pxSaveStatusModel(){
  const session=pxSavedSessionInfo(),drafts=session?.drafts?Object.keys(session.drafts).length:0;
  const direct=[...pxTrackedWrites.keys()].filter(x=>x.scope===pxSafetyScope()).length;
  const pending=Object.values(counts).reduce((n,x)=>n+x,0),busy=!!(direct||snapshot.busy||pxFoodFlushing||pxFoodDeleteBusy||workoutSyncBusy||dailyStateSyncInFlight||pxSaveRetryBusy),warning=pxSaveWarning?.scope===pxSafetyScope()?pxSaveWarning:null;
- const state=warning?'error':snapshot.conflict?'conflict':!navigator.onLine?'offline':busy?'saving':pending||snapshot.dirty?'pending':drafts?'draft':snapshot.ready&&snapshot.confirmedAt?'synced':'local';
+ const state=warning?'error':snapshot.conflict?'conflict':!navigator.onLine||snapshot.localWorkspace?'offline':busy?'saving':pending||snapshot.dirty?'pending':drafts?'draft':snapshot.ready&&snapshot.confirmedAt?'synced':'local';
  return {state,counts,pending,busy,drafts,snapshot};
 }
 function pxRenderSavePanel(){
@@ -12410,7 +12503,7 @@ function pxRenderSavePanel(){
  // Keep the pending-count list stable while someone is reading it.
  const countsMarkup=[['food','Pending food changes','تغييرات أكل معلقة'],['workout','Pending workout changes','تغييرات تمرين معلقة'],['weight','Pending weight check-ins','قياسات وزن معلقة'],['daily','Pending daily changes','تغييرات يوم معلقة']].filter(([key])=>model.counts[key]>0).map(([key,en,ar])=>'<dt>'+pxExplain(en,ar)+'</dt><dd>'+model.counts[key]+'</dd>').join('');if($('pxSaveCounts').innerHTML!==countsMarkup)$('pxSaveCounts').innerHTML=countsMarkup;
  $('pxSaveDrafts').textContent=model.drafts?model.drafts+' '+pxExplain('exercise draft(s) on this device. Use Save & Next to record them.','مسودة تمرين على الجهاز ده. استخدم حفظ والتالي لتسجيلها.'):pxExplain('Exercise drafts are separate from completed workout records.','مسودات التمرين منفصلة عن سجلات الأداء المكتمل.');
- const retry=$('pxSaveRetry');retry.textContent=model.state==='conflict'?pxExplain('Review conflict','راجع التعارض'):pxExplain('Retry pending saves','أعد محاولة الحفظ المعلق');retry.disabled=model.busy||!navigator.onLine||(model.state!=='conflict'&&!model.pending&&!model.snapshot.dirty);
+ const retry=$('pxSaveRetry');retry.textContent=model.state==='conflict'?pxExplain('Review conflict','راجع التعارض'):pxExplain('Retry pending saves','أعد محاولة الحفظ المعلق');retry.disabled=model.busy||!navigator.onLine||model.snapshot.localWorkspace||(model.state!=='conflict'&&!model.pending&&!model.snapshot.dirty);
  if(typeof pxMintSyncRender==='function')pxMintSyncRender(model);
 }
 async function pxRetryVisibleSave(){

@@ -75,7 +75,7 @@ assert.doesNotMatch(s.slice(syncStart,syncEnd),/appScriptUrl|reminders_get|Googl
  let rows=[{payload:{'progressx-reminders':JSON.stringify([{id:'qa-one',name:'QA one'}])}}];
  let calls=0,renders=0,dirty=false;
  const cache={};
- const state={window:{},syncConflictHold:false,snapshotBaseline:'[]',snapshotDigest:payload=>JSON.stringify(Object.entries(payload||{}).sort(([a],[b])=>a.localeCompare(b))),renderNutritionHome:()=>{},DAILY_REMINDERS_KEY:'progressx-reminders',DAILY_DONE_KEY:'progressx-reminder-done',DAILY_DONE_TIME_KEY:'progressx-daily-done-times-v1',DAILY_WATER_KEY:'progressx-water',DAILY_HISTORY_KEY:'progressx-daily-history-v1',DAILY_LAST_DATE_KEY:'progressx-daily-last-date-v1',ready:true,account:'qa-account',navigator:{onLine:true},uploading:false,revision:0,savedRevision:0,
+ const state={window:{},rememberDeviceSession(){},syncConflictHold:false,snapshotBaseline:'[]',snapshotDigest:payload=>JSON.stringify(Object.entries(payload||{}).sort(([a],[b])=>a.localeCompare(b))),renderNutritionHome:()=>{},DAILY_REMINDERS_KEY:'progressx-reminders',DAILY_DONE_KEY:'progressx-reminder-done',DAILY_DONE_TIME_KEY:'progressx-daily-done-times-v1',DAILY_WATER_KEY:'progressx-water',DAILY_HISTORY_KEY:'progressx-daily-history-v1',DAILY_LAST_DATE_KEY:'progressx-daily-last-date-v1',ready:true,account:'qa-account',navigator:{onLine:true},uploading:false,revision:0,savedRevision:0,
   JSON,Array,Object,String,Error,encodeURIComponent,readPending:()=>dirty,
   cloud:async()=>{calls++;return rows},
   browserStorage:{setItem:(k,v)=>{cache[k]=v},removeItem:k=>delete cache[k]},storagePrefix:()=> 'user:',
