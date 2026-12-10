@@ -1939,12 +1939,36 @@ body{background:var(--bg)!important;color:var(--text);letter-spacing:.005em}
 body .bottomNav{background:var(--card)!important;border-color:var(--line)!important;box-shadow:0 -4px 18px #00000012!important}body .bottomNav .navbtn.active{background:color-mix(in srgb,var(--accent2) 13%,var(--card))!important;color:var(--accent2)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent2) 35%,var(--line))!important}
 #pxHomeHub .pxHomeHubGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}#pxHomeHub .pxHomeAction:first-child,#pxHomeHub .pxHomeAction:last-child{grid-column:1/-1}#pxHomeHub .pxHomeAction{padding:16px;border-radius:18px}#pxHomeHub .pxHomeAction h4{color:var(--muted);font-size:12px;font-weight:650}#pxHomeHub .pxHomeAction>b{font-size:23px;font-weight:800;line-height:1.4}#pxHomeHub .pxHomeAction p{line-height:1.65}#pxHomeHub .pxHomeAction:first-child{border-color:color-mix(in srgb,var(--accent2) 45%,var(--line))}#pxHomeHub .pxHomeAction:first-child .pxHomeCardActions>.btn:first-of-type{background:var(--accent2);color:var(--mint-on-accent);border-color:transparent}#pxHomeHub progress{accent-color:var(--accent2)}
 .weekCircle{width:52px;height:52px;flex-shrink:0;background:var(--soft)!important;color:var(--accent2);border:1px solid var(--line);border-radius:14px;font-size:17px}.logo{box-shadow:none!important}#pxHomeHub .pxHomeAction{gap:6px;padding:12px}#pxHomeHub .pxHomeAction p{font-size:11px;line-height:1.5}#home>.hero{background:var(--card)!important;padding:16px!important}#home>.hero h2{font-size:28px!important;line-height:1.3}#home>.hero .eyebrow{display:none}#home>.hero p{font-size:13px;margin-bottom:0}
-#pxCommercialGate{background:var(--bg)!important;color:var(--text);padding:24px;overflow:auto}#pxCommercialGate .pxAuthBox{box-shadow:none;background:transparent;border:0;border-radius:0;padding:20px 0;width:min(380px,100%);max-width:100%}#pxCommercialGate h2{text-align:center;font-size:17px;letter-spacing:.2em;margin:12px 0 40px}#pxMintAuthMark{font-size:64px;letter-spacing:-9px;font-style:italic;font-weight:900;text-align:center;color:var(--accent2);line-height:1.1}#pxMintWelcome{font-size:30px;line-height:1.3;margin:0 0 8px;letter-spacing:-.025em}#pxMintAuthIntro{margin-bottom:26px!important}#pxCommercialGate .pxAuthField{font-size:13px;font-weight:650}#pxCommercialGate input{border-radius:12px;min-height:50px;background:var(--card)!important;color:var(--text);border-color:var(--line);font-size:16px}#pxCommercialGate .pxAuthActions{margin-top:24px;gap:10px}#pxCommercialGate button{min-height:50px;border-radius:12px}#pxCommercialGate #pxSignup{background:transparent!important;border:0!important;color:var(--accent2)!important;min-height:44px}#pxCommercialGate #pxLoginMessage{border-top:1px solid var(--line);font-size:12px;line-height:1.7}#pxMintAuthTagline{margin-top:28px;text-align:center;font-size:11px!important;letter-spacing:.12em;color:var(--muted)}
+#pxCommercialGate{
+ color:var(--text);overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+ place-items:center;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--accent2) 14%,var(--bg)),var(--bg) 65%)!important;
+}
+#pxCommercialGate .pxAuthBox{
+ width:min(425px,100%);max-width:100%;padding:clamp(18px,5vw,32px);
+ background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);
+}
+.pxAuthBrand{display:flex;align-items:center;gap:10px;margin-block-end:22px}
+#pxMintAuthMark{display:grid;place-items:center;inline-size:42px;block-size:42px;border-radius:12px;background:var(--accent2);color:var(--mint-on-accent);font-size:19px;font-weight:900;letter-spacing:-.08em}
+#pxCommercialGate h2{font-size:14px;letter-spacing:.13em;margin:0}
+#pxMintWelcome{font-size:clamp(24px,6vw,32px);line-height:1.3;margin:0 0 6px;letter-spacing:-.025em}
+#pxMintAuthIntro{font-size:14px;color:var(--muted);margin:0 0 22px}
+#pxCommercialGate .pxAuthField{font-size:13px;font-weight:650}
+#pxCommercialGate input{margin:7px 0 14px;border-radius:12px;min-height:50px;background:var(--soft)!important;color:var(--text);border-color:var(--line);font-size:16px}
+#pxCommercialGate .pxAuthActions{display:grid;grid-template-columns:minmax(0,1fr);margin:18px 0 4px;gap:2px}
+#pxCommercialGate button{min-height:48px;border-radius:12px}
+#pxCommercialGate button:disabled{opacity:.62;cursor:default}
+#pxCommercialGate #pxSignup{background:transparent!important;border:0!important;color:var(--accent2)!important;min-height:44px}
+#pxCommercialGate #pxLoginMessage{border:0;padding:10px 12px;margin:8px 0 0;border-radius:10px;background:var(--soft);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#pxCommercialGate #pxLoginMessage:empty{display:none}
+#pxCommercialGate #pxLoginMessage[data-state="error"]{border-inline-start:3px solid var(--bad)}
+#pxMintAuthTagline{padding-block-start:12px;margin:10px 0 0;border-block-start:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.55}
+#pxCommercialGate[data-offline="true"] #pxMintAuthTagline{color:var(--text)}
+@media(max-height:600px){#pxCommercialGate{place-items:start center}.pxAuthBrand{margin-block-end:14px}}
 .pxMintPassword{display:flex;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:7px 0 14px;min-width:0}.pxMintPassword:focus-within{outline:2px solid var(--accent2);outline-offset:2px}#pxCommercialGate .pxMintPassword input{flex:1;min-width:0;margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important}#pxCommercialGate #pxPasswordToggle{flex-shrink:0;width:66px;min-width:44px;background:transparent;color:var(--accent2);border:0;padding:8px;font-size:12px}
 #pxSavePanel{padding:0 12px!important;border-radius:12px;margin:0 0 12px;border-color:var(--line);background:var(--card);min-height:44px}#pxSavePanel>summary{min-height:44px;font-size:12px;font-weight:650;gap:8px;list-style:none}#pxSavePanel>summary::-webkit-details-marker{display:none}#pxSavePanel>summary:after{content:'›';font-size:21px;font-weight:500;margin-inline-start:0}html[dir="rtl"] #pxSavePanel>summary:after{transform:rotate(180deg)}#pxSaveLabel{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#pxMintSaveAction{font-size:11px;flex-shrink:0;color:var(--accent2)}#pxSavePanel[data-state="conflict"]{border-color:#b88937}#pxSavePanel[data-state="conflict"]>summary:before{background:#f5bd5b}#pxSavePanel[data-state="error"]{border-color:var(--bad)}
 #pxMintSyncDialog{width:min(560px,calc(100% - 20px));max-width:100%;max-height:85dvh;margin:auto auto 10px;box-sizing:border-box;border:1px solid var(--line);border-radius:23px;background:var(--card);color:var(--text);padding:18px;overflow:auto;box-shadow:var(--shadow)}#pxMintSyncDialog::backdrop{background:#000a}.pxMintSyncHead{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}.pxMintSyncHead h2{font-size:20px;margin:0;line-height:1.4}.pxMintSyncHead button{min-height:44px}#pxMintSyncDialog p{font-size:13px;line-height:1.7;color:var(--muted);overflow-wrap:anywhere}#pxMintSyncDialog dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;font-size:13px;border-block:1px solid var(--line);padding:14px 0}#pxMintSyncDialog dd{margin:0;font-weight:800}#pxMintSyncDialog dl:empty{display:none}#pxMintSyncDialog #pxSyncPill{position:static!important;inset:auto!important;transform:none!important;display:block;max-width:100%;width:auto;margin:8px 0 14px!important;border:1px solid var(--line);border-radius:12px;background:var(--soft)!important;color:var(--text)!important;box-shadow:none;text-align:start;padding:10px;white-space:normal;line-height:1.6}#pxMintSyncDialog [hidden]{display:none!important}#pxSaveRetry{width:100%;margin-top:8px;min-height:46px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
 @media(min-width:821px){#pxHomeHub .pxHomeHubGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}#pxHomeHub .pxHomeAction:first-child{grid-column:1/-1}#pxHomeHub .pxHomeAction:last-child{grid-column:auto}#pxMintSyncDialog{margin:auto}}
-@media(max-width:360px){#pxCommercialGate{padding:20px}#pxCommercialGate h2{margin-bottom:28px}#pxMintWelcome{font-size:26px}#pxMintAuthMark{font-size:54px}#pxHomeHub .pxHomeAction{padding:12px}#pxHomeHub .pxHomeAction>b{font-size:20px}}
+@media(max-width:360px){#pxCommercialGate{padding:20px}#pxHomeHub .pxHomeAction{padding:12px}#pxHomeHub .pxHomeAction>b{font-size:20px}}
 
 @media(max-width:820px){#pxSavePanel{width:44px;height:44px;padding:0!important;margin-inline-start:auto;margin-bottom:8px;border-radius:50%}#pxSavePanel>summary{width:44px;justify-content:center;gap:0;position:relative}#pxSavePanel>summary:before{position:absolute;width:7px;height:7px;top:5px;inset-inline-end:5px}#pxSavePanel>summary:after{display:none}#pxSaveLabel{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#pxMintSaveAction{font-size:16px;letter-spacing:1px}#pxMintSyncDialog{padding:14px;max-height:70dvh;border-radius:18px}.pxMintSyncHead{margin-bottom:8px;padding-bottom:8px}.pxMintSyncHead h2{font-size:17px}#pxMintSyncDialog p{font-size:12px;line-height:1.5;margin:8px 0}#pxMintSyncDialog dl{padding:9px 0;gap:8px}#pxMintSyncDialog #pxSyncPill{font-size:12px;line-height:1.5;padding:8px;margin:8px 0!important}}
 @media (max-width:600px){
@@ -11650,7 +11674,7 @@ window.__legacyBoot=init;
   </div>
 </div>
 
-<div id="pxCommercialGate"><div class="pxAuthBox"><h2>⚡ ProgressXX</h2><p>Your private fitness workspace.</p><form id="pxLogin"><label class="pxAuthField" for="pxEmail">Email</label><input id="pxEmail" type="email" autocomplete="username" required placeholder="Email"><label class="pxAuthField" for="pxPassword">Password</label><input id="pxPassword" type="password" autocomplete="current-password" required placeholder="Password"><div class="pxAuthActions"><button id="pxSignin" type="submit">Sign in</button><button type="button" class="pxSoft" id="pxSignup">Create account</button></div></form><p id="pxLoginMessage" role="status">Sign in to load your private fitness workspace.</p></div></div><div id="pxSyncPill" hidden role="status">Cloud ready</div><div id="pxAccountTools" hidden><button type="button" id="pxSyncNow">↻ Sync now</button><button type="button" id="pxExportPending" hidden>↓ Save pending edits</button><button type="button" id="pxReviewConflict" hidden>Review conflict</button><button type="button" id="pxExportConflictPair" hidden>↓ Export both versions</button><button type="button" id="pxLogout">Sign out</button></div>
+<div id="pxCommercialGate" role="dialog" aria-modal="true" aria-labelledby="pxMintWelcome"><div class="pxAuthBox"><h2>⚡ ProgressXX</h2><p>Your private fitness workspace.</p><form id="pxLogin"><label class="pxAuthField" for="pxEmail">Email</label><input id="pxEmail" type="email" autocomplete="username" required placeholder="Email"><label class="pxAuthField" for="pxPassword">Password</label><input id="pxPassword" type="password" autocomplete="current-password" required placeholder="Password"><div class="pxAuthActions"><button id="pxSignin" type="submit">Sign in</button><button type="button" class="pxSoft" id="pxSignup">Create account</button></div></form><p id="pxLoginMessage" role="status" data-state="idle"></p></div></div><div id="pxSyncPill" hidden role="status">Cloud ready</div><div id="pxAccountTools" hidden><button type="button" id="pxSyncNow">↻ Sync now</button><button type="button" id="pxExportPending" hidden>↓ Save pending edits</button><button type="button" id="pxReviewConflict" hidden>Review conflict</button><button type="button" id="pxExportConflictPair" hidden>↓ Export both versions</button><button type="button" id="pxLogout">Sign out</button></div>
 <script id="pxCommercialBridge">
 (()=>{
  'use strict';
@@ -11658,13 +11682,13 @@ window.__legacyBoot=init;
  const gate=document.getElementById('pxCommercialGate'),status=document.getElementById('pxLoginMessage'),pill=document.getElementById('pxSyncPill');
  const browserStorage=window.localStorage;
  const DEVICE_SESSION_KEY=SESSION_KEY+':device';
- const DEVICE_WINDOW_MS=2*60*60*1000;
- let localWorkspace=false,reconnectInFlight=false,signingOut=false,deviceVerifiedAt=0;
+ const DEVICE_WINDOW_MS=6*60*60*1000;
+ let localWorkspace=false,reconnectInFlight=false,signingOut=false,deviceVerifiedAt=0,authBusy=false;
  function readDeviceSession(){
   try{
    const record=JSON.parse(browserStorage.getItem(DEVICE_SESSION_KEY)||'null');
    const age=Date.now()-record?.verifiedAt;
-   if(age>=0&&age<DEVICE_WINDOW_MS&&record.session?.refresh_token&&record.session?.user?.id&&typeof record.baseline==='string')return record;
+   if(Number.isFinite(record?.verifiedAt)&&age>=0&&age<DEVICE_WINDOW_MS&&record.session?.refresh_token&&record.session?.user?.id&&typeof record.baseline==='string')return record;
   }catch{}
   return null;
  }
@@ -12190,27 +12214,51 @@ window.__legacyBoot=init;
   gate.hidden=true;document.getElementById('pxAccountTools').hidden=false;
   if(window.__pxBootRenderWarnings?.length)tell('Signed in · UI diagnostics: '+[...new Set(window.__pxBootRenderWarnings)].join(', '),true);
  }
+ const loginForm=document.getElementById('pxLogin');
+ const loginText=(en,ar)=>document.documentElement.lang==='ar'?ar:en;
+ function updateLoginControls(){
+  const offline=!navigator.onLine;
+  gate.dataset.offline=String(offline);
+  for(const id of ['pxSignin','pxSignup'])document.getElementById(id).disabled=offline||authBusy;
+  if(typeof pxMintAuthLabels==='function')pxMintAuthLabels();
+ }
+ function setLoginBusy(busy){
+  authBusy=busy;
+  loginForm.setAttribute('aria-busy',String(busy));
+  updateLoginControls();
+ }
  function reportAccountLoginError(error){
   console.error('[ProgressXX] Account activation failed:',error);
-  const locationHint=String(error?.stack||'').split('\n').find(line=>/index\.html:\d+:\d+/.test(line))||'';
-  const shortLocation=locationHint.match(/index\.html:\d+:\d+/)?.[0]||'';
-  status.textContent=String(error?.message||error||'Login error')+(shortLocation?' · '+shortLocation:'');
+  status.dataset.state='error';
+  if(transientConnection(error)){
+   status.textContent=loginText('Could not reach ProgressXX. Check your connection and try again.','تعذّر الاتصال بـ ProgressXX. اتأكد من الإنترنت وجرّب تاني.');
+  }else if(error?.status===400||error?.status===401||error?.status===403||error?.status===422){
+   status.textContent=String(error.message);
+  }else{
+   status.textContent=loginText('Could not open your workspace. Try again.','تعذّر فتح حسابك. جرّب تاني.');
+  }
  }
- document.getElementById('pxLogin').addEventListener('submit',async e=>{
-  e.preventDefault();status.textContent='Signing in…';
+ async function submitAccount(signup){
+  if(authBusy||!navigator.onLine||!loginForm.reportValidity())return;
+  setLoginBusy(true);
+  status.dataset.state='pending';
+  status.textContent=signup?loginText('Creating account…','جاري إنشاء الحساب…'):loginText('Signing in…','جاري تسجيل الدخول…');
   try{
-   const data=await tokenRequest('token?grant_type=password',{email:document.getElementById('pxEmail').value.trim(),password:document.getElementById('pxPassword').value});
-   await activate(data);
-  }catch(e){reportAccountLoginError(e)}
- });
- document.getElementById('pxSignup').addEventListener('click',async()=>{
-  status.textContent='Creating account…';
-  try{
-   const data=await tokenRequest('signup',{email:document.getElementById('pxEmail').value.trim(),password:document.getElementById('pxPassword').value});
-   status.textContent=data.access_token?'Account created. Signing in…':'Account created. Check your email, then sign in.';
+   const data=await tokenRequest(signup?'signup':'token?grant_type=password',{
+    email:document.getElementById('pxEmail').value.trim(),password:document.getElementById('pxPassword').value
+   });
    if(data.access_token)await activate(data);
-  }catch(e){reportAccountLoginError(e)}
- });
+   else if(signup){
+    status.dataset.state='success';
+    status.textContent=loginText('Check your email to confirm your account, then sign in.','افتح بريدك لتأكيد الحساب، وبعدها سجّل دخولك.');
+   }else throw Error('Missing sign-in session');
+  }catch(error){reportAccountLoginError(error)}
+  finally{setLoginBusy(false)}
+ }
+ loginForm.addEventListener('submit',event=>{event.preventDefault();void submitAccount(false)});
+ document.getElementById('pxSignup').addEventListener('click',()=>void submitAccount(true));
+ window.addEventListener('online',updateLoginControls);
+ window.addEventListener('offline',updateLoginControls);
  let nutritionRefreshInFlight=null,lastNutritionRefreshAt=0;
  window.__pxCommercialReady=()=>ready;
  window.__pxRefreshNutrition=async(force=false)=>{
@@ -12270,7 +12318,8 @@ window.__legacyBoot=init;
   forgetDeviceSession();
   if(localWorkspace){location.reload();return}
   auth=null;account=null;ready=false;gate.hidden=false;
-  status.textContent='Session expired. Sign in again to restore your workspace.';
+  status.dataset.state='error';
+  status.textContent=loginText('Session expired. Sign in again to restore your workspace.','انتهت الجلسة. سجّل دخولك تاني عشان تفتح حسابك.');
  }
  async function reconnectLocalWorkspace(){
   if(!localWorkspace||reconnectInFlight||!navigator.onLine||
@@ -12306,23 +12355,28 @@ window.__legacyBoot=init;
   previous=previous||device?.session;
   if(!previous?.refresh_token||!previous.user?.id)return;
   const compatible=device?.session.user.id===previous.user.id?device:null;
-  if(!navigator.onLine&&compatible){await openLocalWorkspace(compatible);return}
+  if(!navigator.onLine){if(compatible)await openLocalWorkspace(compatible);return}
   auth=previous;
-  status.textContent='Renewing session…';
+  status.dataset.state='pending';
+  status.textContent=loginText('Restoring your session…','جاري استرجاع الجلسة…');
   try{
    if(!(Number(auth.expires_at)>Date.now()/1000+50)){
     await refreshToken();
     // Rotation must be retained even when the following snapshot request fails.
-    if(compatible){deviceVerifiedAt=compatible.verifiedAt;snapshotBaseline=compatible.baseline;rememberDeviceSession()}
+    const fresh=readDeviceSession();
+    if(fresh&&fresh.session.user.id===auth.user.id){deviceVerifiedAt=fresh.verifiedAt;snapshotBaseline=fresh.baseline;rememberDeviceSession()}
    }
    await activate(auth);
   }catch(error){
-   if(transientConnection(error)&&compatible){await openLocalWorkspace(readDeviceSession()||compatible);return}
+   const fallback=readDeviceSession();
+   if(transientConnection(error)&&fallback?.session.user.id===previous.user.id){await openLocalWorkspace(fallback);return}
    if([400,401,403].includes(error?.status)){lockDeviceSession();return}
    reportAccountLoginError(error);gate.hidden=false;ready=false;auth=null;account=null;
   }
  }
- void resumeDevice().catch(reportAccountLoginError);
+ updateLoginControls();
+ setLoginBusy(true);
+ void resumeDevice().catch(reportAccountLoginError).finally(()=>setLoginBusy(false));
 })();
 </script>
 
@@ -13450,14 +13504,16 @@ function pxMintSyncRender(model){
  $('pxSaveDrafts').hidden=!model.drafts;$('pxMintSyncEmpty').hidden=!!model.pending;$('pxMintSyncEmpty').textContent=pxExplain('No queued items in these categories. Check cloud status above.','مفيش عناصر معلقة في الأقسام دي. راجع حالة السحابة فوق.');
 }
 function pxMintAuthLabels(){
- const welcome=$('pxMintWelcome');if(!welcome)return;welcome.textContent=pxExplain('Welcome back','أهلًا برجوعك');$('pxMintAuthIntro').textContent=pxExplain('Your next step starts here.','خطوتك الجاية بتبدأ هنا.');$('pxMintAuthTagline').textContent=pxExplain('Train. Track. Understand.','اتمرّن. سجّل. افهم تقدمك.');
+ const welcome=$('pxMintWelcome');if(!welcome)return;welcome.textContent=pxExplain('Welcome back','أهلًا برجوعك');$('pxMintAuthIntro').textContent=pxExplain('Sign in to your ProgressXX workspace.','سجّل دخولك لحسابك على ProgressXX.');$('pxMintAuthTagline').textContent=navigator.onLine?pxExplain('On this device, a verified session can open offline for up to 6 hours.','بعد تأكيد الجلسة، تقدر تفتح حسابك على الجهاز ده من غير نت لمدة تصل لـ ٦ ساعات.'):pxExplain('You’re offline. Connect to the internet if your saved session can’t open.','مفيش اتصال بالإنترنت. لو الجلسة المحفوظة ما فتحتش، اتصل بالإنترنت عشان تسجّل دخولك.');
  const shown=$('pxPassword').type==='text',toggle=$('pxPasswordToggle');toggle.textContent=shown?pxExplain('Hide','إخفاء'):pxExplain('Show','إظهار');toggle.setAttribute('aria-label',shown?pxExplain('Hide password','إخفاء كلمة المرور'):pxExplain('Show password','إظهار كلمة المرور'));toggle.setAttribute('aria-pressed',String(shown));
  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=document.documentElement.dataset.theme==='light'?'#edf1f9':'#0e1320';
 }
 function pxMintInit(){
  const box=document.querySelector('#pxCommercialGate .pxAuthBox');if(box&&!$('pxMintWelcome')){
-  const mark=document.createElement('div');mark.id='pxMintAuthMark';mark.textContent='PX';mark.setAttribute('aria-hidden','true');box.prepend(mark);const brand=box.querySelector('h2');brand.textContent='PROGRESSX';brand.setAttribute('data-px-user','1');
-  const intro=brand.nextElementSibling;intro.id='pxMintAuthIntro';intro.setAttribute('data-px-user','1');const welcome=document.createElement('h3');welcome.id='pxMintWelcome';welcome.setAttribute('data-px-user','1');intro.before(welcome);
+  const brand=box.querySelector('h2'),intro=brand.nextElementSibling;
+  const brandRow=document.createElement('div');brandRow.className='pxAuthBrand';brand.before(brandRow);
+  const mark=document.createElement('div');mark.id='pxMintAuthMark';mark.textContent='PX';mark.setAttribute('aria-hidden','true');brandRow.append(mark,brand);brand.textContent='ProgressXX';brand.setAttribute('data-px-user','1');
+ intro.id='pxMintAuthIntro';intro.setAttribute('data-px-user','1');const welcome=document.createElement('h3');welcome.id='pxMintWelcome';welcome.setAttribute('data-px-user','1');intro.before(welcome);
   const pass=$('pxPassword'),wrap=document.createElement('div');wrap.className='pxMintPassword';pass.before(wrap);wrap.append(pass);const toggle=document.createElement('button');toggle.id='pxPasswordToggle';toggle.type='button';toggle.setAttribute('aria-controls','pxPassword');toggle.setAttribute('data-px-user','1');toggle.onclick=()=>{pass.type=pass.type==='password'?'text':'password';pxMintAuthLabels()};wrap.append(toggle);
   const tagline=document.createElement('p');tagline.id='pxMintAuthTagline';tagline.setAttribute('data-px-user','1');box.append(tagline);
   new MutationObserver(()=>{if($('pxCommercialGate').hidden){pass.type='password';pxMintAuthLabels()}}).observe($('pxCommercialGate'),{attributes:true,attributeFilter:['hidden']});
