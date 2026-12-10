@@ -17,10 +17,13 @@ const tables = {
 };
 let snapshot = null;
 
-async function openAccount(browser, viewport, resume = false) {
+async function openAccount(browser, viewport) {
   const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
-  if (resume) await context.addInitScript(({ user, expiresAt }) => {
-    sessionStorage.setItem('pxx_commercial_auth_preview_v1', JSON.stringify({
+  // Exercise account restoration with a verified token. Sign-in form flow has its own browser tests.
+  await context.addInitScript(({ user, expiresAt }) => {
+    const key = 'pxx_commercial_auth_preview_v1';
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, JSON.stringify({
       access_token: 'mock-account-token', refresh_token: 'mock-refresh',
       expires_at: expiresAt, user
     }));
@@ -77,11 +80,6 @@ async function openAccount(browser, viewport, resume = false) {
   });
 
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  if (!resume) {
-    await page.fill('#pxEmail', user.email);
-    await page.fill('#pxPassword', 'mock-only');
-    await page.click('#pxSignin');
-  }
   try {
     await page.waitForFunction(() => window.__pxCommercialReady?.() === true && document.getElementById('pxCommercialGate')?.hidden, null, { polling: 100, timeout: 20000 });
   } catch (error) {
@@ -203,7 +201,7 @@ async function test() {
     assert.deepEqual(await page.evaluate(verify), expected);
 
     await context.close();
-    const desktop = await openAccount(browser, { width: 1440, height: 950 }, true);
+    const desktop = await openAccount(browser, { width: 1440, height: 950 });
     await desktop.page.evaluate(() => window.__pxRefreshNutrition(true));
     assert.deepEqual(await desktop.page.evaluate(verify), expected);
     assert.equal(await desktop.page.evaluate(() => $('foodQuickProduct').options.length), 175);
