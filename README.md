@@ -2,17 +2,32 @@
 
 # ProgressXX
 
-### Train. Log. Understand your progress.
-
-A mobile-first workspace for workouts, meals, body-weight check-ins and daily habits — with English and Arabic interfaces.
+**Mobile-first workout and nutrition tracker** for logging strength training, tracking calories and macros, and reviewing body-weight trends, hydration, and daily habits. Available in English and Arabic with a right-to-left layout.
 
 **تمارينك وأكلك وقياساتك في مكان واحد، بواجهة مناسبة للموبايل بالعربي والإنجليزي.**
 
-[**Open ProgressXX**](https://3bhussein.github.io/ProgressXX-Web/) · [Roadmap](ROADMAP.md) · [Development log](docs/DEVELOPMENT-LOG.md) · [Project handoff](docs/PROJECT-HANDOFF.md)
+[**Open the live app**](https://3bhussein.github.io/ProgressXX-Web/) · [Screenshots](#a-look-inside) · [Run locally](#run-locally)
+
+[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Development log](docs/DEVELOPMENT-LOG.md) · [Project handoff](docs/PROJECT-HANDOFF.md)
 
 </div>
 
+If ProgressXX is useful to you, consider starring this repository. To report a bug or suggest an improvement, see the [contributing guide](CONTRIBUTING.md).
+
 > **Project status · 26 October 2026:** personal-use application under active development. The current frontend has passed automated Chromium, Firefox and WebKit checks. Production security, complete real-account/device acceptance and commercial readiness remain separate, open milestones.
+
+## What you can do
+
+| Area | Everyday use |
+| --- | --- |
+| **Home** | Start or resume training, log food, update water and check daily habits. On phones, training and food use full-width cards, with water and habits side by side. The calorie card shows the logged amount and target alongside the remaining or exceeded amount. Each value stays with its unit in Arabic and English, and the labels wrap on narrow screens. Extra summaries stay behind disclosures. |
+| **Workout log & sessions** | Organize training days, launch templates and record sets. Numeric sets and free text are supported; partial entries are guarded. Unfinished session drafts can be resumed. |
+| **Food** | See daily calories/macros, choose a saved product and review its quantity before adding. Usual-food shortcuts recall the last compatible portion; search, barcode, saved meals and repeat-meal tools remain available. |
+| **Progress** | Compare an exercise's recorded sets with an earlier available week. See a plain-language review and an explainable next step, with deload and missing-data context. |
+| **Weight** | Log check-ins and compare calendar-week averages, with date ranges, measured days and reading counts. Individual readings and the weight goal remain accessible. |
+| **Daily** | Track reminders, completion and water in a mobile-friendly view. |
+| **Insights & anatomy** | Read a prioritized next step, recorded training changes, matching food/weight evidence and today’s routine. Open the underlying records or the existing detailed/anatomy references when needed. |
+| **Settings** | Manage interface language, appearance, account/sync, backups, diagnostics and the workout schedule. |
 
 ## A look inside
 
@@ -57,20 +72,7 @@ Choose a calendar period and one question: next session, weight/food, or today�
 
 </details>
 
-## What you can do
-
-| Area | Everyday use |
-| --- | --- |
-| **Home** | Start or resume training, log food, update water and check daily habits. On phones, training and food use full-width cards, with water and habits side by side. The calorie card shows the logged amount and target alongside the remaining or exceeded amount. Each value stays with its unit in Arabic and English, and the labels wrap on narrow screens. Extra summaries stay behind disclosures. |
-| **Workout log & sessions** | Organize training days, launch templates and record sets. Numeric sets and free text are supported; partial entries are guarded. Unfinished session drafts can be resumed. |
-| **Food** | See daily calories/macros, choose a saved product and review its quantity before adding. Usual-food shortcuts recall the last compatible portion; search, barcode, saved meals and repeat-meal tools remain available. |
-| **Progress** | Compare an exercise's recorded sets with an earlier available week. See a plain-language review and an explainable next step, with deload and missing-data context. |
-| **Weight** | Log check-ins and compare calendar-week averages, with date ranges, measured days and reading counts. Individual readings and the weight goal remain accessible. |
-| **Daily** | Track reminders, completion and water in a mobile-friendly view. |
-| **Insights & anatomy** | Read a prioritized next step, recorded training changes, matching food/weight evidence and today’s routine. Open the underlying records or the existing detailed/anatomy references when needed. |
-| **Settings** | Manage interface language, appearance, account/sync, backups, diagnostics and the workout schedule. |
-
-### Recent improvements
+## Recent improvements
 
 - **Quieter Food page:** the mobile overview shows remaining, target and consumed calories, three macro cards, Add food and the selected day’s meals. Quick add, the food library and secondary tools open on demand.
 - **Faster meal logging:** usual foods from the last 30 days of loaded history, exact product/unit matching, remembered portions and previous-meal previews.
