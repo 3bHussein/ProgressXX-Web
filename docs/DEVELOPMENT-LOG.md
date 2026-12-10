@@ -2455,3 +2455,8 @@ Initial runtime `f4b30fce2636d33798fce75b4f70d8e17a5bdfb5` passed Fast https://g
 - Keep the last successfully verified account usable on the same device for up to two hours during a connection failure, including after closing the tab. A successful server response is required before cloud writes resume. Signing out clears the local session grant without deleting pending records. Existing snapshot conflict checks remain active on reconnect.
 - Apply the supplied design's blue accent, rounded surfaces and primary navigation icons to the existing layouts, retaining real workout, nutrition, reporting and daily handlers in both languages. No database migration.
 - Local Chromium mocked checks exercise closing and reopening on a weak connection, preserving a pending edit through a second reload, reconnecting and confirming the queued snapshot. Offline service-worker shell and eight-page mobile checks also ran successfully.
+
+
+## 2026-12-10 — Repository discoverability
+
+- Refreshed the README introduction, feature overview, and visitor links. Existing screenshots, setup instructions, release evidence, and documentation remain available. This is a documentation change.
