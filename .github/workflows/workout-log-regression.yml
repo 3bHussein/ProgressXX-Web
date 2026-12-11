@@ -5,6 +5,7 @@ on:
       - 'index.html'
       - 'tests/workout-empty-training-day.cjs'
       - 'tests/workout-swap-december-regression.cjs'
+      - 'tests/activity-recovery.cjs'
       - '.github/workflows/workout-log-regression.yml'
   workflow_dispatch:
 
@@ -20,6 +21,8 @@ jobs:
           node-version: '20'
       - name: Verify December 10–11 workout history regression
         run: node tests/workout-swap-december-regression.cjs
+      - name: Verify activity recovery
+        run: node tests/activity-recovery.cjs
       - name: Install Chromium test dependency
         run: |
           npm install --no-save playwright@1.55.0
