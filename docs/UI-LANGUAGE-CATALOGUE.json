@@ -352,6 +352,7 @@
   "Quick screening metric. It does not distinguish muscle from fat mass.": "مقياس فحص سريع لا يميز العضلات عن الدهون.",
   "Height cm": "الطول بالسم",
   "Calculate BMI": "حساب مؤشر كتلة الجسم",
+  "Calculate from macros": "احسب السعرات من الماكروز",
   "Use alongside waist, body composition and performance context.": "استخدمه مع الخصر وتكوين الجسم وسياق الأداء.",
   "🧍 Navy body-fat estimate": "🧍 تقدير الدهون بمعادلة Navy",
   "Circumference-based estimate. Measure with a tape under consistent conditions.": "تقدير قائم على المحيطات. قس بالشريط في ظروف متسقة.",

@@ -26,6 +26,20 @@ const assert=require('node:assert/strict');const {browserType,engine}=require('.
   if(await add.getAttribute('aria-expanded')==='false')await add.click();
   await p.locator('#pxRepeatMeals>summary').click();
  };
+ // Manual product calories are calculated per serving and can be overridden.
+ await p.evaluate(()=>{go('nutrition');toggleFoodProductForm(true)});
+ await p.locator('#foodName').fill('Macro example');
+ await p.locator('#foodProtein').fill('4');
+ await p.locator('#foodCarbs').fill('16');
+ await p.locator('#foodFat').fill('2.5');
+ assert.equal(await p.locator('#foodCalories').inputValue(),'102.5');
+ await p.locator('#pxFoodAutoCalories').uncheck();
+ await p.locator('#foodCalories').fill('100');
+ await p.locator('#foodFat').fill('3');
+ assert.equal(await p.locator('#foodCalories').inputValue(),'100');
+ await p.locator('#pxFoodAutoCalories').check();
+ assert.equal(await p.locator('#foodCalories').inputValue(),'107');
+ await p.evaluate(()=>toggleFoodProductForm(false));
  // Repeat the original meal snapshot without needing a current food-library item.
  await p.evaluate(()=>{foodLog=[{id:'source1',date:shiftDateKey(localDateKey(),-2),meal:'Lunch',name:'Food <one>',amount:150,servingQty:100,servingUnit:'g',calories:300,protein:15,carbs:30,fat:8},{id:'source2',date:shiftDateKey(localDateKey(),-2),meal:'Lunch',name:'Milk',amount:250,servingQty:100,servingUnit:'ml',calories:125,protein:8,carbs:12,fat:5}];PXStore.setItem(FOOD_LOG_KEY,JSON.stringify(foodLog));window.qaSource=JSON.stringify(foodLog);go('nutrition')});
  await openRepeatMeal();assert.match(await p.locator('#pxRepeatMealPreview').textContent(),/150 g/);assert.match(await p.locator('#pxRepeatMealPreview').textContent(),/250 ml/);assert.match(await p.locator('#pxRepeatMealPreview').textContent(),/425 kcal/);assert.equal(await p.locator('#pxRepeatMealPreview one').count(),0);
