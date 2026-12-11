@@ -14,7 +14,8 @@ for(const lang of ['en','ar']){
    fits:tile.scrollWidth<=tile.clientWidth,
    arrow:getComputedStyle(tile,'::after').transform
   })));
-  assert.equal(cards.length,7);
+  assert.equal(cards.length,8);
+  assert(await p.locator('.pxSettingsTile[aria-controls="pxSettingsActivity"]').isVisible());
   assert(cards.every(card=>card.fits&&card.left===cards[0].left&&card.height>=44&&card.height<88),lang+' '+width+' Settings tiles');
   assert(cards.every(card=>lang==='ar'?card.arrow!=='none':card.arrow==='none'));
   const updates=p.locator('.pxSettingsTile[aria-controls="pxSettingsUpdates"]');
