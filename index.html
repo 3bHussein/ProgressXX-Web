@@ -6034,7 +6034,6 @@ function pxOpenWorkoutSwap(){
     if(swapping&&otherDay.value)changes.push({day:otherDay.value,week,from:to,to:from});
     const existing=pxWorkoutWeekSwaps(),error=pxWorkoutSwapError(changes,existing);
     if(error){status.hidden=false;status.textContent=error;return;}
-    pxCaptureSessionDraft();
     if(pxSessionDraft()){
       status.hidden=false;
       status.textContent=pxExplain('Save this exercise draft before changing the plan.','احفظ مسودة التمرين قبل تغيير الخطة.');

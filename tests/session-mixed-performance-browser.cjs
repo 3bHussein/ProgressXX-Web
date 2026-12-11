@@ -118,6 +118,7 @@ const {browserType,engine}=require('./helpers/browser-engine.cjs');
  assert.equal(await swap.locator('.pxSwapPreview > div').count(),2);
  assert(await swap.evaluate(el=>el.getBoundingClientRect().right<=innerWidth&&el.getBoundingClientRect().bottom<=innerHeight));
  await swap.getByRole('button',{name:'Apply for this week'}).click();
+ await swap.waitFor({state:'detached'});
  assert.equal(await page.locator('#sessionExerciseName').textContent(),'Triceps');
  assert.match(await page.locator('#pxWorkoutSwapNote').textContent(),/Biceps/);
  assert.deepEqual(await page.evaluate(()=>pxApplyWorkoutWeekSwaps(orderedExercisesForDay('Posterior',22),'Posterior',22)),['Biceps','Row']);
@@ -126,6 +127,7 @@ const {browserType,engine}=require('./helpers/browser-engine.cjs');
  await page.locator('#pxWorkoutSwapAction').click();
  await swap.locator('input').fill('Incline chest press');
  await swap.getByRole('button',{name:'Apply for this week'}).click();
+ await swap.waitFor({state:'detached'});
  await page.evaluate(()=>{$('sessionPerformance').value='35*8';pxSessionRenderSetEditor();sessionSaveNext()});
  await page.reload();await page.waitForFunction(()=>window.qaReady);
  await page.evaluate(()=>{
@@ -137,6 +139,7 @@ const {browserType,engine}=require('./helpers/browser-engine.cjs');
  await page.locator('#pxWorkoutSwapAction').click();
  await swap.locator('input').fill('Triceps');
  await swap.getByRole('button',{name:'Apply for this week'}).click();
+ await swap.waitFor({state:'detached'});
  await page.evaluate(()=>{$('sessionPerformance').value='22*8';pxSessionRenderSetEditor();sessionSaveNext()});
  assert.deepEqual(await page.evaluate(()=>data.filter(r=>r.week===22).map(r=>[r.day,r.date,r.exercise])),
   [['Anterior','2026-10-20','Triceps'],['Anterior','2026-10-20','Incline chest press'],['Posterior','2026-10-21','Biceps'],['Posterior','2026-10-21','Triceps']]);
