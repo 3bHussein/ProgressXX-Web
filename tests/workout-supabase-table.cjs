@@ -9,12 +9,17 @@ async function cloud(path,method='GET',body){
  calls.push({path,method,body});
  const url=new URL('https://qa.invalid/rest/v1/'+path);
  const filter=url.searchParams.get('source_id');
- if(method==='GET')return records.filter(x=>{
+ if(method==='GET'){
+  const matches=records.filter(x=>{
   if(!filter)return true;
   if(filter.startsWith('eq.'))return x.source_id===filter.slice(3);
   if(filter.startsWith('like.'))return x.source_id.startsWith(filter.slice(5,-1));
   return true;
- });
+  });
+  const offset=Number(url.searchParams.get('offset')||0);
+  const limit=Number(url.searchParams.get('limit')||matches.length);
+  return matches.slice(offset,offset+limit);
+ }
  if(method==='POST'){const index=records.findIndex(x=>x.source_id===body.source_id);if(index>=0)records[index]={...records[index],...body};else records.push({...body});return [records.find(x=>x.source_id===body.source_id)]}
  if(method==='DELETE'){records=records.filter(x=>x.source_id!==filter?.slice(3));return null}
  throw Error('Unexpected REST method '+method);
@@ -39,5 +44,14 @@ vm.runInNewContext(html.slice(start,end),scope);
  await scope.__pxDeleteWorkoutEntry('local_qasmoke');
  assert.equal(records.length,1);
  assert.equal(records[0].source_id,'prior-import');
+ records=[original,...Array.from({length:1123},(_,i)=>({
+  source_id:'pxlog:page-'+String(i).padStart(4,'0'),user_id:account,
+  exercise_name:'Regression exercise',original_date:i<1095?'2026-12-09':'2026-12-11'
+ }))];
+ calls=[];
+ listed=await scope.__pxListWorkoutEntries();
+ assert.equal(listed.length,1123,'Loading workout history must read past the first page');
+ assert.equal(listed.filter(row=>row.date==='2026-12-11').length,28);
+ assert.deepEqual(calls.map(call=>Number(new URL('https://qa.invalid/'+call.path).searchParams.get('offset'))),[0,500,1000]);
  console.log('PASS: workout list, stable ID, retry, update, delete and pre-existing row protection');
 })().catch(e=>{console.error(e);process.exitCode=1});
