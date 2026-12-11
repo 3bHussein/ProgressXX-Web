@@ -32,6 +32,11 @@ assert.equal(await p.locator('#mealPlannerDate').inputValue(),await p.evaluate((
 assert.deepEqual(await p.evaluate(()=>[PXStore.getItem(MEAL_PLANNER_KEY),JSON.stringify(foodLog)]),oldPlan);
 await p.evaluate(()=>go('home'));
 await p.getByRole('button',{name:'Add food',exact:true}).click();assert.equal(await p.locator('#nutrition').isVisible(),true);await p.evaluate(()=>go('home'));await p.getByRole('button',{name:'Update water',exact:true}).click();await p.waitForFunction(()=>document.activeElement.id==='waterCurrentInput');await p.locator('#waterCurrentInput').fill('1.25');await p.locator('#waterCurrentInput').press('Tab');await p.evaluate(()=>go('home'));assert.match(await p.locator('#pxHomeHub').textContent(),/1.25/);
+const quickWater=p.locator('#pxHomeAddWater');
+await quickWater.focus();await quickWater.press('Enter');
+assert.match(await p.locator('[data-home-card="water"]').textContent(),/1.5/);
+assert.equal(await quickWater.evaluate(el=>el===document.activeElement),true);
+assert.match(await p.locator('#pxHomeWaterStatus').textContent(),/1.5/);
 const savedTraining=await p.evaluate(()=>{
  data=[{id:'qa-scheduled',day:'Push',exercise:'Bench press',week:1,date:shiftDateKey(localDateKey(),-1),status:'Completed',performance:'40*8'}];
  PXStore.setItem(WORKOUT_SCHEDULE_KEY,JSON.stringify({[weekdayKey()]:'Push'}));
@@ -43,7 +48,7 @@ const mainAction=p.locator('#pxHomeHub .pxHomeTodayAction');
 assert.equal(await mainAction.count(),1);
 assert.match(await p.locator('[data-home-card="training"]').innerText(),/Bench press/);
 assert.match(await p.locator('.pxHomeProteinProgress').innerText(),/0 \/ 120 g/);
-assert.equal(await p.locator('.pxHomeTodayRing bdi').textContent(),await p.locator('#homeScoreValue').textContent());
+assert.equal(await p.locator('#pxHomeHub article').first().getAttribute('data-home-card'),'food');
 await mainAction.click();
 assert(await p.locator('#sessionBody').isVisible());
 assert.equal(await p.locator('#sessionExerciseName').textContent(),'Bench press');
