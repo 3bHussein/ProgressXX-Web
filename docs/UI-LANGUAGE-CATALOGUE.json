@@ -901,5 +901,9 @@
   "Advanced": "متقدم",
   "Diagnostics, data repair and workout file tools": "التشخيص وإصلاح البيانات وملفات التمارين",
   "Workout files": "ملفات التمارين",
-  "Find diagnostics, data repair and workout file tools under Advanced.": "أدوات التشخيص وإصلاح البيانات وملفات التمارين موجودة في الإعدادات المتقدمة."
+  "Find diagnostics, data repair and workout file tools under Advanced.": "أدوات التشخيص وإصلاح البيانات وملفات التمارين موجودة في الإعدادات المتقدمة.",
+  "Browse workout days in a backup": "عرض أيام التمرين في نسخة احتياطية",
+  "Load cloud workout history": "تحميل سجل التمارين من السحابة",
+  "View workout history": "عرض سجل التمارين",
+  "Workout Backup & Recovery": "نسخ التمارين واسترجاعها"
 }
