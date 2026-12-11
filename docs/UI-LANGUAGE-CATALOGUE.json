@@ -905,5 +905,12 @@
   "Browse workout days in a backup": "عرض أيام التمرين في نسخة احتياطية",
   "Load cloud workout history": "تحميل سجل التمارين من السحابة",
   "View workout history": "عرض سجل التمارين",
-  "Workout Backup & Recovery": "نسخ التمارين واسترجاعها"
+  "Workout Backup & Recovery": "نسخ التمارين واسترجاعها",
+  "Activity & recovery": "النشاط والاسترجاع",
+  "Activity since this update is stored on this device.": "سجل النشاط من وقت التحديث محفوظ على الجهاز ده.",
+  "Activity type": "نوع النشاط",
+  "All activity": "كل النشاط",
+  "Review and restore workout and supplement changes": "راجع واسترجع تغييرات التمارين والمكملات",
+  "Supplements": "المكملات",
+  "Workout date": "تاريخ التمرين"
 }
