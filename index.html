@@ -3771,7 +3771,7 @@ function encodeWorkoutNotes(notes,time){
 function workoutDisplayTime(x){
   return x?.time||splitWorkoutNotes(x?.notes||'').time||'';
 }
-function workoutKey(x){return [Number(x?.week)||0,normWorkoutText(x?.day),normWorkoutText(x?.exercise)].join('|')}
+function workoutKey(x){return [Number(x?.week)||0,normWorkoutText(x?.day),normWorkoutText(x?.exercise),workoutDateKey(x?.date)].join('|')}
 function workoutQueue(){
   try{const q=JSON.parse(PXStore.getItem(WORKOUT_QUEUE_KEY));return Array.isArray(q)?q:[]}catch{return []}
 }
@@ -4348,7 +4348,7 @@ function todayScoreData(){
   const activeSession=workoutSession&&workoutDateKey(workoutSession.date)===date?workoutSession:null;
   const sessionTotal=activeSession?.exercises?.length||0;
   const sessionCompleted=activeSession?activeSession.exercises.filter(ex=>{
-    const row=currentWeekExerciseRow(activeSession.day,ex,activeSession.week);
+    const row=currentWeekExerciseRow(activeSession.day,ex,activeSession.week,activeSession.date);
     return row&&String(row.status||'Completed').trim().toLowerCase()==='completed'&&workoutDateKey(row.date)===date;
   }).length:0;
   const workoutScore=restToday?100:(sessionTotal?clampScore(sessionCompleted/sessionTotal*100):(todayWorkouts.length?100:0));
@@ -5947,6 +5947,22 @@ function pxWorkoutSwapError(changes,existing){
   }
   return '';
 }
+async function pxSaveBeforeWorkoutSwap(session,existing){
+  const scope=window.__pxSaveState?.().scope;
+  const db=await openAutoBackupDb();
+  try{
+    const snapshot={
+      id:'workout-swap:'+crypto.randomUUID(),owner:scope||null,version:1,
+      createdAt:Date.now(),session,swaps:existing,workouts:data
+    };
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('workoutSwapSnapshots','readwrite');
+      tx.objectStore('workoutSwapSnapshots').add(snapshot);
+      tx.oncomplete=resolve;
+      tx.onabort=()=>reject(tx.error||new Error('Backup transaction aborted'));
+    });
+  }finally{db.close()}
+}
 function pxRenderWorkoutSwapAction(){
   let button=$('pxWorkoutSwapAction');
   if(!button){
@@ -5956,7 +5972,7 @@ function pxRenderWorkoutSwapAction(){
   }
   button.textContent=pxExplain('Replace exercise','استبدل التمرين');
   const exercise=currentSessionExercise();
-  button.hidden=!!currentWeekExerciseRow(workoutSession.day,exercise,workoutSession.week);
+  button.hidden=!!currentWeekExerciseRow(workoutSession.day,exercise,workoutSession.week,workoutSession.date);
   let note=$('pxWorkoutSwapNote');
   if(!note){
     note=pxWorkspaceNode('p',undefined,'tiny muted');note.id='pxWorkoutSwapNote';
@@ -6010,19 +6026,38 @@ function pxOpenWorkoutSwap(){
   swapFields.append(field('Other day','اليوم التاني',otherDay),field('Exercise on that day','التمرين في اليوم التاني',otherExercise));
   const preview=pxWorkspaceNode('div',undefined,'pxSwapPreview'),status=pxWorkspaceNode('p',undefined,'tiny muted');
   status.setAttribute('role','status');
-  const apply=pxWorkspaceButton('Apply for this week','طبّق للأسبوع ده',()=>{
+  const apply=pxWorkspaceButton('Apply for this week','طبّق للأسبوع ده',async()=>{
+    if(apply.disabled)return;
     if(workoutSession!==session||pxSafetyScope()!==scope||currentSessionExercise()!==from){dialog.close();return;}
     const to=swapping?otherExercise.value:name.value.trim().replace(/\s+/g,' ');
     const changes=[{day,week,from,to}];
     if(swapping&&otherDay.value)changes.push({day:otherDay.value,week,from:to,to:from});
     const existing=pxWorkoutWeekSwaps(),error=pxWorkoutSwapError(changes,existing);
     if(error){status.hidden=false;status.textContent=error;return;}
-    if(pxSessionDraft()&&!confirm(pxExplain('Discard the unsaved draft for the original exercise?','تجاهل المسودة غير المحفوظة للتمرين الأصلي؟')))return;
+    pxCaptureSessionDraft();
+    if(pxSessionDraft()){
+      status.hidden=false;
+      status.textContent=pxExplain('Save this exercise draft before changing the plan.','احفظ مسودة التمرين قبل تغيير الخطة.');
+      return;
+    }
+    apply.disabled=true;
+    try{await pxSaveBeforeWorkoutSwap(session,existing)}
+    catch{
+      apply.disabled=false;
+      status.hidden=false;
+      status.textContent=pxExplain('Could not save the backup. The change was not applied.','تعذّر حفظ النسخة الاحتياطية. التبديل لم يتم.');
+      return;
+    }
+    if(!dialog.open||workoutSession!==session||pxSafetyScope()!==scope||currentSessionExercise()!==from)return;
+    if(JSON.stringify(pxWorkoutWeekSwaps())!==JSON.stringify(existing)||pxWorkoutSwapError(changes,existing)){
+      dialog.close();
+      return;
+    }
     const next={...session,exercises:session.exercises.slice(),drafts:{...session.drafts}};
     next.exercises[next.index]=to;
     delete next.drafts[from];
     try{pxPersistDayChanges([[WORKOUT_WEEK_SWAPS_KEY,JSON.stringify([...existing,...changes])],[WORKOUT_SESSION_KEY,JSON.stringify(next)]]);}
-    catch{status.hidden=false;status.textContent=pxExplain('Could not save the change. Try again.','تعذّر حفظ التبديل. جرّب تاني.');return;}
+    catch{apply.disabled=false;status.hidden=false;status.textContent=pxExplain('Could not save the change. Try again.','تعذّر حفظ التبديل. جرّب تاني.');return;}
     workoutSession=next;
     scheduleAutoBackup();
     scheduleCloudProfileSync();
@@ -6157,7 +6192,7 @@ function nextPendingSessionIndex(fromIndex){
   for(let step=1;step<=total;step++){
     const idx=(fromIndex+step)%total;
     const ex=workoutSession.exercises[idx];
-    if(!currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week))return idx;
+    if(!currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week,workoutSession.date))return idx;
   }
   return -1;
 }
@@ -6183,28 +6218,29 @@ function currentSessionExercise(){
   if(!workoutSession)return '';
   return workoutSession.exercises[workoutSession.index]||'';
 }
-function currentWeekExerciseRow(day,exercise,week){
-  return data.find(r=>Number(r.week)===Number(week)&&normWorkoutText(r.day)===normWorkoutText(day)&&normWorkoutText(r.exercise)===normWorkoutText(exercise))||null;
+function currentWeekExerciseRow(day,exercise,week,date){
+  const actualDate=workoutDateKey(date);
+  return data.find(r=>(date===undefined||(actualDate&&workoutDateKey(r.date)===actualDate))&&Number(r.week)===Number(week)&&normWorkoutText(r.day)===normWorkoutText(day)&&normWorkoutText(r.exercise)===normWorkoutText(exercise))||null;
 }
 function renderWorkoutSession(){
   if(!workoutSession)return;
   const total=workoutSession.exercises.length;
   workoutSession.index=Math.max(0,Math.min(total-1,Number(workoutSession.index)||0));
   const exercise=currentSessionExercise();
-  const existing=currentWeekExerciseRow(workoutSession.day,exercise,workoutSession.week);
+  const existing=currentWeekExerciseRow(workoutSession.day,exercise,workoutSession.week,workoutSession.date);
   const previous=latestExerciseEntry(workoutSession.day,exercise);
 
   $('sessionCounter').textContent=`Exercise ${workoutSession.index+1} / ${total}`;
   $('sessionExerciseName').textContent=exercise;
   pxRenderWorkoutSwapAction();
   $('sessionWeekDay').textContent=`W${workoutSession.week} • ${workoutSession.day} • ${workoutSession.date}`;
-  const completedCount=workoutSession.exercises.filter(ex=>currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week)).length;
+  const completedCount=workoutSession.exercises.filter(ex=>currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week,workoutSession.date)).length;
   $('sessionProgressFill').style.width=((completedCount/Math.max(1,total))*100)+'%';
 
   const jump=$('sessionExerciseSelect');
   if(jump){
     jump.innerHTML=workoutSession.exercises.map((ex,i)=>{
-      const done=!!currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week);
+      const done=!!currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week,workoutSession.date);
       return `<option value="${i}">${done?'✓ ':''}${i+1}. ${esc(ex)}</option>`;
     }).join('');
     jump.value=String(workoutSession.index);
@@ -6215,7 +6251,7 @@ function renderWorkoutSession(){
     $('sessionPerformance').value=existing.performance||'';
     $('sessionNotes').value=existing.notes||'';
     $('sessionTime').value=workoutDisplayTime(existing)||currentTimeHHMM();
-    $('sessionSavedState').textContent='✓ Already saved this week — saving again will update this entry.';
+    $('sessionSavedState').textContent='✓ Already saved for this date — saving again will update this entry.';
   }else{
     // Deload guidance must not auto-fill a heavier prior working load.
     $('sessionPerformance').value=deloadNote?'':(previous?.performance||'');
@@ -6252,7 +6288,7 @@ function renderWorkoutSession(){
     ? `<b>W${esc(previous.week)}${previous.date?' • '+esc(previous.date):''}</b><div style="margin-top:5px">${renderPerformanceSets(previous.performance||'')}</div>`
     : 'No previous performance for this exercise.';
 
-  const completed=workoutSession.exercises.filter(ex=>currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week));
+  const completed=workoutSession.exercises.filter(ex=>currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week,workoutSession.date));
   $('sessionDoneList').innerHTML=completed.map(ex=>`<span class="pill ok">✓ ${esc(ex)}</span>`).join('');
   saveWorkoutSessionState();
   renderRestTimer();
@@ -6373,7 +6409,7 @@ function persistSessionExercise(status='Completed'){
   pxSessionReadSets();
   if($('sessionPerformance')?.dataset.incompleteSets){alert('Complete both weight and reps for every started set.');return null;}
   const exercise=currentSessionExercise();
-  const existing=currentWeekExerciseRow(workoutSession.day,exercise,workoutSession.week);
+  const existing=currentWeekExerciseRow(workoutSession.day,exercise,workoutSession.week,workoutSession.date);
   const obj={
     id:existing?.id||('local_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),
     day:workoutSession.day,
@@ -6418,7 +6454,7 @@ function persistSessionExercise(status='Completed'){
 
 function sessionRows(){
   if(!workoutSession)return [];
-  return workoutSession.exercises.map(ex=>currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week)).filter(Boolean);
+  return workoutSession.exercises.map(ex=>currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week,workoutSession.date)).filter(Boolean);
 }
 function sessionSummaryMetrics(){
   const rows=sessionRows();
@@ -6451,7 +6487,7 @@ function showSessionSummary(){
   $('summaryMeta').innerHTML='<b>W'+esc(workoutSession.week)+' • '+esc(workoutSession.day)+'</b><br>'+m.completed+' completed • '+m.skipped+' skipped • '+workoutSession.exercises.length+' planned exercises';
 
   $('summaryExerciseList').innerHTML=workoutSession.exercises.map(ex=>{
-    const r=currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week);
+    const r=currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week,workoutSession.date);
     const status=r&&r.status?r.status:'Not logged';
     const cls=status==='Completed'?'ok':status==='Skipped'?'skip':'warn';
     const parsed=r?parsePerformanceSets(r.performance||'').filter(s=>!s.raw):[];
@@ -6493,7 +6529,7 @@ function sessionSaveNext(){
   if(!workoutSession)return;
   pxSessionReadSets();
   // Never overwrite a saved exercise with empty performance just to finish a workout.
-  const existing=currentWeekExerciseRow(workoutSession.day,currentSessionExercise(),workoutSession.week);
+  const existing=currentWeekExerciseRow(workoutSession.day,currentSessionExercise(),workoutSession.week,workoutSession.date);
   if(existing&&!$('sessionPerformance').value.trim()){
     sessionCompleteIfReady();
     return;
@@ -6574,10 +6610,10 @@ async function saveEntry(){
   if(!obj.week)return alert('Week is required.');
   if(!obj.day)return alert('Select a training day or tap ＋ New day to create one.');
 
-  // One exercise only once per training day + week.
+  // One exercise entry per training day, week, and execution date.
   const duplicate=findWorkoutDuplicate(obj,editingId!==null?(existing?.id||editingId):null);
   if(duplicate){
-    return alert(`Already logged: ${obj.exercise} in W${obj.week} • ${obj.day}.\n\nEdit the existing entry instead of creating another one.`);
+    return alert(`Already logged: ${obj.exercise} on ${obj.date} • W${obj.week} • ${obj.day}.\n\nEdit the existing entry instead of creating another one.`);
   }
 
   // Save locally FIRST. Never discard a workout because internet is unavailable.
@@ -6652,9 +6688,17 @@ function exportJSON(){download('progressx-history.json',JSON.stringify(data,null
 function openAutoBackupDb(){
   return new Promise((resolve,reject)=>{
     if(!('indexedDB' in window))return reject(new Error('IndexedDB unavailable'));
-    const req=indexedDB.open('progressx-backups',1);
-    req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('snapshots'))db.createObjectStore('snapshots',{keyPath:'id'})};
-    req.onsuccess=()=>resolve(req.result);
+    const req=indexedDB.open('progressx-backups',2);
+    req.onupgradeneeded=()=>{
+      const db=req.result;
+      if(!db.objectStoreNames.contains('snapshots'))db.createObjectStore('snapshots',{keyPath:'id'});
+      if(!db.objectStoreNames.contains('workoutSwapSnapshots'))db.createObjectStore('workoutSwapSnapshots',{keyPath:'id'});
+    };
+    req.onsuccess=()=>{
+      req.result.onversionchange=()=>req.result.close();
+      resolve(req.result);
+    };
+    req.onblocked=()=>reject(new Error('Backup storage is open in another tab'));
     req.onerror=()=>reject(req.error||new Error('Could not open backup storage'));
   });
 }
@@ -10091,6 +10135,7 @@ function dedupeRemoteWorkouts(rows){
 
 async function processWorkoutQueue(){
   if(workoutSyncBusy)return;
+  const scope=pxSafetyScope();
   const firstQueue=workoutQueue();
   if(!firstQueue.length){
     if(navigator.onLine)updateSyncUI(true,`Synced at ${new Date().toLocaleTimeString()}.`);
@@ -10103,52 +10148,48 @@ async function processWorkoutQueue(){
 
   workoutSyncBusy=true;
   try{
-    let q=workoutQueue();
-
-    while(q.length){
-      const item=q[0];
+    while(pxSafetyScope()===scope){
+      const [item]=workoutQueue();
+      if(!item)break;
+      const readLatest=()=>{
+        if(pxSafetyScope()!==scope)return null;
+        const latest=workoutQueue();
+        const index=latest.findIndex(entry=>String(entry.localId)===String(item.localId));
+        if(index<0||JSON.stringify(latest[index])!==JSON.stringify(item))return null;
+        latest.splice(index,1);
+        return latest;
+      };
 
       try{
         if(item.op==='delete'){
           const res=await apiCall('delete',{id:item.payload.id});
           if(!res.ok)throw new Error(res.error||'Delete failed');
-          q.shift();saveWorkoutQueue(q);
+          const latest=readLatest();
+          if(latest)saveWorkoutQueue(latest);
           continue;
         }
 
-        // Critical idempotency check for NEW rows:
-        // if the previous request reached Google but the reply was lost,
-        // detect the existing Sheet row before retrying the insert.
-        if(item.op==='upsert'&&!item.payload.id){
-          const list=await apiCall('list');
-          if(!list.ok)throw new Error(list.error||'Could not verify Sheet before save');
-          const remote=remoteWorkoutRows(list.rows);
-          const match=remote.find(r=>r._tableConfirmed&&workoutKey(r)===item.key);
-          if(match){
-            const li=data.findIndex(r=>String(r.id)===String(item.localId));
-            if(li>=0)data[li]={...data[li],id:match.id,_sync:undefined};
-            q.shift();saveWorkoutQueue(q);
-            PXStore.setItem(KEY,JSON.stringify(data));
-            continue;
-          }
-        }
-
+        // Supabase upserts by source ID. Retrying the same ID preserves identity
+        // even when an earlier request succeeded without returning a response.
         const res=await apiCall('upsert',{...item.payload,__localId:item.localId});
         if(!res.ok)throw new Error(res.error||'Save failed');
+        const latest=readLatest();
+        if(!latest)continue;
 
         const li=data.findIndex(r=>String(r.id)===String(item.localId)||String(r.id)===String(item.payload.id));
         if(li>=0){
           if(!item.payload.id&&res.id!=null)data[li].id=res.id;
           delete data[li]._sync;
         }
-        q.shift();saveWorkoutQueue(q);
+        saveWorkoutQueue(latest);
         PXStore.setItem(KEY,JSON.stringify(data));
       }catch(e){
-        setWorkoutPendingUI(`Sync paused • ${q.length} change${q.length===1?'':'s'} safe locally. Will retry automatically. ${e.message}`);
+        if(pxSafetyScope()===scope)setWorkoutPendingUI(`Sync paused • ${pendingWorkoutCount()} workout changes pending. Will retry automatically. ${e.message}`);
         break;
       }
     }
 
+    if(pxSafetyScope()!==scope)return;
     rebuild();
     if(!workoutQueue().length){
       updateSyncUI(true,`All workout changes synced at ${new Date().toLocaleTimeString()}.`);
@@ -10162,13 +10203,14 @@ async function processWorkoutQueue(){
 
 let workoutCloudPullSequence=0;
 async function syncFromSheet(silent=false,opts={}){
+  const scope=pxSafetyScope();
   const pullSequence=++workoutCloudPullSequence;
   try{
     updateSyncUI(null,'Checking Google Sheet…');
     const r=await apiCall('list');
     // Ignore responses from requests started before the latest cloud refresh.
     // They may arrive late and otherwise roll back newer rows and local edits.
-    if(pullSequence!==workoutCloudPullSequence)return false;
+    if(pullSequence!==workoutCloudPullSequence||pxSafetyScope()!==scope)return false;
     if(!r.ok)throw new Error(r.error||'Could not load Workout Log');
     if(!Array.isArray(r.rows))throw new Error('Apps Script returned invalid rows.');
 
@@ -10179,21 +10221,8 @@ async function syncFromSheet(silent=false,opts={}){
     const remoteRows=remoteWorkoutRows(r.rows);
     const remoteById=new Map();
     for(const row of remoteRows){if(row.id!=null&&String(row.id))remoteById.set(String(row.id),row)}
-    let remote=[...remoteById.values()];
-    let q=workoutQueue();
-
-    // Resolve queued NEW rows that already exist remotely.
-    // This handles request timeouts where Google saved successfully but the app never got the response.
-    for(const item of [...q]){
-      if(item.op!=='upsert'||item.payload.id)continue;
-      const match=remote.find(r=>r._tableConfirmed&&workoutKey(r)===item.key);
-      if(match){
-        const li=data.findIndex(x=>String(x.id)===String(item.localId));
-        if(li>=0)data[li]={...data[li],id:match.id,_sync:undefined};
-        q=q.filter(x=>String(x.localId)!==String(item.localId));
-      }
-    }
-    saveWorkoutQueue(q);
+    const remote=[...remoteById.values()];
+    const q=workoutQueue();
 
     // Cloud is source of truth, but unsynced local changes must NEVER disappear.
     let merged=remote.map(x=>clone(x));
@@ -10206,7 +10235,7 @@ async function syncFromSheet(silent=false,opts={}){
       if(!local)continue;
       const idx=item.payload.id
         ?merged.findIndex(x=>String(x.id)===String(item.payload.id))
-        :merged.findIndex(x=>workoutKey(x)===item.key);
+        :merged.findIndex(x=>String(x.id)===String(item.localId));
       const pending={...clone(local),_sync:'pending'};
       if(idx>=0)merged[idx]=pending;else merged.push(pending);
     }
