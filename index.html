@@ -2068,12 +2068,36 @@ body .bottomNav{background:var(--card)!important;border-color:var(--line)!import
   #pxSettingsDetailTitle{min-width:0;overflow-wrap:anywhere}
 }
 #settings .pxSettingsDetailBar button{display:inline-flex;align-items:center;gap:8px}
-#pxActivityList .btn{margin-block:8px 2px}
+#pxSettingsActivity .pxRecoveryFilters{margin-block:0 8px}
+#pxSettingsActivity .pxRecoveryFilters label{display:grid;gap:5px;font-size:.81rem;color:var(--muted)}
+#pxSettingsActivity .pxRecoveryFilters :is(input,select){min-height:44px;margin:0;font-size:16px}
+#pxActivityStatus:empty{display:none}
+#pxActivityList{display:grid;gap:8px}
+.pxActivityCard{border:1px solid var(--line);background:var(--card);border-radius:14px;overflow:hidden}
+.pxActivitySummary{display:grid;grid-template-columns:minmax(0,1fr) auto 10px;align-items:center;gap:8px;min-height:58px;padding:9px 12px;cursor:pointer;list-style:none}
+.pxActivitySummary::-webkit-details-marker{display:none}
+.pxActivitySummary::after{content:'';width:6px;height:6px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pxActivityCard[open] .pxActivitySummary::after{transform:rotate(225deg)}
+.pxActivityTitle{display:grid;gap:2px;min-width:0}
+.pxActivityTitle strong,.pxActivityValue span{overflow-wrap:anywhere}
+.pxActivityTitle time,.pxActivityTimestamp{font-size:.75rem;color:var(--muted)}
+.pxActivityBadge{padding:3px 8px;border-radius:99px;background:var(--soft);color:var(--text);font-size:.72rem;white-space:nowrap}
+.pxActivityBadge[data-action="removed"]{border:1px solid var(--line)}
+.pxActivityBody{padding:10px 12px 12px;border-top:1px solid var(--line)}
+.pxActivityCompare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:0 10px}
+.pxActivityValue{display:grid;align-content:start;gap:4px;min-width:0;padding:8px;border-radius:9px;background:var(--soft);font-size:.84rem}
+.pxActivityValue b{font-size:.73rem;color:var(--muted)}
+.pxActivityTimestamp{margin:0 0 8px}
+.pxActivityEmpty{padding:20px 12px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center}
 @media(max-width:540px){
- #settings .pxSettingsTile{min-height:58px!important;padding:8px 10px!important}
- #settings .pxSettingsTileIcon{width:32px;height:32px;border-radius:9px;font-size:17px}
- #settings .pxSettingsDetailBar{gap:8px;flex-wrap:wrap}
+ #settings .pxSettingsTile{min-height:60px!important;padding:9px 11px!important;align-items:center}
+ #settings .pxSettingsTileIcon{width:34px;height:34px;border-radius:10px;font-size:17px}
+ #settings .pxSettingsTile[aria-controls="pxSettingsActivity"] .pxSettingsTileIcon{background:color-mix(in srgb,var(--cyan) 15%,var(--soft));color:var(--cyan)}
+ #settings .pxSettingsDetailBar{gap:10px;flex-wrap:nowrap}
+ #settings .pxSettingsDetailBar button{flex:none;min-height:44px}
  #settings .pxSettingsDetailBar h3{min-width:0;overflow-wrap:anywhere}
+ #pxSettingsActivity .pxSettingsCategoryBody{padding-inline:0}
+ .pxActivityBody>.btn{width:100%;min-height:44px;justify-content:center}
 }
 .pxRecovery{margin:0 0 14px;padding:12px;border:1px solid var(--line,#667585);border-radius:12px}
 .pxRecovery h4{margin:0 0 8px}
@@ -5870,19 +5894,35 @@ function pxRenderActivity(){
    }
   }catch{}
  }
- if(!events.length){host.textContent=t('No matching activity on this device.','مفيش نشاط مطابق على الجهاز ده.');return}
+ if(!events.length){host.append(pxWorkspaceNode('div',t('No matching activity on this device.','مفيش نشاط مطابق على الجهاز ده.'),'pxActivityEmpty'));return}
  const show=(limit)=>{
   host.replaceChildren();
   for(const {change,at} of events.slice(0,limit)){
-   const detail=pxWorkspaceNode('details',undefined,'pxRecoveryDay');
-   const action=!change.prior?t('Added','إضافة'):!change.next?t('Removed','إزالة'):t('Changed','تعديل');
-   detail.append(pxWorkspaceNode('summary',[change.date,change.label,action].filter(Boolean).join(' · ')));
+   const detail=pxWorkspaceNode('details',undefined,'pxActivityCard');
+   const action=!change.prior?'added':!change.next?'removed':'changed';
+   const labels={added:t('Added','إضافة'),removed:t('Removed','إزالة'),changed:t('Changed','تعديل')};
+   const summary=pxWorkspaceNode('summary',undefined,'pxActivitySummary');
+   const title=pxWorkspaceNode('span',undefined,'pxActivityTitle');
+   const name=pxWorkspaceNode('strong',change.label);
+   name.dir='auto';
+   title.append(name,pxWorkspaceNode('time',change.date));
+   const badge=pxWorkspaceNode('span',labels[action],'pxActivityBadge');
+   badge.dataset.action=action;
+   summary.append(title,badge);
+   const body=pxWorkspaceNode('div',undefined,'pxActivityBody');
+   const compare=pxWorkspaceNode('div',undefined,'pxActivityCompare');
    const value=row=>row?change.key===DAILY_DONE_KEY
     ?(row.done?t('Taken','اتاخد'):t('Unchecked','غير مسجّل'))
     :[row.day,row.performance,row.status,row.notes].filter(Boolean).join(' · '):'—';
-   detail.append(pxWorkspaceNode('p',new Date(at).toLocaleString()));
-   detail.append(pxWorkspaceNode('p',t('Before','قبل')+' — '+value(change.prior)));
-   detail.append(pxWorkspaceNode('p',t('After','بعد')+' — '+value(change.next)));
+   for(const [label,row] of [[t('Before','قبل'),change.prior],[t('After','بعد'),change.next]]){
+    const field=pxWorkspaceNode('div',undefined,'pxActivityValue');
+    const content=pxWorkspaceNode('span',value(row));
+    content.dir='auto';
+    field.append(pxWorkspaceNode('b',label),content);
+    compare.append(field);
+   }
+   body.append(pxWorkspaceNode('p',new Date(at).toLocaleString(),'pxActivityTimestamp'),compare);
+   detail.append(summary,body);
    if(change.prior){
     const restore=pxWorkspaceButton('Restore previous value','استرجاع القيمة السابقة',()=>{
      if(!confirm(t('Restore this previous value?','ترجّع القيمة السابقة للسجل ده؟')))return;
@@ -5893,7 +5933,7 @@ function pxRenderActivity(){
       if(restored)pxRenderActivity();
      }catch{status.textContent=t('Could not confirm recovery. Check the current record before retrying.','تعذّر تأكيد الاسترجاع. راجع السجل قبل المحاولة تاني.')}
     });
-    detail.append(restore);
+    body.append(restore);
    }
    host.append(detail);
   }
@@ -12941,8 +12981,8 @@ function pxUpdateMobilePage(page){
 function pxInitMobileDesign(){
  const navPaths={home:'M3 10 12 3l9 7v10H3Z M9 20v-7h6v7',log:'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1',analytics:'M3 3v18h18M6 16l5-5 4 3 6-9',nutrition:'M4 3v7c0 2 4 2 4 0V3M6 3v18M19 3c-5 2-5 10 0 10V3Zm0 10v8',daily:'M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Zm0 4v5l3 2',calculators:'M5 3h14v18H5ZM8 6h8M8 10h1M12 10h1M16 10h1M8 14h1M12 14h1M16 14h1M8 18h1M12 18h1M16 18h1',intelligence:'M12 3v18M12 5C5-1 0 10 5 12c-4 5 3 11 7 6M12 5c7-6 12 5 7 7 4 5-3 11-7 6M5 12l3-2m11 2-3-2',settings:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Zm3 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'};
  document.querySelectorAll('.bottomNav .navbtn').forEach(button=>{const icon=button.querySelector('span:not(.label)');if(!icon||!navPaths[button.dataset.page])return;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','20');svg.setAttribute('height','20');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',navPaths[button.dataset.page]);svg.append(path);icon.replaceChildren(svg);icon.setAttribute('aria-hidden','true')});
- const settingsPaths=['M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 21v-3c0-6 16-6 16 0v3','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18',navPaths.settings,'M4 8v12h16V8M3 4h18v4H3ZM9 12h6M12 12v5','M4 5h16v16H4ZM8 2v6M16 2v6M4 10h16M8 14h2M14 14h2'];
- document.querySelectorAll('#settings .pxSettingsTileIcon').forEach((icon,i)=>{if(!settingsPaths[i])return;icon.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+settingsPaths[i]+'"/></svg>';icon.setAttribute('aria-hidden','true')});
+ const settingsPaths=Object.fromEntries(['pxSettingsAccount','pxLanguagePanel','pxSettingsHub','pxSettingsActivity','pxSettingsBackup','pxSettingsSchedule'].map((id,i)=>[id,['M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 21v-3c0-6 16-6 16 0v3','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18',navPaths.settings,'M4 11a8 8 0 1 1 2 6M4 5v6h6M12 8v4l3 2','M4 8v12h16V8M3 4h18v4H3ZM9 12h6M12 12v5','M4 5h16v16H4ZM8 2v6M16 2v6M4 10h16M8 14h2M14 14h2'][i]]));
+ document.querySelectorAll('#settings .pxSettingsTileIcon').forEach((icon)=>{const path=settingsPaths[icon.closest('.pxSettingsTile')?.getAttribute('aria-controls')];if(!path)return;icon.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';icon.setAttribute('aria-hidden','true')});
  const names=['Calories / TDEE','Macro targets','1RM estimator','Plate calculator','Training volume','Progressive overload','Hydration target','Creatine guide','BMI','Navy body-fat estimate'];
  const grid=document.querySelector('#calculators .calcGrid');
  if(grid&&!document.getElementById('pxCalculatorShortcuts')){
