@@ -13,7 +13,7 @@ await p.evaluate(()=>{
 assert.equal(await p.locator('#nutrition .nutritionHero').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),3,'Three macro columns on mobile');
 assert.equal(await p.locator('#pxCaloriesRemaining').textContent(),'1600');assert.equal(await p.locator('#pxCalorieFood').textContent(),'400');assert.equal(await p.locator('#foodDiaryList .foodMealGroup').count(),4);
 for(const meal of ['Breakfast','Lunch','Dinner','Snack']){
- const group=p.locator('.foodMealGroup').filter({hasText:meal==='Snack'?'Snacks':meal});await group.getByRole('button',{name:'＋ Add food',exact:true}).click();assert.equal(await p.locator('#foodQuickMeal').inputValue(),meal);assert.equal(await p.locator('#foodQuickProduct').evaluate(e=>e===document.activeElement),true);
+ const group=p.locator('.foodMealGroup').filter({hasText:meal==='Snack'?'Snacks':meal});await group.getByRole('button',{name:'Add food',exact:true}).click();assert.equal(await p.locator('#foodQuickMeal').inputValue(),meal);assert.equal(await p.locator('#foodQuickProduct').evaluate(e=>e===document.activeElement),true);
 }
 await p.locator('#pxFoodDayTools > summary').click();await p.getByRole('button',{name:'Search food library',exact:true}).click();assert.equal(await p.locator('#foodSearch').evaluate(e=>e===document.activeElement),true);
 await p.evaluate(()=>{nutritionTargets.calories=100;renderNutrition()});assert.equal(await p.locator('#pxCaloriesRemaining').textContent(),'-300');
