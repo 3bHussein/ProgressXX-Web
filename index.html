@@ -3414,7 +3414,7 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
       <button class="btn primary" onclick="exportFullBackup()">⬇ Full backup</button>
       <label class="btn soft" for="restoreFullBackupFile">↻ Restore full backup</label>
       <input id="restoreFullBackupFile" class="hide" type="file" accept="application/json">
-      <button class="btn soft" onclick="pxInspectBackup()">Inspect backup file</button><input id="pxBackupInspectFile" type="file" accept=".json,application/json" class="hide" onchange="pxReadBackupInspection(event)">
+      <button class="btn soft" onclick="pxInspectBackup()">Browse workout days in a backup</button><input id="pxBackupInspectFile" type="file" accept=".json,application/json" class="hide" onchange="pxReadBackupInspection(event)">
     </div>
     <div id="pxBackupInspection" class="callout">Preview only. Nothing will be restored or overwritten.</div>
     <div id="backupInfo" class="callout" style="margin-top:12px">
@@ -5702,6 +5702,9 @@ function startWorkoutTemplate(id){
 
 let pxSettingsOpener=null;
 function pxShowSettingsHome(shouldScroll=true){
+ const inspection=$('pxBackupInspection');
+ if(inspection)inspection.textContent=pxExplain('Preview only. No records changed.','معاينة فقط. السجلات لم تتغير.');
+
  const section=document.getElementById('settings');if(!section)return;
  section.classList.remove('pxSettingsDetailMode');
  section.querySelectorAll('.pxSettingsSelected').forEach(el=>el.classList.remove('pxSettingsSelected'));
@@ -11606,15 +11609,69 @@ async function pxSwitchProfile(index){
  }catch(e){pxProfileStatus('Switch cancelled: '+String(e.message||e).slice(0,120))}
 }
 function pxInspectBackup(){$('pxBackupInspectFile')?.click()}
+function pxRenderBackupWorkoutDays(host,workouts){
+ const days=new Map();
+ for(const row of workouts){
+  if(!row||typeof row.exercise!=='string')continue;
+  const date=workoutDateKey(row.date)||'';
+  const week=Number(row.week)||0;
+  const key=JSON.stringify([date,week,String(row.day||'')]);
+  if(!days.has(key))days.set(key,{date,week,day:String(row.day||''),rows:[]});
+  days.get(key).rows.push(row);
+ }
+ const groups=[...days.values()].sort((a,b)=>b.date.localeCompare(a.date)||b.week-a.week||a.day.localeCompare(b.day));
+ const select=document.createElement('select');
+ select.setAttribute('aria-label',pxExplain('Workout week','أسبوع التمرين'));
+ select.append(new Option(pxExplain('All weeks','كل الأسابيع'),''));
+ for(const week of [...new Set(groups.map(group=>group.week))].filter(Boolean).sort((a,b)=>b-a)){
+  select.append(new Option('W'+week,String(week)));
+ }
+ const list=document.createElement('div');
+ const show=()=>{
+  list.replaceChildren();
+  for(const group of groups){
+   if(select.value&&String(group.week)!==select.value)continue;
+   const detail=document.createElement('details'),summary=document.createElement('summary');
+   summary.textContent=[group.date||pxExplain('Undated','بدون تاريخ'),group.week?'W'+group.week:'',group.day,group.rows.length+' '+pxExplain('entries','سجل')].filter(Boolean).join(' · ');
+   detail.append(summary);
+   detail.addEventListener('toggle',()=>{
+    if(!detail.open||detail.children.length>1)return;
+    for(const row of group.rows){
+     const item=document.createElement('p');
+     item.dir='auto';
+     item.textContent=[row.exercise,row.performance,row.time,row.status].filter(Boolean).join(' · ');
+     detail.append(item);
+    }
+   });
+   list.append(detail);
+  }
+  if(!list.childElementCount)list.textContent=pxExplain('No workout days in this backup.','النسخة دي مفيهاش أيام تمارين.');
+ };
+ select.addEventListener('change',show);
+ host.append(select,list);
+ show();
+}
 async function pxReadBackupInspection(event){
  const el=$('pxBackupInspection'),file=event.target.files?.[0];if(!file)return;
+ const scope=pxSafetyScope();
  try{
- if(file.size>30*1024*1024)throw Error('File exceeds 30 MB inspection limit.');
- const obj=JSON.parse(await file.text());validateFullBackup(obj);
- const rows=[['File',file.name],['Workout entries',obj.workouts.length],['Food products',obj.food_products.length],['Food entries',obj.food_log.length],['Reminders',obj.reminders.length],['Backup version',obj.backup_version||'Unknown']];
- el.replaceChildren(...rows.map(([k,v])=>{const p=document.createElement('p');p.textContent=k+': '+v;return p}));
+  if(file.size>30*1024*1024)throw Error('File exceeds 30 MB inspection limit.');
+  const obj=JSON.parse(await file.text());
+  if(scope!==pxSafetyScope())return;
+  let workouts;
+  if(obj?.format==='progressxx-workout-recovery-evidence'&&obj.version===1&&Array.isArray(obj.records)){
+   workouts=obj.records.map(row=>({
+    date:row?.original_date,week:row?.week_number,day:row?.day_name,exercise:row?.exercise_name,
+    performance:row?.raw_performance,time:row?.original_time,status:row?.status
+   }));
+  }else{
+   validateFullBackup(obj);
+   workouts=obj.workouts;
+  }
+  el.textContent=pxExplain('Preview only. No records changed.','معاينة فقط. السجلات لم تتغير.');
+  pxRenderBackupWorkoutDays(el,workouts);
  }catch(e){el.textContent='Backup validation failed: '+String(e.message||e).slice(0,180)}
- event.target.value='';
+ finally{event.target.value=''}
 }
 function pxApplyAdvancedAppearance(){
  const v=pxSafeRead(PX_ADV_KEY,{}),theme=v.theme||'keep',scale=['100','110','120'].includes(String(v.scale))?String(v.scale):'100',density=v.density==='compact'?'compact':'comfortable';
