@@ -12148,8 +12148,22 @@ window.__legacyBoot=init;
  const workoutIdFromSource=id=>String(id||'').startsWith(WORKOUT_SOURCE_PREFIX)?String(id).slice(WORKOUT_SOURCE_PREFIX.length):String(id);
  window.__pxListWorkoutEntries=async()=>{
   if(!ready||!account)throw Error('Sign in to load workouts');
-  const rows=await cloud('legacy_workout_entries?select=source_id,day_name,exercise_name,week_number,original_date,original_time,raw_performance,status,notes&user_id=eq.'+encodeURIComponent(account)+'&source_id=like.'+encodeURIComponent(WORKOUT_SOURCE_PREFIX+'*')+'&limit=5000');
-  if(!Array.isArray(rows))throw Error('Invalid workout table response');
+  const owner=account;
+  const pageSize=500;
+  const query='legacy_workout_entries?select=source_id,day_name,exercise_name,week_number,original_date,original_time,raw_performance,status,notes&user_id=eq.'+encodeURIComponent(owner)+'&source_id=like.'+encodeURIComponent(WORKOUT_SOURCE_PREFIX+'*')+'&order=source_id.asc&limit='+pageSize;
+  const rows=[];
+  const seen=new Set();
+  for(let offset=0;;offset+=pageSize){
+   const page=await cloud(query+'&offset='+offset);
+   if(account!==owner||!ready)throw Error('Workout account changed during refresh');
+   if(!Array.isArray(page)||page.length>pageSize)throw Error('Invalid workout table page');
+   for(const row of page){
+    if(!row?.source_id||seen.has(row.source_id))throw Error('Workout table changed during refresh. Retry to load complete history.');
+    seen.add(row.source_id);
+    rows.push(row);
+   }
+   if(page.length<pageSize)break;
+  }
   const cloudRows=rows.map(r=>({
    id:workoutIdFromSource(r.source_id),_tableConfirmed:true,day:r.day_name||'',exercise:r.exercise_name||'',week:r.week_number||'',
    date:r.original_date||'',time:r.original_time||'',performance:r.raw_performance||'',status:r.status||'No data',notes:r.notes||''
