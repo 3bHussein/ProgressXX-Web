@@ -2068,6 +2068,14 @@ body .bottomNav{background:var(--card)!important;border-color:var(--line)!import
   #pxSettingsDetailTitle{min-width:0;overflow-wrap:anywhere}
 }
 #settings .pxSettingsDetailBar button{display:inline-flex;align-items:center;gap:8px}
+.pxRecovery{margin:0 0 14px;padding:12px;border:1px solid var(--line,#667585);border-radius:12px}
+.pxRecovery h4{margin:0 0 8px}
+.pxRecoveryFilters{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:8px;margin:10px 0}
+.pxRecoveryFilters label{min-width:0}
+.pxRecoveryFilters :is(input,select){width:100%;min-width:0}
+.pxRecoveryDay{margin:6px 0;padding:6px 8px;border:1px solid var(--line,#667585);border-radius:8px;overflow-wrap:anywhere}
+.pxRecoveryDay summary{cursor:pointer;padding:5px 0;font-weight:650}
+.pxRecoveryDay p{margin:0;padding:6px 0;border-top:1px solid var(--line,#667585);font-size:.875rem}
 .pxSettingsBackArrow{width:7px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg);flex:none}
 [dir="rtl"] .pxSettingsBackArrow{transform:rotate(225deg)}
 [dir="rtl"] #settings .pxSettingsTile::after{transform:scaleX(-1)}
@@ -3410,6 +3418,15 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
 </div>
   <div class="panel" id="pxSettingsBackup">
     <div class="panelHead"><h3>Data & backup</h3></div>
+    <div class="pxRecovery">
+      <h4>Workout Backup &amp; Recovery</h4>
+      <div class="actions">
+        <button class="btn primary" type="button" onclick="pxOpenWorkoutRecovery(false)">View workout history</button>
+        <button class="btn soft" type="button" onclick="pxOpenWorkoutRecovery(true)">Load cloud workout history</button>
+      </div>
+      <div id="pxWorkoutRecoveryStatus" class="tiny muted" role="status"></div>
+      <div id="pxWorkoutRecoveryDays"></div>
+    </div>
     <div class="actions">
       <button class="btn primary" onclick="exportFullBackup()">⬇ Full backup</button>
       <label class="btn soft" for="restoreFullBackupFile">↻ Restore full backup</label>
@@ -5702,6 +5719,8 @@ function startWorkoutTemplate(id){
 
 let pxSettingsOpener=null;
 function pxShowSettingsHome(shouldScroll=true){
+ $('pxWorkoutRecoveryDays')?.replaceChildren();
+ const recoveryStatus=$('pxWorkoutRecoveryStatus');if(recoveryStatus)recoveryStatus.textContent='';
  const inspection=$('pxBackupInspection');
  if(inspection)inspection.textContent=pxExplain('Preview only. No records changed.','معاينة فقط. السجلات لم تتغير.');
 
@@ -11609,7 +11628,19 @@ async function pxSwitchProfile(index){
  }catch(e){pxProfileStatus('Switch cancelled: '+String(e.message||e).slice(0,120))}
 }
 function pxInspectBackup(){$('pxBackupInspectFile')?.click()}
-function pxRenderBackupWorkoutDays(host,workouts){
+async function pxOpenWorkoutRecovery(loadCloud){
+ const status=$('pxWorkoutRecoveryStatus'),host=$('pxWorkoutRecoveryDays');
+ const scope=pxSafetyScope();
+ if(loadCloud){
+  status.textContent=pxExplain('Loading workout history…','جاري تحميل سجل التمارين…');
+  const loaded=await syncFromSheet(true,{processQueue:false});
+  if(scope!==pxSafetyScope()||!$('pxSettingsBackup').classList.contains('pxSettingsSelected'))return;
+  status.textContent=loaded?pxExplain('Cloud workout history loaded.','سجل التمارين من السحابة جاهز.'):pxExplain('Cloud history unavailable. Showing workouts on this device.','تعذّر تحميل السجل من السحابة. المعروض من الجهاز ده.');
+ }else status.textContent=pxExplain('Workout records available on this device.','سجلات التمارين المتاحة على الجهاز ده.');
+ host.replaceChildren();
+ pxRenderBackupWorkoutDays(host,data,true);
+}
+function pxRenderBackupWorkoutDays(host,workouts,preferActiveWeek=false){
  const days=new Map();
  for(const row of workouts){
   if(!row||typeof row.exercise!=='string')continue;
@@ -11626,12 +11657,24 @@ function pxRenderBackupWorkoutDays(host,workouts){
  for(const week of [...new Set(groups.map(group=>group.week))].filter(Boolean).sort((a,b)=>b-a)){
   select.append(new Option('W'+week,String(week)));
  }
+ const date=document.createElement('input');
+ date.type='date';
+ date.setAttribute('aria-label',pxExplain('Workout date','تاريخ التمرين'));
+ const filters=document.createElement('div');
+ filters.className='pxRecoveryFilters';
+ for(const [label,field] of [[pxExplain('Week','الأسبوع'),select],[pxExplain('Date','التاريخ'),date]]){
+  const wrapper=document.createElement('label');
+  wrapper.append(label,field);
+  filters.append(wrapper);
+ }
+ if(preferActiveWeek&&groups.some(group=>group.week===activeWeek()))select.value=String(activeWeek());
  const list=document.createElement('div');
  const show=()=>{
   list.replaceChildren();
   for(const group of groups){
-   if(select.value&&String(group.week)!==select.value)continue;
+   if((select.value&&String(group.week)!==select.value)||(date.value&&group.date!==date.value))continue;
    const detail=document.createElement('details'),summary=document.createElement('summary');
+   detail.className='pxRecoveryDay';
    summary.textContent=[group.date||pxExplain('Undated','بدون تاريخ'),group.week?'W'+group.week:'',group.day,group.rows.length+' '+pxExplain('entries','سجل')].filter(Boolean).join(' · ');
    detail.append(summary);
    detail.addEventListener('toggle',()=>{
@@ -11648,7 +11691,8 @@ function pxRenderBackupWorkoutDays(host,workouts){
   if(!list.childElementCount)list.textContent=pxExplain('No workout days in this backup.','النسخة دي مفيهاش أيام تمارين.');
  };
  select.addEventListener('change',show);
- host.append(select,list);
+ date.addEventListener('change',show);
+ host.append(filters,list);
  show();
 }
 async function pxReadBackupInspection(event){
