@@ -402,11 +402,11 @@ const {createLogoutDialogHandler}=require('../tests/helpers/logout-dialog.cjs');
  await page.setViewportSize({width:390,height:844});
  // Mobile Settings uses category tiles; old quick-nav buttons are intentionally hidden.
  await page.evaluate(()=>{go('settings');pxShowSettingsHome(false)});
- for(const [tileIndex,id] of [[0,'pxSettingsAccount'],[3,'pxSettingsBackup'],[2,'pxSettingsHub'],[4,'pxSettingsSchedule']]){
+ for(const id of ['pxSettingsAccount','pxSettingsActivity','pxSettingsBackup','pxSettingsHub','pxSettingsSchedule']){
    const target=page.locator('#'+id);
    if(await target.count()!==1)throw Error('Missing Settings category destination '+id);
    await page.evaluate(()=>pxShowSettingsHome(false));
-   const tile=page.locator('#settings .pxSettingsDirectory .pxSettingsTile').nth(tileIndex);
+   const tile=page.locator('#settings .pxSettingsDirectory .pxSettingsTile[aria-controls="'+id+'"]');
    await tile.click({timeout:6000});
    await page.waitForFunction(targetId=>{
      const section=document.getElementById('settings'),el=document.getElementById(targetId);
