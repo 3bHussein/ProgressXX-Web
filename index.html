@@ -2518,6 +2518,40 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
  #daily .dailyOrderReminders .panelHead{margin-block-end:5px}
 }
 </style>
+<style id="px-home-today-style">
+#home #pxHomeHub{padding:0;box-shadow:none;background:transparent;border:0}
+#home #pxHomeHub .pxHomeHubGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+#home #pxHomeHub .pxHomeAction{display:grid;min-width:0;gap:5px;padding:12px;border-radius:16px}
+#home #pxHomeHub .pxHomeAction h4{display:flex;align-items:center;gap:6px;margin:0;min-width:0;color:var(--text)}
+#home #pxHomeHub .pxActionIcon{width:17px;height:17px}
+#home #pxHomeHub .pxHomeAction p{margin:0}
+#home #pxHomeHub .pxHomeAction button{min-height:44px;min-width:0;white-space:normal}
+#home #pxHomeHub [data-home-card="food"]{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--accent2) 24%,var(--card)),transparent 74%),var(--card)!important;border-color:color-mix(in srgb,var(--accent2) 43%,var(--line))}
+#home #pxHomeHub [data-home-card="food"]>h4,#home #pxHomeHub [data-home-card="food"]>b,#home #pxHomeHub [data-home-card="food"]>p{grid-column:1}
+#home #pxHomeHub [data-home-card="food"]>b{font-size:clamp(25px,7vw,37px);line-height:1.07}
+#home #pxHomeHub [data-home-card="food"]>button:not(.pxHomeMealPlan){display:inline-flex;align-items:center;justify-content:center;gap:5px;grid-column:2;grid-row:1/4;align-self:center;width:44px;height:44px;margin:0;padding:0;border-radius:50%;color:var(--mint-on-accent);background:var(--accent2)}
+#home #pxHomeHub [data-home-card="food"]>progress{grid-column:1/-1;margin:2px 0;height:6px}
+#home #pxHomeHub .pxHomeProteinProgress{grid-column:1;align-self:center;margin:0;gap:2px}
+#home #pxHomeHub .pxHomeProteinProgress progress{height:4px}
+#home #pxHomeHub .pxHomeMealPlan{grid-column:2;max-width:122px;font-size:11px;padding:4px 7px}
+#home #pxHomeHub [data-home-card="training"]{grid-column:1/-1;grid-template-columns:minmax(0,1fr);background:var(--card)!important}
+#home #pxHomeHub .pxHomeCardActions{gap:5px}
+#home #pxHomeHub .pxHomeCardActions>.btn{flex:1 1 auto;width:auto;font-size:12px}
+#home #pxHomeHub :is([data-home-card="water"],[data-home-card="habits"])>p{font-size:11px}
+#home #pxHomeHub [data-home-card="water"] h4 .pxActionIcon{color:#5dc9ef}
+#home #pxHomeHub [data-home-card="water"]>progress{accent-color:#5dc9ef}
+#home #pxHomeHub [data-home-card="habits"] h4 .pxActionIcon{color:var(--green)}
+#home #pxHomeHub [data-home-card="habits"]>progress{accent-color:var(--green)}
+#home #pxHomeHub .pxHomeWaterQuick{display:flex;align-items:center;justify-content:center;gap:3px;color:var(--accent2)}
+.pxHomeSrOnly{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:600px){
+ #home .hero{display:none}
+ #home #pxHomeHub .pxHomeHubHead{padding:0;margin:0 0 6px}
+ #home #pxHomeHub .pxHomeAction{padding:10px}
+ #home #pxHomeHub [data-home-card="training"]>b{font-size:18px}
+ #home #pxHomeHub [data-home-card="training"]>p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -8410,7 +8444,9 @@ function pxActionIcon(name){
   recent:'M12 7v5l3 2M3.5 12a8.5 8.5 0 1 1 2.5 6M3.5 7v5h5',
   favorite:'m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9Z',
   barcode:'M4 7V4h3m10 0h3v3M4 17v3h3m10 0h3v-3M8 8v8m3-8v8m3-8v8m3-8v8',
-  check:'m5 12 4 4L19 6'
+  check:'m5 12 4 4L19 6',
+  water:'M12 3C9 7 6 10 6 14a6 6 0 0 0 12 0c0-4-3-7-6-11Z',
+  training:'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12'
  };
  return '<svg class="pxActionIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+paths[name]+'"/></svg>';
 }
@@ -12704,6 +12740,12 @@ function pxLogFoodToday(){
  $('nutritionDate').value=localDateKey();
  pxHomeJump('nutrition','foodQuickProduct');
 }
+function pxHomeAddWater(button){
+ const keyboard=document.activeElement===button;
+ addWater(.25);
+ $('pxHomeWaterStatus').textContent=pxExplain('Water today: ','المياه النهارده: ')+Number(getWaterState().current).toLocaleString('en-GB',{maximumFractionDigits:2})+' L';
+ if(keyboard)$('pxHomeAddWater')?.focus({preventScroll:true});
+}
 function pxRenderHomeHub(){
  const home=$('home');if(!home)return;
  let hub=$('pxHomeHub');if(!hub){hub=document.createElement('div');hub.id='pxHomeHub';hub.className='pxHomeHub';hub.setAttribute('data-px-user','1');home.querySelector('.hero').after(hub);
@@ -12722,7 +12764,6 @@ function pxRenderHomeHub(){
  const completed=foodFirst?data.filter(x=>workoutDateKey(x.date)&&String(x.status||'Completed').toLowerCase()==='completed').sort(pxWorkoutChronological)[0]:null;
  const proteinTarget=Number(nutritionTargets.protein)||0;
  const protein=Math.round(Number(food.protein)||0);
- const score=todayScoreData().total;
  const training=savedSession?t('Session in progress','جلسة لسه مستمرة'):rest?t('Rest day','يوم راحة'):rows.length?t('Training logged','تم تسجيل تمرين'):scheduled&&scheduled!=='REST'?scheduled:t('Choose a workout','اختار تمرينك');
  const card=(title,value,note,action,label,progress='',key='',primary=false)=>{
   const detail=Array.isArray(note)
@@ -12746,16 +12787,33 @@ function pxRenderHomeHub(){
  const trainingCardHtml=card(t("Today's plan",'خطة النهارده'),training,trainingNote,trainingAction,trainingLabel,'','training',!foodFirst);
  const foodCardHtml=card(target>0?(used===target?t('Calorie target reached','وصلت لهدف السعرات'):used>target?t('Above calorie target','فوق هدف السعرات'):t('Calories remaining','السعرات المتبقية')):t('Food today','أكل النهارده'),(target>0&&used!==target?left:used)+' kcal',target>0?[[t('Logged','المسجّل'),used+' kcal'],[t('Target','الهدف'),target+' kcal']]:t('Set a calorie target in Food when ready.','حدد هدف السعرات في صفحة الأكل لما تكون جاهز.'),"pxLogFoodToday()",foodFirst?t('Log food','سجّل وجبة'):t('Add food','سجل أكل'),target>0?meter(used,target,t('Logged calories against saved target','السعرات المسجلة من الهدف المحفوظ')):'','food',foodFirst);
  hub.innerHTML='<div class="pxHomeHubHead"><h3>'+t('Today at a glance','ملخص النهارده')+'</h3><bdi class="pill pxHomeHubWeek" dir="ltr">W'+esc(activeWeek())+'</bdi><span class="pill pxHomeHubDate">'+esc(new Date().toLocaleDateString(document.documentElement.lang==='ar'?'ar-EG':'en-GB',{weekday:'short',day:'numeric',month:'short'}))+'</span></div><div class="pxHomeHubGrid">'+
- (foodFirst?foodCardHtml+trainingCardHtml:trainingCardHtml+foodCardHtml)+
+ foodCardHtml+trainingCardHtml+
  card(t('Water','الماء'),Number(water.current).toLocaleString('en-GB',{maximumFractionDigits:2})+' / '+Number(water.target).toLocaleString('en-GB',{maximumFractionDigits:2})+' L',t('Logged today','المسجّل النهارده'),"pxHomeJump('daily','waterCurrentInput')",t('Update water','حدّث الماء'),meter(water.current,water.target,t('Recorded water','الماء المسجل')),'water')+
- card(t('Daily habits','عاداتك اليومية'),done+' / '+active.length,active.length?t('Completed today','اكتملت النهارده'):t('Add your own reminders to build a useful routine.','أضف تذكيراتك عشان تبني روتين مناسب ليك.'),"go('daily')",active.length?t('Review habits','راجع عاداتك'):t('Set up habits','أضف عاداتك'),active.length?meter(done,active.length,t('Completed habits','العادات المكتملة')):'','habits')+'</div><p class="pxHomeHint">'+t('These are your saved records, not a health or recovery assessment. Food totals include only what you logged.','ده ملخص سجلاتك، مش تقييم لصحتك أو تعافيك. إجمالي الأكل يشمل اللي سجلته فقط.')+'</p>';
+ card(t('Supplements','المكملات'),active.length?done+' / '+active.length:'—',active.length?t('Completed today','اكتملت النهارده'):t('Set up your supplement checklist.','جهّز قائمة المكملات.'),"pxHomeJump('daily','pxDailyAddButton')",active.length?t('View supplements','اعرض المكملات'):t('Add supplements','أضف مكملات'),active.length?meter(done,active.length,t('Completed habits','العادات المكتملة')):'','habits')+'</div>';
  const hero=home.querySelector('.hero');hero.querySelector('h2').setAttribute('data-px-user','1');hero.querySelector('p').setAttribute('data-px-user','1');hero.querySelector('h2').textContent=t('Your day','يومك');hero.querySelector('p').textContent=t('Your training, food and daily habits.','تمرينك وتغذيتك وعاداتك اليومية.');
  const trainingCard=hub.querySelector('[data-home-card="training"]');
- const scoreBadge=document.createElement('div');
- scoreBadge.className='pxHomeTodayRing';
- scoreBadge.style.setProperty('--score',score+'%');
- scoreBadge.innerHTML='<bdi>'+score+'%</bdi><span>'+t('Today score','مؤشر اليوم')+'</span>';
- trainingCard.prepend(scoreBadge);
+ const foodCard=hub.querySelector('[data-home-card="food"]');
+ const foodButton=foodCard.querySelector('button');
+ foodButton.innerHTML=pxActionIcon('add')+'<span class="pxHomeSrOnly">'+esc(foodButton.textContent)+'</span>';
+ const waterCard=hub.querySelector('[data-home-card="water"]');
+ if(!$('pxHomeWaterStatus')){
+  const status=document.createElement('div');
+  status.id='pxHomeWaterStatus';
+  status.className='pxHomeSrOnly';
+  status.setAttribute('role','status');
+  hub.after(status);
+ }
+ const quickWater=document.createElement('button');
+ quickWater.id='pxHomeAddWater';
+ quickWater.type='button';
+ quickWater.className='btn soft pxHomeWaterQuick';
+ quickWater.innerHTML=pxActionIcon('add')+'<bdi dir="ltr">250 mL</bdi>';
+ quickWater.setAttribute('aria-label',t('Add 250 mL of water','أضف ٢٥٠ مل مياه'));
+ quickWater.onclick=()=>pxHomeAddWater(quickWater);
+ waterCard.querySelector('button').before(quickWater);
+ for(const [key,icon] of [['training','training'],['water','water'],['habits','check']]){
+  hub.querySelector('[data-home-card="'+key+'"] h4').insertAdjacentHTML('afterbegin',pxActionIcon(icon));
+ }
  if(proteinTarget>0){
   const proteinProgress=document.createElement('div');
   proteinProgress.className='pxHomeProteinProgress';
