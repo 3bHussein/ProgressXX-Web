@@ -50,6 +50,15 @@ if(width<=600){
   assert.equal(await p.locator('#foodQuickProduct').isVisible(),false);
  }
 }
+if(width<=600){
+ assert.equal(await p.locator('#nutrition > details.nutritionOrderHistory').isVisible(),false,'Secondary tools are tucked away on mobile');
+ assert((await p.locator('#nutrition .nutritionOrderDiary').boundingBox()).height<260,'Nutrition summary should fit at the top of the diary');
+ await p.locator('#pxPageSectionsButton').click();
+ await p.locator('#pxPageSectionList').getByRole('button',{name:'Nutrition History',exact:true}).click();
+ assert.equal(await p.locator('#nutrition > details.nutritionOrderHistory').isVisible(),true,'Secondary tools are reachable through Sections');
+ await p.locator('#nutrition > .pxFocusNotice button').click();
+ await p.locator('#nutrition > details.nutritionOrderHistory > summary').click();
+}
 const panels=p.locator('#nutrition > .panel');const bounds=await panels.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {top:r.top,left:r.left,right:r.right,width:r.width}}));assert(bounds.every((r,i)=>r.left>=0&&r.right<=width&&(!i||r.top>bounds[i-1].top)),'Visual order and panel bounds '+width);
 for(const cls of ['nutritionOrderMeals','nutritionOrderPlanner','nutritionOrderHistory']){const d=p.locator('#nutrition > details.'+cls);const summary=d.locator(':scope > summary');assert((await summary.evaluate(e=>e.getBoundingClientRect().height))>=44);await summary.press('Enter');assert.equal(await d.evaluate(e=>e.open),true);await summary.press('Space');assert.equal(await d.evaluate(e=>e.open),false);}
 await p.locator('#nutrition > details.nutritionOrderMeals > summary').click();await p.evaluate(()=>renderNutrition());assert.equal(await p.locator('#nutrition > details.nutritionOrderMeals').evaluate(e=>e.open),true,'Render preserves expanded state');assert.equal(await p.evaluate(()=>JSON.stringify(foodProducts)===qaInput&&JSON.stringify(foodLog)===qaDiary),true);assert.equal(await p.locator('#foodEntryCount').textContent(),'1 item');

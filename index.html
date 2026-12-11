@@ -2459,6 +2459,65 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
  #pxHomeHub .pxHomeAction[data-home-card="food"]>.pxHomeTodayAction:not(.pxHomeMealPlan){grid-column:1/-1;grid-row:auto}
 }
 </style>
+<style id="px-food-supplement-priority">
+:is(#nutrition,#daily){--card:#1f2430;--card2:#1f2430;--soft:#232b45;--text:#eef0f4;--muted:#a3abba;--line:#2c3340;--accent:#6e8eff;--accent2:#6e8eff;--mint-on-accent:#101318}
+[data-theme="light"] :is(#nutrition,#daily){--card:#fff;--card2:#fff;--soft:#eef2ff;--text:#1e2430;--muted:#5e6677;--line:#dcdfe4;--accent:#2d5bff;--accent2:#2d5bff;--mint-on-accent:#fff}
+.pxActionIcon{inline-size:20px;block-size:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#nutrition .pxMealAddIcon{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#nutrition .pxMobileFoodTools .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#daily .pxDailySupplementStats .stat{background:var(--soft);border-radius:12px;box-shadow:none}
+#daily .dailyOrderWater .pxWaterQuickAdd{border-radius:12px}
+#daily #pxDailyAddButton{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#daily #pxDailyAddButton .pxActionIcon{width:16px;height:16px}
+#daily #dailyReminderGrid .reminderCard{padding:9px 0;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;box-shadow:none}
+#daily #dailyReminderGrid .reminderTop{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:0;min-height:44px}
+#daily #dailyReminderGrid .reminderName{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+#daily #dailyReminderGrid .reminderMeta{margin:3px 0 0;line-height:1.35;font-size:12px}
+#daily #dailyReminderGrid .reminderTop button{display:inline-grid;place-items:center;inline-size:44px;block-size:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--soft)!important;color:var(--muted)!important}
+#daily #dailyReminderGrid .reminderTop button[aria-pressed="true"]{background:color-mix(in srgb,#3ccb8f 22%,var(--card))!important;color:var(--text)!important;border-color:#3ccb8f}
+#daily #dailyReminderGrid .reminderTop button span,#nutrition .pxMealAddIcon span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#nutrition .pxMealAddIcon{padding:0;min-width:44px;min-height:44px;border-radius:50%;background:var(--soft);color:var(--accent2);border:0}
+@media(max-width:600px){
+ #nutrition:not([data-food-all])>.nutritionExtras:not(.pxFoodRevealed):not([open]){display:none!important}
+ #nutrition>.nutritionOrderDiary:not(.pxSectionHidden){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;background:var(--card)!important}
+ #nutrition .nutritionOrderDiary>:not(.panelHead):not(.pxFoodDateRow){grid-column:1/-1}
+ #nutrition .nutritionOrderDiary>.panelHead{flex-wrap:nowrap;gap:6px;margin:0}
+ #nutrition .nutritionOrderDiary>.panelHead>div:first-child{flex-basis:auto;min-width:0}
+ #nutrition .nutritionOrderDiary>.panelHead h3{font-size:15px;line-height:1.3}
+ #nutrition .nutritionOrderDiary #nutritionSyncState,#nutrition .pxFoodDateRow label{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #nutrition .pxFoodDateRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+ #nutrition .pxFoodDateRow input{width:clamp(108px,38vw,150px);min-width:0;min-height:44px;margin:0;padding:6px 7px;font-size:13px}
+ #nutrition .pxCalorieDashboard{position:relative;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)!important;background:var(--card2);align-items:center;gap:5px;margin:0;padding:6px 9px 11px}
+ #nutrition .pxCalorieDashboard::after{content:'';position:absolute;inset-inline:9px;bottom:5px;height:4px;border-radius:4px;background:linear-gradient(to right,var(--accent2) var(--progress,0%),var(--line) var(--progress,0%))}
+ [dir="rtl"] #nutrition .pxCalorieDashboard::after{background-image:linear-gradient(to left,var(--accent2) var(--progress,0%),var(--line) var(--progress,0%))}
+ #nutrition .pxCalorieDashboard #pxCalorieRing{width:auto;height:auto;min-height:0;aspect-ratio:auto;margin:0;padding:0;background:none}
+ #nutrition .pxCalorieDashboard #pxCalorieRing>div{height:auto;min-height:0;align-items:flex-start;text-align:start;padding:0}
+ #nutrition .pxCalorieRing b{font-size:27px;line-height:1.08}
+ #nutrition .pxCalorieRing span,#nutrition .pxCalorieEquation span{font-size:10px;line-height:1.2}
+ #nutrition .pxCalorieEquation{grid-template-columns:1fr 1fr;gap:5px;border:0;padding:0}
+ #nutrition .pxCalorieEquation b{font-size:14px}
+ #nutrition .nutritionHero{margin:0;gap:4px}
+ #nutrition .nutritionHero .macroCard{min-height:0;display:grid;align-content:start;gap:2px;padding:5px 6px;border-radius:8px;background:var(--soft)}
+ #nutrition .nutritionHero .macroCard b{font-size:clamp(10px,3.1vw,13px);white-space:nowrap;line-height:1.15}
+ #nutrition .nutritionHero .macroCard span{font-size:10px;line-height:1.15}
+ #nutrition .nutritionHero .macroTrack{height:3px;margin:1px 0 0}
+ #nutrition .pxFoodSections button{min-height:44px;padding:4px;font-size:11px}
+ #nutrition #pxFoodDayTools:not([open]){margin:0;padding:0 2px;border:0;background:none}
+ #nutrition #pxFoodDayTools summary{min-height:40px;font-size:12px}
+ #nutrition .pxMobileFoodAction{display:flex;align-items:center;justify-content:center;gap:7px}
+ #nutrition .foodMealMeta .pxMealAddIcon{min-height:44px;min-width:44px;padding:0;background:var(--soft);color:var(--accent2)}
+ #nutrition .foodMealGroup{margin-block:4px}
+ #nutrition .foodMealTitle{padding-block:0}
+ #daily .dailyShell>.panelHead .tiny,#daily .dailyOrderWater>.panelHead .tiny{display:none}
+ #daily #pxDailyWeek{margin-block:4px 6px}
+ #daily #pxDailyWeek button{min-height:44px;padding-block:4px}
+ #daily .dailyOrderReminders{order:5}
+ #daily .dailyOrderWater{order:6}
+ #daily .pxDailySupplementStats .stat{min-height:0;padding:5px 8px}
+ #daily .pxDailySupplementStats .stat b{font-size:18px}
+ #daily .dailyOrderReminders .panelHead{margin-block-end:5px}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -8345,11 +8404,23 @@ function setMacroUI(prefix,totals){
   });
 }
 
+function pxActionIcon(name){
+ const paths={
+  add:'M12 5v14M5 12h14',close:'m6 6 12 12M18 6 6 18',
+  recent:'M12 7v5l3 2M3.5 12a8.5 8.5 0 1 1 2.5 6M3.5 7v5h5',
+  favorite:'m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9Z',
+  barcode:'M4 7V4h3m10 0h3v3M4 17v3h3m10 0h3v-3M8 8v8m3-8v8m3-8v8m3-8v8',
+  check:'m5 12 4 4L19 6'
+ };
+ return '<svg class="pxActionIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+paths[name]+'"/></svg>';
+}
 function pxRenderCalorieDashboard(totals){
  const goal=Math.max(0,Number(nutritionTargets.calories)||0),food=Number(totals.calories)||0;
  $('pxCalorieGoal').textContent=String(Math.round(goal));$('pxCalorieFood').textContent=String(Math.round(food));
  $('pxCaloriesRemaining').textContent=goal>0?String(Math.round(goal-food)):'—';
- $('pxCalorieRing').style.setProperty('--progress',(goal>0?Math.max(0,Math.min(100,food/goal*100)):0)+'%');
+ const progress=(goal>0?Math.max(0,Math.min(100,food/goal*100)):0)+'%';
+ $('pxCalorieRing').style.setProperty('--progress',progress);
+ $('pxCalorieRing').parentElement.style.setProperty('--progress',progress);
 }
 function pxQuickMeal(meal){
  if(typeof pxRevealNavigationTarget==='function')pxRevealNavigationTarget($('foodQuickProduct'));
@@ -8415,7 +8486,7 @@ function renderNutrition(){
         <button type="button" class="pxMobileMealToggle" data-meal-toggle="${meal}" data-px-user="1" aria-expanded="${expanded}" aria-controls="pxMealRows-${meal}" ${rows.length?'':'disabled'}>
           <span data-meal-en="${mealLabel}" data-meal-ar="${ar}" data-meal-icon="${mealIcon}">${mealIcon} ${document.documentElement.lang==='ar'?ar:mealLabel}</span><small>${mealCals} <span>${document.documentElement.lang==='ar'?'سعرة':'kcal'}</span></small>
         </button>
-        <span class="foodMealMeta"><span class="tiny muted">${rows.length} item${rows.length===1?'':'s'}</span><span class="pill">${mealCals} kcal</span><button type="button" class="btn soft" onclick="pxQuickMeal('${meal}')">＋ Add food</button></span>
+        <span class="foodMealMeta"><span class="tiny muted">${rows.length} item${rows.length===1?'':'s'}</span><span class="pill">${mealCals} kcal</span><button type="button" class="btn soft pxMealAddIcon" onclick="pxQuickMeal('${meal}')">${pxActionIcon('add')}<span>${pxExplain('Add food','إضافة أكل')}</span></button></span>
       </div>
       <div class="pxMobileMealRows" id="pxMealRows-${meal}">${rows.map(foodLogCard).join('')}</div>
     </div>`;
@@ -10748,7 +10819,7 @@ function renderDaily(){
           <div class="reminderName">${esc(r.name)}</div>
           <div class="reminderMeta">${r.amount?'<bdi>'+esc(r.amount)+'</bdi>':''}${r.time?'<bdi class="reminderTime" dir="ltr">'+esc(r.time)+'</bdi>':''}</div>
         </div>
-        <button type="button" aria-pressed="${done}" class="btn ${done?'primary':'soft'}" onclick="toggleDailyDone('${esc(r.id)}')">${done?'✓ Done':'Mark done'}</button>
+        <button type="button" aria-pressed="${done}" class="btn ${done?'primary':'soft'}" onclick="toggleDailyDone('${esc(r.id)}')">${pxActionIcon('check')}<span>${done?'✓ Done':'Mark done'}</span></button>
       </div>
       <details class="pxReminderEdit"><summary>Edit reminder</summary><div class="reminderControls">
         <input aria-label="Supplement / reminder" value="${esc(r.name)}" onchange="editDailyReminder('${esc(r.id)}','name',this.value)">
@@ -13287,6 +13358,7 @@ function pxRenderLatestWeight(rows=progressPhotos()){
 }
 function pxWorkspaceLabels(){
  if(!$('pxDailyManagement'))return;const labels=[['pxDailyManagementTitle','Supplements & notification settings','إدارة المكملات وإعدادات التنبيهات'],['pxDailyListTitle','My supplements','مكملاتي'],['pxDailyManageButton','Manage','إدارة'],['pxDailyAddButton','Add','إضافة'],['pxProgressExtrasTitle','Measurements, calendar & personal records','القياسات والتقويم والأرقام الشخصية'],['pxProgressWeightJump','Body weight','وزن الجسم'],['pxProgressTrainingJump','Training progress','تقدّم التمرين'],['pxProgressMoreJump','More','المزيد']];labels.forEach(([id,en,ar])=>{if($(id))$(id).textContent=pxExplain(en,ar)});
+ const add=$('pxDailyAddButton');if(add)add.innerHTML=pxActionIcon('add')+'<span>'+pxExplain('Add','إضافة')+'</span>';
  const labels2=[['dailyDone','Done today','تم النهارده'],['dailyTotal','Supplements','المكملات']];labels2.forEach(([id,en,ar])=>{const span=$(id)?.parentElement.querySelector('span');if(span){span.dataset.pxUser='1';span.textContent=pxExplain(en,ar)}});
  const form=$('dailyAddForm');for(const [selector,en,ar] of [['h3','Add supplement','إضافة مكمل'],['.panelHead .tiny','Name and amount for your daily checklist.','الاسم والكمية لقائمتك اليومية.'],['.wide label','Supplement','المكمل'],['.dailyFormActions button:first-child','Save supplement','حفظ المكمل']]){const n=form.querySelector(selector);if(n){n.dataset.pxUser='1';n.textContent=pxExplain(en,ar)}}
  $('daily').querySelector('.dailyShell>.panelHead .tiny').textContent=pxExplain('Water and supplements, one simple checklist.','الماء والمكملات في قائمة يومية بسيطة.');$('daily').querySelector('.dailyShell>.panelHead .tiny').dataset.pxUser='1';
@@ -13306,6 +13378,7 @@ function pxRenderInsightQuestions(host,model,changedScope){
 }
 function pxInitDailyProgressWorkspace(){
  const shell=$('daily').querySelector('.dailyShell'),panel=shell.querySelector('.dailyOrderReminders'),head=panel.querySelector('.panelHead'),manage=pxWorkspaceNode('details',undefined,'pxWorkspaceDisclosure');manage.removeAttribute('data-px-user');manage.id='pxDailyManagement';const summary=pxWorkspaceNode('summary');summary.id='pxDailyManagementTitle';manage.append(summary);$('pxSettingsHub').append(manage);
+ shell.querySelector('.dailyOrderWater').before(panel);
  const banner=$('notifyBanner'),historyNote=shell.querySelector(':scope>.callout');if(banner)manage.append(banner);if(historyNote)manage.append(historyNote);manage.append(head);const list=pxWorkspaceNode('div');list.removeAttribute('data-px-user');list.id='pxDailyManageList';manage.append(list);
  const heading=pxWorkspaceNode('div',undefined,'panelHead'),title=pxWorkspaceNode('h3');title.id='pxDailyListTitle';const actions=pxWorkspaceNode('div',undefined,'dailyActions'),arrange=pxWorkspaceButton('Arrange','ترتيب',()=>{pxDailyArrange=!pxDailyArrange;renderDaily();$('pxDailyArrange').focus({preventScroll:true})});arrange.id='pxDailyArrange';const settings=pxWorkspaceButton('Manage','إدارة',pxDailyManage);settings.id='pxDailyManageButton';const add=shell.querySelector('.dailyToolbar button');if(add){add.dataset.pxUser='1';add.textContent=pxExplain('Add','إضافة');add.id='pxDailyAddButton';actions.append(add)}actions.append(arrange,settings);heading.append(title,actions);const orderStatus=pxWorkspaceNode('p');orderStatus.id='pxDailyOrderStatus';orderStatus.setAttribute('role','status');panel.prepend(heading,orderStatus);
  const filter=pxWorkspaceNode('div');filter.id='pxSupplementFilters';filter.setAttribute('role','group');
@@ -13326,7 +13399,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 <script id="px-compact-navigation">
 let pxNavigationScope=null,pxNavigationFocus=new Map(),pxRepeatFoodLimit=8,pxRepeatFoodScope=null,pxNavigationOpener=null,pxRepeatFoodOpener=null;
-function pxCheckNavigationScope(){const scope=pxSafetyScope();if(pxNavigationScope!==scope){pxNavigationScope=scope;pxNavigationFocus.clear();if(typeof pxSetMobileQuick==='function')pxSetMobileQuick(false);document.querySelectorAll('.pxSectionHidden').forEach(n=>n.classList.remove('pxSectionHidden'));document.querySelectorAll('.pxFocusNotice').forEach(n=>n.hidden=true);for(const id of ['pxPageSectionsDialog','pxRepeatFoodDialog']){const d=$(id);if(d?.open)d.close()}$('pxRepeatFoodList')?.replaceChildren();if($('pxRepeatFoodSearch'))$('pxRepeatFoodSearch').value='';pxNavigationOpener=null;pxRepeatFoodOpener=null;pxRepeatFoodScope=null}}
+function pxCheckNavigationScope(){const scope=pxSafetyScope();if(pxNavigationScope!==scope){pxNavigationScope=scope;pxNavigationFocus.clear();$('nutrition').removeAttribute('data-food-all');$('nutrition').querySelectorAll('.pxFoodRevealed').forEach(node=>node.classList.remove('pxFoodRevealed'));if(typeof pxSetMobileQuick==='function')pxSetMobileQuick(false);document.querySelectorAll('.pxSectionHidden').forEach(n=>n.classList.remove('pxSectionHidden'));document.querySelectorAll('.pxFocusNotice').forEach(n=>n.hidden=true);for(const id of ['pxPageSectionsDialog','pxRepeatFoodDialog']){const d=$(id);if(d?.open)d.close()}$('pxRepeatFoodList')?.replaceChildren();if($('pxRepeatFoodSearch'))$('pxRepeatFoodSearch').value='';pxNavigationOpener=null;pxRepeatFoodOpener=null;pxRepeatFoodScope=null}}
 function pxPageTargets(page){const root=$(page);if(!root)return [];let nodes;
  if(page==='nutrition')nodes=[...root.children].filter(n=>n.matches('.panel'));
  else if(page==='analytics')nodes=[root.querySelector('.progressOrderWeight'),root.querySelector('.progressOrderWeekly'),...($('pxProgressExtras')?[...$('pxProgressExtras').children].filter(n=>n.matches('.panel,.two')):[])];
@@ -13340,12 +13413,13 @@ function pxShowPageSection(page,id,focus=true){
  pxCheckNavigationScope();const targets=pxPageTargets(page),target=targets.find(t=>t.node.id===id);if(!target)return;
  targets.forEach(t=>t.node.classList.toggle('pxSectionHidden',focus&&t!==target));pxNavigationFocus.set(page,focus?id:null);
  let notice=$(page).querySelector(':scope>.pxFocusNotice');if(!notice){notice=pxWorkspaceNode('div',undefined,'pxFocusNotice');notice.append(pxWorkspaceNode('span'),pxWorkspaceButton('Show all sections','عرض كل الأقسام',()=>pxShowAllPageSections(page)));$(page).prepend(notice)}notice.hidden=!focus;notice.querySelector('span').textContent=target.label+(page==='nutrition'?' · '+pxInsightLtr($('nutritionDate').value):'');notice.querySelector('button').textContent=pxExplain('Show all sections','عرض كل الأقسام');
+ if(page==='nutrition')target.node.classList.add('pxFoodRevealed');
  pxRevealNavigationTarget(target.node,false);if(target.node.matches('details'))target.node.open=true;
  if(page==='nutrition'&&target.node.id==='pxFoodLibraryDetails'&&typeof pxRevealOptional==='function')pxRevealOptional('library');
  pxNavigationOpener=null;$('pxPageSectionsDialog')?.close();target.node.scrollIntoView({behavior:pxScrollBehavior(),block:'start'});let heading=target.node.matches('details')?target.node.querySelector('summary'):target.node.querySelector('h3,h4');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}pxMarkFoodSection();
 }
-function pxShowAllPageSections(page){pxNavigationFocus.set(page,null);pxPageTargets(page).forEach(t=>t.node.classList.remove('pxSectionHidden'));const notice=$(page)?.querySelector(':scope>.pxFocusNotice');if(notice)notice.hidden=true;pxMarkFoodSection();scrollTo({top:0,behavior:pxScrollBehavior()})}
-function pxRevealNavigationTarget(node,changeFocus=true){if(!node)return;const root=node.closest('.section');if(!root)return;const targets=pxPageTargets(root.id),chosen=targets.find(t=>t.node===node||t.node.contains(node));if(!chosen&&changeFocus&&pxNavigationFocus.get(root.id)&&targets.some(t=>node.contains(t.node)))pxShowAllPageSections(root.id);if(chosen&&changeFocus&&pxNavigationFocus.get(root.id)&&pxNavigationFocus.get(root.id)!==chosen.node.id){targets.forEach(t=>t.node.classList.toggle('pxSectionHidden',t!==chosen));pxNavigationFocus.set(root.id,chosen.node.id);const notice=root.querySelector(':scope>.pxFocusNotice');if(notice)notice.querySelector('span').textContent=chosen.label+(root.id==='nutrition'?' · '+pxInsightLtr($('nutritionDate').value):'')}for(let p=node;p&&p!==root;p=p.parentElement){if(root.id==='nutrition'&&p.matches('.nutritionOrderQuick')&&matchMedia('(max-width:600px)').matches)window.pxSetMobileQuick?.(true);p.classList.remove('pxSectionHidden');if(p.matches('details'))p.open=true;if(p.id==='pxWaterInputs'&&matchMedia('(max-width:600px)').matches)$('pxWaterAdjust').setAttribute('aria-expanded','true');if(p.classList.contains('pxOptionalHidden'))p.classList.remove('pxOptionalHidden')}pxMarkFoodSection()}
+function pxShowAllPageSections(page){if(page==='nutrition')$(page).setAttribute('data-food-all','');pxNavigationFocus.set(page,null);pxPageTargets(page).forEach(t=>t.node.classList.remove('pxSectionHidden'));const notice=$(page)?.querySelector(':scope>.pxFocusNotice');if(notice)notice.hidden=true;pxMarkFoodSection();scrollTo({top:0,behavior:pxScrollBehavior()})}
+function pxRevealNavigationTarget(node,changeFocus=true){if(!node)return;const root=node.closest('.section');if(!root)return;const targets=pxPageTargets(root.id),chosen=targets.find(t=>t.node===node||t.node.contains(node));if(!chosen&&changeFocus&&pxNavigationFocus.get(root.id)&&targets.some(t=>node.contains(t.node)))pxShowAllPageSections(root.id);if(root.id==='nutrition'&&chosen&&changeFocus)chosen.node.classList.add('pxFoodRevealed');if(chosen&&changeFocus&&pxNavigationFocus.get(root.id)&&pxNavigationFocus.get(root.id)!==chosen.node.id){targets.forEach(t=>t.node.classList.toggle('pxSectionHidden',t!==chosen));pxNavigationFocus.set(root.id,chosen.node.id);const notice=root.querySelector(':scope>.pxFocusNotice');if(notice)notice.querySelector('span').textContent=chosen.label+(root.id==='nutrition'?' · '+pxInsightLtr($('nutritionDate').value):'')}for(let p=node;p&&p!==root;p=p.parentElement){if(root.id==='nutrition'&&p.matches('.nutritionOrderQuick')&&matchMedia('(max-width:600px)').matches)window.pxSetMobileQuick?.(true);p.classList.remove('pxSectionHidden');if(p.matches('details'))p.open=true;if(p.id==='pxWaterInputs'&&matchMedia('(max-width:600px)').matches)$('pxWaterAdjust').setAttribute('aria-expanded','true');if(p.classList.contains('pxOptionalHidden'))p.classList.remove('pxOptionalHidden')}pxMarkFoodSection()}
 function pxMarkFoodSection(){if(!$('pxFoodSections'))return;document.querySelectorAll('#pxFoodSections [data-food-section]').forEach(b=>b.setAttribute('aria-pressed',String(pxNavigationFocus.get('nutrition')===b.dataset.foodSection)))}
 function pxRenderSectionNavigation(page=currentPage){if(!$('pxPageSectionsButton'))return;pxCheckNavigationScope();$('pxPageSectionsButton').hidden=page==='settings'||pxPageTargets(page).length<2;$('pxPageSectionsButton').textContent=pxExplain('Sections','الأقسام');$('pxPageSectionsButton').setAttribute('aria-label',pxExplain('Browse sections on this page','تصفح أقسام الصفحة'));pxMarkFoodSection()}
 function pxOpenPageSections(){
@@ -13588,11 +13662,12 @@ function pxSetMobileQuick(open){
  if(!opener)return;
  opener.closest('.nutritionOrderQuick').toggleAttribute('data-mobile-closed',!open);
  opener.setAttribute('aria-expanded',String(open));
- opener.textContent=open?pxExplain('Close food entry','إغلاق إضافة الأكل'):pxExplain('＋ Add food','＋ إضافة أكل');
+ opener.innerHTML=pxActionIcon(open?'close':'add')+'<span>'+pxExplain(open?'Close food entry':'Add food',open?'إغلاق إضافة الأكل':'إضافة أكل')+'</span>';
 }
 function pxLabelMobileFood(){
  const opener=$('pxMobileFoodAction');
  if(opener)pxSetMobileQuick(opener.getAttribute('aria-expanded')==='true');
+ for(const label of document.querySelectorAll('[data-food-tool-en]'))label.textContent=pxExplain(label.dataset.foodToolEn,label.dataset.foodToolAr);
  for(const label of $('foodDiaryList').querySelectorAll('[data-meal-en]')){
   label.textContent=label.dataset.mealIcon+' '+pxExplain(label.dataset.mealEn,label.dataset.mealAr);
   label.nextElementSibling.lastElementChild.textContent=pxExplain('kcal','سعرة');
@@ -13625,11 +13700,20 @@ function pxInitMobileFood(){
   field.scrollIntoView({block:'center',behavior:pxScrollBehavior()});
   field.focus({preventScroll:true});
  };
- tools.append(
-  pxWorkflowButton('Recent','الأخيرة',()=>browse('recent')),
-  pxWorkflowButton('Favorites','المفضلة',()=>browse('favorites')),
-  pxWorkflowButton('Scan barcode','مسح الباركود',openBarcodeScanner)
- );
+ for(const [icon,en,ar,action] of [
+  ['recent','Recent','الأخيرة',()=>browse('recent')],
+  ['favorite','Favorites','المفضلة',()=>browse('favorites')],
+  ['barcode','Scan barcode','مسح الباركود',openBarcodeScanner]
+ ]){
+  const button=pxWorkspaceButton(en,ar,action);
+  const label=document.createElement('span');
+  label.textContent=button.textContent;
+  label.dataset.foodToolEn=en;
+  label.dataset.foodToolAr=ar;
+  button.innerHTML=pxActionIcon(icon);
+  button.append(label);
+  tools.append(button);
+ }
  quick.querySelector('.panelHead').after(tools);
  // Keep existing direct-child layout and navigation selectors intact.
  quick.querySelector('.foodQuickGrid').id='pxMobileQuickContent';
