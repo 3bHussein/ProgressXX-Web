@@ -19,6 +19,11 @@ for(const lang of ['en','ar']){
   assert(await p.locator('.pxSettingsTile[aria-controls="pxSettingsActivity"]').isVisible());
   assert(cards.every(card=>card.fits&&card.left===cards[0].left&&card.height>=44&&card.height<88),lang+' '+width+' Settings tiles');
   assert(cards.every(card=>card.icon?.startsWith('#px-lucide-')&&(lang==='ar'?card.arrow!=='none':card.arrow==='none')));
+  const navIcons = await p.locator('.bottomNav .pxNavIcon').evaluateAll(icons => icons.map(icon => ({
+   legacy: getComputedStyle(icon.querySelector('.pxIconOriginal')).display,
+   mobile: getComputedStyle(icon.querySelector('.pxMobileIcon')).display
+  })));
+  assert(navIcons.length && navIcons.every(icon => icon.legacy === 'none' && icon.mobile === 'block'));
   const updates=p.locator('.pxSettingsTile[aria-controls="pxSettingsUpdates"]');
   await updates.click();
   assert(await p.locator('#pxSettingsUpdates').isVisible());
@@ -48,6 +53,12 @@ for(const lang of ['en','ar']){
 const ids=['home','log','analytics','nutrition','daily','calculators','intelligence','settings'];for(const width of [320,390,768,1280]){await p.setViewportSize({width,height:900});for(const id of ids){await p.evaluate(id=>go(id),id);await p.waitForTimeout(20);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,id+' RTL overflow '+width);assert.match(await p.locator('nav [data-page="'+id+'"]').textContent(),/[\u0600-\u06ff]/,id+' translated navigation')}}
 await p.evaluate(()=>{go('nutrition');$('nutritionDate').value='2026-10-14';renderNutrition();$('foodQuickProduct').value='qa-protein';$('foodQuickAmount').value='150';$('foodQuickAmount').dataset.changed='1';$('foodQuickMeal').value='Lunch'});await p.waitForTimeout(30);assert.equal(await p.locator('#foodQuickMeal').inputValue(),'Lunch');assert.equal(await p.locator('#foodQuickProduct option:checked').textContent(),'Protein');assert.equal(await p.evaluate(()=>$('fStatus').querySelector('option').value),'Completed');await p.evaluate(()=>addFoodToDiary());await p.waitForFunction(()=>window.qaFoodPayload&&pxFoodOutbox().length===0&&!pxFoodFlushing);assert.equal(await p.evaluate(()=>qaFoodPayload.meal),'Lunch');assert.equal(await p.evaluate(()=>foodLog[0].name),'Protein');assert.equal(await p.evaluate(()=>foodLog[0].calories),300);assert.match(await p.locator('#nCalories').textContent(),/300/);
 await p.evaluate(()=>{go('settings');pxShowSettingsCategory('pxSettingsHub','Preferences & tools');pxOpenSettings('pxSettingsHub')});assert.equal(await p.locator('#pxSettingsHub > details.pxSettingsCategory').getAttribute('open')!==null,true);const summary=p.locator('#pxSettingsHub > details.pxSettingsCategory > summary');await summary.focus();await p.keyboard.press('Enter');assert.equal(await p.locator('#pxSettingsHub > details.pxSettingsCategory').getAttribute('open'),null);await p.keyboard.press('Space');assert.equal(await p.locator('#pxSettingsHub > details.pxSettingsCategory').getAttribute('open')!==null,true);
+await p.setViewportSize({width:1280,height:900});
+const desktopNavIcons = await p.locator('.bottomNav .pxNavIcon').evaluateAll(icons => icons.map(icon => ({
+ legacy: getComputedStyle(icon.querySelector('.pxIconOriginal')).display,
+ mobile: getComputedStyle(icon.querySelector('.pxMobileIcon')).display
+})));
+assert(desktopNavIcons.length && desktopNavIcons.every(icon => icon.legacy !== 'none' && icon.mobile === 'none'));
 await p.evaluate(()=>{go('settings');pxShowSettingsCategory('pxLanguagePanel','Language')});await p.locator('#pxUILanguage').selectOption('en');assert.equal(await p.locator('html').getAttribute('dir'),'ltr');assert.equal(await p.locator('#pxLanguagePanel h3').textContent(),'Language & direction');assert.equal(await p.locator('#foodQuickMeal').inputValue(),'Lunch');await p.evaluate(()=>pxSetUILanguage('ar'));await p.reload({waitUntil:'domcontentloaded'});await p.locator('#pxEmail').waitFor({state:'visible'});assert.equal(await p.locator('html').getAttribute('dir'),'rtl');assert.equal(await p.locator('#pxUILanguage').inputValue(),'ar');
 await p.evaluate(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(){throw Error('Synthetic storage unavailable')};pxSetUILanguage('en');Storage.prototype.setItem=original});assert.equal(await p.locator('html').getAttribute('dir'),'ltr');assert.match(await p.locator('#pxLanguageStatus').textContent(),/will not survive reload/);assert.deepEqual(errors,[]);assert.equal(backend,0);console.log('PASS ['+engine+']: eight pages RTL at320/390/768/1280, reversible and persisted language, native keyboard Settings categories, stable protocol/user values, Arabic Food add=300kcal, denied preference storage, zero backend calls');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

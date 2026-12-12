@@ -2610,10 +2610,10 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
 </style>
 <style id="px-mobile-lucide">
 .pxLucideSymbols{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
-.pxMobileIcon{display:none}
+.pxMobileIcon,body .bottomNav .pxNavIcon>.pxMobileIcon{display:none}
 @media(max-width:760px){
- .pxIconOriginal{display:none}
- .pxMobileIcon{display:block;width:20px;height:20px;flex:none}
+ .pxIconOriginal,body .bottomNav .pxNavIcon>.pxIconOriginal{display:none}
+ .pxMobileIcon,body .bottomNav .pxNavIcon>.pxMobileIcon{display:block;width:20px;height:20px;flex:none}
  #settings .pxSettingsTileIcon{width:26px;height:26px;background:transparent;border-radius:0;color:var(--muted)}
  #settings .pxSettingsTile[aria-controls="pxSettingsActivity"] .pxSettingsTileIcon{background:transparent;color:var(--accent2,var(--cyan))}
  #settings .pxSettingsTileIcon .pxMobileIcon{width:19px;height:19px}
@@ -11268,7 +11268,7 @@ function renderDaily(){
           <div class="reminderName">${esc(r.name)}</div>
           <div class="reminderMeta">${r.amount?'<bdi>'+esc(r.amount)+'</bdi>':''}${r.time?'<bdi class="reminderTime" dir="ltr">'+esc(r.time)+'</bdi>':''}</div>
         </div>
-        <button type="button" aria-pressed="${done}" class="btn ${done?'primary':'soft'}" onclick="toggleDailyDone('${esc(r.id)}')">${pxActionIcon('check')}<span>${done?'✓ Done':'Mark done'}</span></button>
+        <button type="button" aria-pressed="${done}" class="btn ${done?'primary':'soft'}" onclick="toggleDailyDone('${esc(r.id)}')">${done?pxActionIcon('check'):''}<span>${done?'Done':'Mark done'}</span></button>
       </div>
       <details class="pxReminderEdit"><summary>Edit reminder</summary><div class="reminderControls">
         <input aria-label="Supplement / reminder" value="${esc(r.name)}" onchange="editDailyReminder('${esc(r.id)}','name',this.value)">
