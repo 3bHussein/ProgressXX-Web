@@ -14,23 +14,27 @@ for(const lang of ['en','ar']){
    fits:tile.scrollWidth<=tile.clientWidth,
    arrow:getComputedStyle(tile,'::after').transform
   })));
-  assert.equal(cards.length,8);
+  assert.equal(cards.length,6);
   assert(await p.locator('.pxSettingsTile[aria-controls="pxSettingsActivity"]').isVisible());
   assert(cards.every(card=>card.fits&&card.left===cards[0].left&&card.height>=44&&card.height<88),lang+' '+width+' Settings tiles');
   assert(cards.every(card=>lang==='ar'?card.arrow!=='none':card.arrow==='none'));
   const updates=p.locator('.pxSettingsTile[aria-controls="pxSettingsUpdates"]');
   await updates.click();
   assert(await p.locator('#pxSettingsUpdates').isVisible());
-  assert.match(await p.locator('#pxSettingsDetailTitle').textContent(),lang==='ar'?/آخر التحديثات/:/What’s new/);
+  assert.match(await p.locator('#pxSettingsDetailTitle').textContent(),lang==='ar'?/المساعدة والتحديثات/:/Help & updates/);
   await p.locator('.pxSettingsDetailBar button').click();
   assert(await updates.evaluate(el=>document.activeElement===el));
-  const tile=p.locator('.pxSettingsTile[aria-controls="pxLanguagePanel"]');
+  const tile=p.locator('.pxSettingsTile[aria-controls="pxSettingsHub"]');
   await tile.focus();
   await p.keyboard.press('Enter');
+  const language=p.locator('.pxSettingsChildLink[aria-controls="pxLanguagePanel"]');
+  await language.click();
   const heading=p.locator('#pxSettingsDetailTitle');
   assert.equal(await heading.evaluate(el=>el===document.activeElement),true);
   assert.equal(await p.locator('#pxUILanguage').isVisible(),true);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.locator('.pxSettingsDetailBar button').click();
+  assert(await language.evaluate(el=>document.activeElement===el));
   const back=p.getByRole('button',{name:lang==='ar'?'كل الإعدادات':'All settings',exact:true});
   const arrow=back.locator('.pxSettingsBackArrow');
   assert.equal(await arrow.getAttribute('aria-hidden'),'true');
