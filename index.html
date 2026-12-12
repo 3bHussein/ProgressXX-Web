@@ -2608,6 +2608,21 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
  #settings .pxSettingsSelected .actions>.btn,#settings .pxSettingsRecovery .actions>.btn{min-height:44px;max-width:100%;white-space:normal;text-align:start}
 }
 </style>
+<style id="px-mobile-lucide">
+.pxLucideSymbols{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+.pxMobileIcon{display:none}
+@media(max-width:760px){
+ .pxIconOriginal{display:none}
+ .pxMobileIcon{display:block;width:20px;height:20px;flex:none}
+ #settings .pxSettingsTileIcon{width:26px;height:26px;background:transparent;border-radius:0;color:var(--muted)}
+ #settings .pxSettingsTile[aria-controls="pxSettingsActivity"] .pxSettingsTileIcon{background:transparent;color:var(--accent2,var(--cyan))}
+ #settings .pxSettingsTileIcon .pxMobileIcon{width:19px;height:19px}
+ #settings .pxSettingsTile .pxMobileChevron,#settings .pxSettingsChildLink .pxMobileChevron{width:15px;height:15px;margin-inline-start:auto;color:var(--muted)}
+ #settings .pxSettingsTile::after{content:none}
+ #settings .pxSettingsChildLink{display:flex;align-items:center;gap:9px}
+ [dir="rtl"] #settings .pxMobileChevron{transform:scaleX(-1)}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -3413,6 +3428,99 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
 
 
 
+<!-- Lucide Static 0.468.0 | https://lucide.dev/license/
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+-->
+<svg class="pxLucideSymbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
+<symbol id="px-lucide-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+  <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+<symbol id="px-lucide-list-checks" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4" />
+  <path d="m3 7 2 2 4-4" />
+  <path d="M13 6h8" />
+  <path d="M13 12h8" />
+  <path d="M13 18h8" /></symbol>
+<symbol id="px-lucide-chart-no-axes-combined" viewBox="0 0 24 24"><path d="M12 16v5" />
+  <path d="M16 14v7" />
+  <path d="M20 10v11" />
+  <path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" />
+  <path d="M4 18v3" />
+  <path d="M8 14v7" /></symbol>
+<symbol id="px-lucide-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+  <path d="M7 2v20" />
+  <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" /></symbol>
+<symbol id="px-lucide-pill" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />
+  <path d="m8.5 8.5 7 7" /></symbol>
+<symbol id="px-lucide-calculator" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2" />
+  <line x1="8" x2="16" y1="6" y2="6" />
+  <line x1="16" x2="16" y1="14" y2="18" />
+  <path d="M16 10h.01" />
+  <path d="M12 10h.01" />
+  <path d="M8 10h.01" />
+  <path d="M12 14h.01" />
+  <path d="M8 14h.01" />
+  <path d="M12 18h.01" />
+  <path d="M8 18h.01" /></symbol>
+<symbol id="px-lucide-brain" viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" />
+  <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" />
+  <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4" />
+  <path d="M17.599 6.5a3 3 0 0 0 .399-1.375" />
+  <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5" />
+  <path d="M3.477 10.896a4 4 0 0 1 .585-.396" />
+  <path d="M19.938 10.5a4 4 0 0 1 .585.396" />
+  <path d="M6 18a4 4 0 0 1-1.967-.516" />
+  <path d="M19.967 17.484A4 4 0 0 1 18 18" /></symbol>
+<symbol id="px-lucide-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+  <circle cx="12" cy="12" r="3" /></symbol>
+<symbol id="px-lucide-circle-user-round" viewBox="0 0 24 24"><path d="M18 20a6 6 0 0 0-12 0" />
+  <circle cx="12" cy="10" r="4" />
+  <circle cx="12" cy="12" r="10" /></symbol>
+<symbol id="px-lucide-calendar-days" viewBox="0 0 24 24"><path d="M8 2v4" />
+  <path d="M16 2v4" />
+  <rect width="18" height="18" x="3" y="4" rx="2" />
+  <path d="M3 10h18" />
+  <path d="M8 14h.01" />
+  <path d="M12 14h.01" />
+  <path d="M16 14h.01" />
+  <path d="M8 18h.01" />
+  <path d="M12 18h.01" />
+  <path d="M16 18h.01" /></symbol>
+<symbol id="px-lucide-sliders-horizontal" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4" />
+  <line x1="10" x2="3" y1="4" y2="4" />
+  <line x1="21" x2="12" y1="12" y2="12" />
+  <line x1="8" x2="3" y1="12" y2="12" />
+  <line x1="21" x2="16" y1="20" y2="20" />
+  <line x1="12" x2="3" y1="20" y2="20" />
+  <line x1="14" x2="14" y1="2" y2="6" />
+  <line x1="8" x2="8" y1="10" y2="14" />
+  <line x1="16" x2="16" y1="18" y2="22" /></symbol>
+<symbol id="px-lucide-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+  <path d="M12 7v5l4 2" /></symbol>
+<symbol id="px-lucide-database-backup" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3" />
+  <path d="M3 12a9 3 0 0 0 5 2.69" />
+  <path d="M21 9.3V5" />
+  <path d="M3 5v14a9 3 0 0 0 6.47 2.88" />
+  <path d="M12 12v4h4" />
+  <path d="M13 20a5 5 0 0 0 9-3 4.5 4.5 0 0 0-4.5-4.5c-1.33 0-2.54.54-3.41 1.41L12 16" /></symbol>
+<symbol id="px-lucide-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" />
+  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+  <path d="M12 17h.01" /></symbol>
+<symbol id="px-lucide-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+</svg>
 <section id="settings" class="section">
 <div class="pxSettingsDirectory" aria-label="Settings categories">
  <div class="pxSettingsGroup">
@@ -13016,11 +13124,44 @@ function pxUpdateMobilePage(page){
  if(title)title.textContent=titles[page]||'ProgressX';if(description)description.textContent=descriptions[page]||'';
  if(date){const now=new Date();date.dateTime=localDateKey();date.textContent=now.toLocaleDateString(document.documentElement.lang==='ar'?'ar-EG':'en-GB',{day:'numeric',month:'short'});}
 }
+function pxMobileIcon(name){
+ const ns='http://www.w3.org/2000/svg';
+ const icon=document.createElementNS(ns,'svg');
+ icon.classList.add('pxMobileIcon');
+ for(const [key,value] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.75','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'})){
+  icon.setAttribute(key,value);
+ }
+ const use=document.createElementNS(ns,'use');
+ use.setAttribute('href','#px-lucide-'+name);
+ icon.append(use);
+ return icon;
+}
+function pxApplyMobileIcons(){
+ const nav={home:'house',log:'list-checks',analytics:'chart-no-axes-combined',nutrition:'utensils',daily:'pill',calculators:'calculator',intelligence:'brain',settings:'settings'};
+ const settings={pxSettingsAccount:'circle-user-round',pxSettingsSchedule:'calendar-days',pxSettingsHub:'sliders-horizontal',pxSettingsActivity:'history',pxSettingsBackup:'database-backup',pxSettingsUpdates:'circle-help'};
+ const decorate=(host,name)=>{
+  if(!host||!name||host.querySelector('.pxMobileIcon'))return;
+  const original=document.createElement('span');
+  original.className='pxIconOriginal';
+  original.append(...host.childNodes);
+  host.append(original,pxMobileIcon(name));
+  host.setAttribute('aria-hidden','true');
+ };
+ document.querySelectorAll('.bottomNav .navbtn').forEach(button=>decorate(button.querySelector('span:not(.label)'),nav[button.dataset.page]));
+ document.querySelectorAll('#settings :is(.pxSettingsTile,.pxSettingsChildLink)').forEach(button=>{
+  decorate(button.querySelector('.pxSettingsTileIcon'),settings[button.getAttribute('aria-controls')]);
+  if(button.querySelector('.pxMobileChevron'))return;
+  const chevron=pxMobileIcon('chevron-right');
+  chevron.classList.add('pxMobileChevron');
+  button.append(chevron);
+ });
+}
 function pxInitMobileDesign(){
  const navPaths={home:'M3 10 12 3l9 7v10H3Z M9 20v-7h6v7',log:'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1',analytics:'M3 3v18h18M6 16l5-5 4 3 6-9',nutrition:'M4 3v7c0 2 4 2 4 0V3M6 3v18M19 3c-5 2-5 10 0 10V3Zm0 10v8',daily:'M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Zm0 4v5l3 2',calculators:'M5 3h14v18H5ZM8 6h8M8 10h1M12 10h1M16 10h1M8 14h1M12 14h1M16 14h1M8 18h1M12 18h1M16 18h1',intelligence:'M12 3v18M12 5C5-1 0 10 5 12c-4 5 3 11 7 6M12 5c7-6 12 5 7 7 4 5-3 11-7 6M5 12l3-2m11 2-3-2',settings:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Zm3 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z'};
  document.querySelectorAll('.bottomNav .navbtn').forEach(button=>{const icon=button.querySelector('span:not(.label)');if(!icon||!navPaths[button.dataset.page])return;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','20');svg.setAttribute('height','20');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',navPaths[button.dataset.page]);svg.append(path);icon.replaceChildren(svg);icon.setAttribute('aria-hidden','true')});
  const settingsPaths=Object.fromEntries(['pxSettingsAccount','pxLanguagePanel','pxSettingsHub','pxSettingsActivity','pxSettingsBackup','pxSettingsSchedule'].map((id,i)=>[id,['M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 21v-3c0-6 16-6 16 0v3','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18',navPaths.settings,'M4 11a8 8 0 1 1 2 6M4 5v6h6M12 8v4l3 2','M4 8v12h16V8M3 4h18v4H3ZM9 12h6M12 12v5','M4 5h16v16H4ZM8 2v6M16 2v6M4 10h16M8 14h2M14 14h2'][i]]));
  document.querySelectorAll('#settings .pxSettingsTileIcon').forEach((icon)=>{const path=settingsPaths[icon.closest('.pxSettingsTile')?.getAttribute('aria-controls')];if(!path)return;icon.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';icon.setAttribute('aria-hidden','true')});
+ pxApplyMobileIcons();
  const names=['Calories / TDEE','Macro targets','1RM estimator','Plate calculator','Training volume','Progressive overload','Hydration target','Creatine guide','BMI','Navy body-fat estimate'];
  const grid=document.querySelector('#calculators .calcGrid');
  if(grid&&!document.getElementById('pxCalculatorShortcuts')){
