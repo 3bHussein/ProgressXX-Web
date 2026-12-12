@@ -12,12 +12,13 @@ for(const lang of ['en','ar']){
    height:tile.getBoundingClientRect().height,
    left:tile.getBoundingClientRect().left,
    fits:tile.scrollWidth<=tile.clientWidth,
-   arrow:getComputedStyle(tile,'::after').transform
+   arrow:getComputedStyle(tile.querySelector('.pxMobileChevron')).transform,
+   icon:tile.querySelector('.pxSettingsTileIcon .pxMobileIcon use')?.getAttribute('href')
   })));
   assert.equal(cards.length,6);
   assert(await p.locator('.pxSettingsTile[aria-controls="pxSettingsActivity"]').isVisible());
   assert(cards.every(card=>card.fits&&card.left===cards[0].left&&card.height>=44&&card.height<88),lang+' '+width+' Settings tiles');
-  assert(cards.every(card=>lang==='ar'?card.arrow!=='none':card.arrow==='none'));
+  assert(cards.every(card=>card.icon?.startsWith('#px-lucide-')&&(lang==='ar'?card.arrow!=='none':card.arrow==='none')));
   const updates=p.locator('.pxSettingsTile[aria-controls="pxSettingsUpdates"]');
   await updates.click();
   assert(await p.locator('#pxSettingsUpdates').isVisible());
