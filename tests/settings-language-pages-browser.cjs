@@ -23,7 +23,7 @@ for(const lang of ['en','ar']){
    legacy: getComputedStyle(icon.querySelector('.pxIconOriginal')).display,
    mobile: getComputedStyle(icon.querySelector('.pxMobileIcon')).display
   })));
-  assert(navIcons.length && navIcons.every(icon => icon.legacy === 'none' && icon.mobile === 'block'));
+  assert(navIcons.length && navIcons.every(icon => icon.legacy === 'none' && icon.mobile === 'block'), JSON.stringify(navIcons));
   const updates=p.locator('.pxSettingsTile[aria-controls="pxSettingsUpdates"]');
   await updates.click();
   assert(await p.locator('#pxSettingsUpdates').isVisible());
