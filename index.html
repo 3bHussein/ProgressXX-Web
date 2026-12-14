@@ -12327,13 +12327,16 @@ window.__legacyBoot=init;
  const gate=document.getElementById('pxCommercialGate'),status=document.getElementById('pxLoginMessage'),pill=document.getElementById('pxSyncPill');
  const browserStorage=window.localStorage;
  const DEVICE_SESSION_KEY=SESSION_KEY+':device';
- const DEVICE_WINDOW_MS=6*60*60*1000;
+ const DEVICE_WINDOW_MS=24*60*60*1000;
+ const deviceSessionIsCurrent=verifiedAt=>{
+  const age=Date.now()-verifiedAt;
+  return Number.isFinite(verifiedAt)&&verifiedAt>0&&age>=0&&age<DEVICE_WINDOW_MS;
+ };
  let localWorkspace=false,reconnectInFlight=false,signingOut=false,deviceVerifiedAt=0,authBusy=false;
  function readDeviceSession(){
   try{
    const record=JSON.parse(browserStorage.getItem(DEVICE_SESSION_KEY)||'null');
-   const age=Date.now()-record?.verifiedAt;
-   if(Number.isFinite(record?.verifiedAt)&&age>=0&&age<DEVICE_WINDOW_MS&&record.session?.refresh_token&&record.session?.user?.id&&typeof record.baseline==='string')return record;
+   if(deviceSessionIsCurrent(record?.verifiedAt)&&record.session?.refresh_token&&record.session?.user?.id&&typeof record.baseline==='string')return record;
   }catch{}
   return null;
  }
@@ -12551,10 +12554,10 @@ window.__legacyBoot=init;
   })();
   try{return await refreshInFlight}finally{refreshInFlight=null}
  }
- async function cloud(path,method='GET',body){
+ async function cloud(path,method='GET',body,timeout=method==='GET'?5500:20000){
   if(localWorkspace)throw Error('Cloud connection pending');
   if(Date.now()/1000 > (auth?.expires_at||0)-50)await refreshToken();
-  const response=await fetch(BASE+'/rest/v1/'+path,{signal:AbortSignal.timeout(method==='GET'?5500:20000),method,headers:{...headers(),...(method==='POST'?{'Prefer':'resolution=merge-duplicates,return=representation'}:{})},body:body?JSON.stringify(body):undefined});
+  const response=await fetch(BASE+'/rest/v1/'+path,{signal:AbortSignal.timeout(timeout),method,headers:{...headers(),...(method==='POST'?{'Prefer':'resolution=merge-duplicates,return=representation'}:{})},body:body?JSON.stringify(body):undefined});
   if(!response.ok){let error;try{error=await response.json()}catch{}throw Object.assign(Error(error?.message||'Sync error '+response.status),{status:response.status})}
   return response.status===204?null:response.json();
  }
@@ -12809,15 +12812,15 @@ window.__legacyBoot=init;
   if(changedHistory||changedDone)renderDailyHistory();
   return rows.length;
  };
- async function activate(next){
+ async function activate(next,verifiedAt){
   auth=next;
   if(!auth?.user?.id||!auth?.access_token)throw Error('Invalid account session');
   sessionStorage.setItem(SESSION_KEY,JSON.stringify(auth));account=auth.user.id;
   // Do not read unscoped legacy storage. Only load from the signed-in account.
-  const rows=await cloud('user_app_snapshots?select=payload&user_id=eq.'+encodeURIComponent(account)+'&limit=1');
+  const rows=await cloud('user_app_snapshots?select=payload&user_id=eq.'+encodeURIComponent(account)+'&limit=1','GET',undefined,2500);
   if(!Array.isArray(rows))throw Error('Invalid account snapshot response');
   const cloudValues=rows[0]?.payload||{};
-  snapshotBaseline=snapshotDigest(cloudValues);syncConflictHold=false;deviceVerifiedAt=Date.now();rememberDeviceSession();
+  snapshotBaseline=snapshotDigest(cloudValues);syncConflictHold=false;deviceVerifiedAt=verifiedAt;rememberDeviceSession();
   const pending=readPending(account);
   // An older local draft must never be blindly replayed after remote changes.
   let pendingRecord=null;
@@ -12858,19 +12861,20 @@ window.__legacyBoot=init;
    if(found)target.push(item.type==='product'?normalizeFoodProduct(found):found);
   }
   if(typeof window.__legacyBoot!=='function')throw Error('Original app did not initialize');
-  try{await window.__pxRestoreLegacySettings()}catch(err){tell('Legacy settings: '+err.message,true)}
-  try{await window.__pxLoadReminderArchive()}catch(err){tell('Reminders archive: '+err.message,true)}
-  // Daily reminder globals were initialized before sign-in, when account-scoped storage
-  // was unavailable. Rehydrate them after snapshot/archive recovery and before UI boot.
   dailyReminders=loadDailyReminders();
   await window.__legacyBoot();
+  gate.hidden=true;document.getElementById('pxAccountTools').hidden=false;
+  void finishAccountStartup(pending);
+ }
+ async function finishAccountStartup(pending){
+  try{await window.__pxRestoreLegacySettings()}catch(err){tell('Legacy settings: '+err.message,true)}
+  try{if(await window.__pxLoadReminderArchive()){dailyReminders=loadDailyReminders();renderDaily();renderNutritionHome()}}catch(err){tell('Reminders archive: '+err.message,true)}
   try{await window.__pxLoadDailyHistory()}catch(err){tell('Daily history refresh: '+err.message,true)}
   // The snapshot only stores the account UI state; the normalized workout table is
   // canonical history. Fetch it after login even if the snapshot contains one row.
   try{await startupWorkoutSync()}catch(err){tell('Workout history refresh: '+err.message,true)}
   if(pending)scheduleCloudSync();
   setTimeout(()=>window.__pxRefreshNutrition?.(true).catch(e=>tell('Food sync: '+e.message,true)),1500);
-  gate.hidden=true;document.getElementById('pxAccountTools').hidden=false;
   if(window.__pxBootRenderWarnings?.length)tell('Signed in · UI diagnostics: '+[...new Set(window.__pxBootRenderWarnings)].join(', '),true);
  }
  const loginForm=document.getElementById('pxLogin');
@@ -12906,7 +12910,7 @@ window.__legacyBoot=init;
    const data=await tokenRequest(signup?'signup':'token?grant_type=password',{
     email:document.getElementById('pxEmail').value.trim(),password:document.getElementById('pxPassword').value
    });
-   if(data.access_token)await activate(data);
+   if(data.access_token)await activate(data,Date.now());
    else if(signup){
     status.dataset.state='success';
     status.textContent=loginText('Check your email to confirm your account, then sign in.','افتح بريدك لتأكيد الحساب، وبعدها سجّل دخولك.');
@@ -12975,10 +12979,7 @@ window.__legacyBoot=init;
  }
  function lockDeviceSession(){
   forgetDeviceSession();
-  if(localWorkspace){location.reload();return}
-  auth=null;account=null;ready=false;gate.hidden=false;
-  status.dataset.state='error';
-  status.textContent=loginText('Session expired. Sign in again to restore your workspace.','انتهت الجلسة. سجّل دخولك تاني عشان تفتح حسابك.');
+  location.reload();
  }
  async function reconnectLocalWorkspace(){
   if(!localWorkspace||reconnectInFlight||!navigator.onLine||
@@ -13006,29 +13007,25 @@ window.__legacyBoot=init;
  window.addEventListener('storage',event=>{if(account&&event.key===DEVICE_SESSION_KEY&&!event.newValue){signingOut=true;deviceVerifiedAt=0;auth=null;sessionStorage.removeItem(SESSION_KEY);location.reload()}});
  window.addEventListener('online',()=>{if(localWorkspace){void reconnectLocalWorkspace();return}const label=document.getElementById('pxSettingsConnection');if(label)label.textContent='Connected';if(ready)void flush()});
  window.addEventListener('offline',()=>{const label=document.getElementById('pxSettingsConnection');if(label)label.textContent='Offline'});
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ready)void flush();else if(localWorkspace&&!readDeviceSession())lockDeviceSession()});
- setInterval(()=>{if(!localWorkspace)return;if(!readDeviceSession()){lockDeviceSession();return}if(!document.hidden)void reconnectLocalWorkspace()},15000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&ready)void flush();else if(ready&&!deviceSessionIsCurrent(deviceVerifiedAt))lockDeviceSession()});
+ setInterval(()=>{if(ready&&!deviceSessionIsCurrent(deviceVerifiedAt)){lockDeviceSession();return}if(localWorkspace&&!document.hidden)void reconnectLocalWorkspace()},15000);
  async function resumeDevice(){
-  let previous=null;try{previous=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null')}catch{}
   const device=readDeviceSession();
-  previous=previous||device?.session;
-  if(!previous?.refresh_token||!previous.user?.id)return;
-  const compatible=device?.session.user.id===previous.user.id?device:null;
-  if(!navigator.onLine){if(compatible)await openLocalWorkspace(compatible);return}
-  auth=previous;
+  if(!device){
+   sessionStorage.removeItem(SESSION_KEY);
+   return;
+  }
+  if(!navigator.onLine){await openLocalWorkspace(device);return}
+  auth=device.session;
+  deviceVerifiedAt=device.verifiedAt;
+  snapshotBaseline=device.baseline;
   status.dataset.state='pending';
   status.textContent=loginText('Restoring your session…','جاري استرجاع الجلسة…');
   try{
-   if(!(Number(auth.expires_at)>Date.now()/1000+50)){
-    await refreshToken();
-    // Rotation must be retained even when the following snapshot request fails.
-    const fresh=readDeviceSession();
-    if(fresh&&fresh.session.user.id===auth.user.id){deviceVerifiedAt=fresh.verifiedAt;snapshotBaseline=fresh.baseline;rememberDeviceSession()}
-   }
-   await activate(auth);
+   await activate(auth,device.verifiedAt);
   }catch(error){
    const fallback=readDeviceSession();
-   if(transientConnection(error)&&fallback?.session.user.id===previous.user.id){await openLocalWorkspace(fallback);return}
+   if(transientConnection(error)&&fallback?.session.user.id===device.session.user.id){await openLocalWorkspace(fallback);return}
    if([400,401,403].includes(error?.status)){lockDeviceSession();return}
    reportAccountLoginError(error);gate.hidden=false;ready=false;auth=null;account=null;
   }
