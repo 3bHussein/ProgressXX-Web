@@ -2458,6 +2458,52 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
  body.pxPrintingReport>#pxWeeklyReportDialog::backdrop{display:none}
  body.pxPrintingReport .pxReportControls{display:none!important}
 }
+
+#pxWeeklyReportDialog{width:min(800px,calc(100% - 24px));padding:0;border-radius:18px;max-height:92dvh;background:var(--bg)}
+#pxWeeklyReportDialog .pxReportControls{position:sticky;top:0;z-index:2;background:var(--card);padding:10px 14px;border-block-end:1px solid var(--line)}
+#pxWeeklyReportDialog .pxReportControls h2{margin:0 0 7px;font-size:18px}
+#pxWeeklyReportDialog .pxReportControls label{display:block;color:var(--muted);font-size:11px;margin:0}
+.pxReportWeekPicker{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;margin-block:3px 7px}
+#pxWeeklyReportDialog #pxReportDate{margin:0;min-height:44px;width:100%;min-width:0;text-align:center;font-size:16px}
+#pxWeeklyReportDialog .pxReportWeekPicker button{width:44px;height:44px;padding:0;font-size:20px}
+#pxWeeklyReportDialog[dir="rtl"] .pxReportWeekPicker button{transform:scaleX(-1)}
+#pxWeeklyReportActions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0}
+#pxWeeklyReportActions button{min-height:44px;padding:5px 4px;font-size:11px;line-height:1.2;white-space:normal}
+#pxWeeklyReportBody{padding:12px 14px 18px}
+.pxWorkoutReport{color:var(--text,#17263c);line-height:1.42}
+.pxWorkoutReport .pxReportHeader{border-inline-start:4px solid var(--accent2);padding:9px 11px;background:var(--card2);border-radius:10px;gap:4px}
+.pxWorkoutReport .pxReportHeader h2{font-size:clamp(18px,4.5vw,26px);line-height:1.18}
+.pxWorkoutReport .pxReportDates,.pxReportThrough{font-size:12px;color:var(--muted)}
+.pxReportStats{gap:7px;margin:9px 0 13px}
+.pxReportStat,.pxReportMetric{padding:8px 9px;background:var(--card2);border:1px solid var(--line);border-radius:10px}
+.pxReportStat strong,.pxReportMetric dd{font-size:18px;line-height:1.2;font-weight:750;font-variant-numeric:tabular-nums}
+.pxReportStat span,.pxReportMetric dt,.pxReportMetric small{font-size:11px;color:var(--muted);line-height:1.25}
+.pxReportDay{margin:9px 0 12px}
+.pxReportDay h3{justify-content:space-between;padding:7px 9px;margin:0;background:var(--soft);border:1px solid var(--line);border-radius:9px;font-size:13px}
+.pxReportExercise{margin-block:4px;padding:7px 9px;border-radius:8px}
+.pxReportExercise h4{font-size:13px}
+.pxReportExercise small{font-size:11px}
+.pxReportSets{margin-block:4px 0;gap:4px}
+.pxReportSets bdi{padding:3px 5px;background:var(--soft);font-size:11px;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
+.pxReportNotes{font-size:11px;line-height:1.4}
+.pxReportAppendix{border:0;padding:0;margin-block:13px 0;color:inherit}
+.pxReportMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:7px 0;gap:6px}
+.pxReportMetric{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pxReportMetric dd{margin:0}
+.pxReportCoverage{margin-block:6px!important;color:var(--muted);font-size:11px}
+.pxReportEmpty{padding:10px;border:1px dashed var(--line);border-radius:9px;color:var(--muted);font-size:12px}
+@media(max-width:600px){
+ #pxWeeklyReportDialog{position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0}
+ #pxWeeklyReportDialog .pxReportControls{padding-inline:10px}
+ #pxWeeklyReportBody{padding-inline:10px;padding-block-end:calc(14px + env(safe-area-inset-bottom,0px))}
+}
+@media print{
+ .pxWorkoutReport{--text:#17263c;--soft:#f0f4fa;--card2:#fff;--line:#bdcad9;--muted:#425369;--accent2:#3456b5;font-size:10pt}
+ #pxWeeklyReportBody{padding:0}
+ .pxReportHeader,.pxReportStats,.pxReportMetrics,.pxReportExercise{break-inside:avoid}
+ .pxReportDay h3{break-after:avoid}
+ body.pxPrintingReport>#pxWeeklyReportDialog{height:auto!important;max-height:none!important;border:0}
+}
 </style>
 <style>
 #pxProgressReportEntry{order:-1;margin:0}
@@ -14343,7 +14389,7 @@ function pxInitFoodWorkflow(){
    pxRenderFoodBatch();
  });
  const optional=pxWorkflowDetails('pxOptionalSections','Choose visible sections','اختار الأقسام الظاهرة');optional.classList.add('panel');optional.append(pxWorkflowNode('p'),pxWorkflowNode('div',undefined,'pxWorkflowChecks'));$('pxSettingsAppearance').append(optional);
- const dialog=pxWorkflowNode('dialog',undefined,'pxReportDialog');dialog.id='pxWeeklyReportDialog';dialog.dataset.pxUser='1';dialog.innerHTML='<div class="pxReportControls"><h2></h2><label for="pxReportDate"></label><input id="pxReportDate" type="date" style="max-width:100%;min-height:44px"><div class="actions" id="pxWeeklyReportActions"></div></div><div id="pxWeeklyReportBody" class="pxWorkoutReport"></div>';document.body.append(dialog);$('pxWeeklyReportActions').append(pxWorkflowButton('Print / save PDF','طباعة / حفظ PDF',()=>{document.body.classList.add('pxPrintingReport');window.print();document.body.classList.remove('pxPrintingReport')}),pxWorkflowButton('Download HTML','نزّل HTML',pxDownloadWeeklyReport),pxWorkflowButton('Share / download text','مشاركة / تنزيل نص',pxShareWeeklyReport),pxWorkflowButton('Close','إغلاق',()=>dialog.close()));$('pxReportDate').onchange=pxRenderWeeklyReport;dialog.addEventListener('close',()=>{document.body.classList.remove('pxPrintingReport');pxReportReturn?.focus?.({preventScroll:true})});
+ const dialog=pxWorkflowNode('dialog',undefined,'pxReportDialog');dialog.id='pxWeeklyReportDialog';dialog.setAttribute('aria-labelledby','pxWeeklyReportTitle');dialog.dataset.pxUser='1';dialog.innerHTML='<div class="pxReportControls"><h2 id="pxWeeklyReportTitle"></h2><label for="pxReportDate"></label><div class="pxReportWeekPicker"><button type="button" class="btn soft" id="pxReportPrevWeek" onclick="pxChangeReportWeek(-1)">‹</button><input id="pxReportDate" type="date"><button type="button" class="btn soft" id="pxReportNextWeek" onclick="pxChangeReportWeek(1)">›</button></div><div class="actions" id="pxWeeklyReportActions"></div></div><div id="pxWeeklyReportBody" class="pxWorkoutReport"></div>';document.body.append(dialog);$('pxWeeklyReportActions').append(pxWorkflowButton('Print / save PDF','طباعة / حفظ PDF',()=>{document.body.classList.add('pxPrintingReport');window.print();document.body.classList.remove('pxPrintingReport')}),pxWorkflowButton('Download HTML','نزّل HTML',pxDownloadWeeklyReport),pxWorkflowButton('Share / download text','مشاركة / تنزيل نص',pxShareWeeklyReport),pxWorkflowButton('Close','إغلاق',()=>dialog.close()));$('pxReportDate').onchange=pxRenderWeeklyReport;dialog.addEventListener('close',()=>{document.body.classList.remove('pxPrintingReport');pxReportReturn?.focus?.({preventScroll:true})});
  document.addEventListener('click',event=>{const action=event.target.closest?.('button')?.getAttribute('onclick')||'';for(let i=0;i<4;i++)if(action.includes('pxInsightGroup'+i))pxRevealOptional('insights'+i)},true);
  pxRenderFoodWorkflow();
 }
@@ -14360,19 +14406,32 @@ function pxRenderOptionalSections(){const d=$('pxOptionalSections');if(!d)return
 function pxWeeklyReportModel(date=localDateKey()){if(!pxCalendarDate(date,localDateKey()))return null;const start=pxCalendarWeekStart(date),end=shiftDateKey(start,6),through=end>localDateKey()?localDateKey():end;const within=row=>pxCalendarDate(row.date,localDateKey())&&row.date>=start&&row.date<=through;const dedupe=rows=>{const seen=new Set();return rows.slice().reverse().filter(row=>{const id=String(row.id||'');if(id&&seen.has(id))return false;if(id)seen.add(id);return true}).reverse()};const workoutRows=dedupe(data).map(row=>({...row,reportDate:workoutDateKey(row.date)})).filter(row=>row.reportDate>=start&&row.reportDate<=through).sort((a,b)=>pxWorkoutChronological(b,a));const workouts=workoutRows.filter(r=>String(r.status).toLowerCase()==='completed'),foods=dedupe(foodLog).filter(within),good=foods.filter(r=>['calories','protein','carbs','fat'].every(k=>r[k]!==null&&r[k]!==''&&Number.isFinite(Number(r[k]))&&Number(r[k])>=0)),days=new Set(good.map(r=>r.date)).size;const finiteSum=k=>{const total=good.reduce((n,r)=>n+Number(r[k]),0);return Number.isFinite(total)?total:null};return {start,end,through,workoutRows,workouts:workouts.length,trainingDays:new Set(workouts.map(r=>r.reportDate)).size,foodDays:days,foodEntries:good.length,excludedFoods:foods.length-good.length,averageCalories:days&&finiteSum('calories')!==null?finiteSum('calories')/days:null,averageProtein:days&&finiteSum('protein')!==null?finiteSum('protein')/days:null,weight:pxWeightWindow(pxValidWeightRows(progressPhotos(),localDateKey()).rows,start,through)}}
 function pxReportText(model){if(!model)return pxExplain('Choose a valid date, no later than today.','اختار تاريخًا صالحًا حتى اليوم.');const weight=model.weight;return [pxExplain('ProgressXX weekly report','تقرير ProgressXX الأسبوعي'),model.start+' → '+model.through,pxExplain('Training days','أيام التمرين')+': '+model.trainingDays,pxExplain('Completed exercise entries','سجلات التمارين المكتملة')+': '+model.workouts,pxExplain('Days with food records','أيام فيها تسجيل أكل')+': '+model.foodDays,pxExplain('Average calories on logged days','متوسط السعرات في الأيام المسجلة')+': '+(model.averageCalories===null?'—':Math.round(model.averageCalories)+' kcal'),pxExplain('Average protein on logged days','متوسط البروتين في الأيام المسجلة')+': '+(model.averageProtein===null?'—':Math.round(model.averageProtein)+' g'),pxExplain('Weekly weight mean','متوسط الوزن الأسبوعي')+': '+(weight?.days?weight.mean+' kg · '+weight.days+' '+pxExplain('measured days','أيام قياس'):'—'),pxExplain('Excluded food entries with missing/invalid nutrients','سجلات أكل مستبعدة لقيم ناقصة أو غير صالحة')+': '+model.excludedFoods,pxExplain('Missing days are unknown, not zero intake or missed training. Current targets are not used to judge past weeks. Weight describes measurements, not body fat.','الأيام غير المسجلة غير معروفة، وليست أكلًا صفرًا أو تمرينًا فائتًا. الأهداف الحالية لا تُستخدم للحكم على أسابيع سابقة. الوزن يصف القياسات وليس دهون الجسم.'),pxExplain('Next step: review missing records before drawing conclusions or changing a plan.','الخطوة التالية: راجع التسجيلات الناقصة قبل الاستنتاج أو تغيير الخطة.')].join('\n')}
 function pxOpenWeeklyReport(){const d=$('pxWeeklyReportDialog');if(!d)return;pxReportReturn=document.activeElement;$('pxReportDate').value=localDateKey();$('pxReportDate').max=localDateKey();pxRenderWeeklyReport();d.showModal()}
+function pxChangeReportWeek(offset){
+ const input=$('pxReportDate'),model=pxWeeklyReportModel(input.value);
+ if(!model)return;
+ const date=shiftDateKey(model.start,offset*7);
+ if(date>localDateKey())return;
+ input.value=date;pxRenderWeeklyReport();
+}
 function pxRenderWeeklyReport(){
  const dialog=$('pxWeeklyReportDialog'),body=$('pxWeeklyReportBody');
  if(!dialog)return;
  dialog.dir=document.documentElement.dir;
  dialog.querySelector('h2').textContent=pxExplain('Weekly workout report','تقرير تمارين الأسبوع');
- dialog.querySelector('label').textContent=pxExplain('Choose a day in the report week','اختار يومًا داخل أسبوع التقرير');
+ dialog.querySelector('label').textContent=pxExplain('Report week','أسبوع التقرير');
+ $('pxReportPrevWeek').setAttribute('aria-label',pxExplain('Previous week','الأسبوع السابق'));
+ $('pxReportNextWeek').setAttribute('aria-label',pxExplain('Next week','الأسبوع التالي'));
  const model=pxWeeklyReportModel($('pxReportDate').value);
+ $('pxReportPrevWeek').disabled=!model;
+ $('pxReportNextWeek').disabled=!model||shiftDateKey(model.start,7)>localDateKey();
  for(const button of $('pxWeeklyReportActions').querySelectorAll('button:not(:last-child)'))button.disabled=!model;
  body.replaceChildren();
  if(!model){body.append(pxWorkflowNode('p',pxReportText(model)));return;}
  const header=pxWorkflowNode('header',undefined,'pxReportHeader');
- const dates=pxWorkflowNode('bdi',model.start+' → '+model.through,'pxReportDates');
- header.append(pxWorkflowNode('h2',pxExplain('ProgressXX · Weekly workouts','ProgressXX · تمارين الأسبوع')),dates);
+ const format=date=>pxHistoryDate(date,{day:'numeric',month:'short',year:'numeric'});
+ const dates=pxWorkflowNode('bdi',format(model.start)+' – '+format(model.end),'pxReportDates');
+ header.append(pxWorkflowNode('h2',pxExplain('ProgressXX · Weekly review','ProgressXX · مراجعة الأسبوع')),dates);
+ if(model.through<model.end)header.append(pxWorkflowNode('small',pxExplain('Records through ','السجلات حتى ')+format(model.through),'pxReportThrough'));
  const stats=pxWorkflowNode('div',undefined,'pxReportStats');
  for(const [label,value] of [[pxExplain('Training days','أيام التمرين'),model.trainingDays],[pxExplain('Completed exercises','تمارين مكتملة'),model.workouts],[pxExplain('With notes','بملاحظات'),model.workoutRows.filter(row=>splitWorkoutNotes(row.notes).notes.trim()).length]]){
    const card=pxWorkflowNode('div',undefined,'pxReportStat');
@@ -14389,7 +14448,7 @@ function pxRenderWeeklyReport(){
  for(const rows of days.values()){
    const section=pxWorkflowNode('section',undefined,'pxReportDay');
    const heading=pxWorkflowNode('h3',rows[0].day||pxExplain('Workout','التمرين'));
-   const date=pxWorkflowNode('time',rows[0].reportDate);date.dateTime=rows[0].reportDate;date.dir='ltr';
+   const date=pxWorkflowNode('time',format(rows[0].reportDate));date.dateTime=rows[0].reportDate;
    heading.append(date);section.append(heading);
    for(const row of rows){
      const card=pxWorkflowNode('article',undefined,'pxReportExercise');
@@ -14414,10 +14473,26 @@ function pxRenderWeeklyReport(){
    }
    body.append(section);
  }
- if(!days.size)body.append(pxWorkflowNode('p',pxExplain('No dated workout entries this week.','مفيش تمارين بتاريخ مسجّل في الأسبوع ده.')));
+ if(!days.size)body.append(pxWorkflowNode('p',pxExplain('No dated workout entries this week.','مفيش تمارين بتاريخ مسجّل في الأسبوع ده.'),'pxReportEmpty'));
  const appendix=pxWorkflowNode('section',undefined,'pxReportAppendix');
  appendix.append(pxWorkflowNode('h3',pxExplain('Nutrition & weight summary','ملخص التغذية والوزن')));
- for(const line of pxReportText(model).split('\n').slice(4))appendix.append(pxWorkflowNode('p',line));
+ const metrics=pxWorkflowNode('dl',undefined,'pxReportMetrics');
+ const fields=[
+   [pxExplain('Days with food records','أيام تسجيل الأكل'),model.foodDays],
+   [pxExplain('Average calories','متوسط السعرات'),model.averageCalories===null?'—':Math.round(model.averageCalories)+' kcal',pxExplain('On logged days','في الأيام المسجلة')],
+   [pxExplain('Average protein','متوسط البروتين'),model.averageProtein===null?'—':Math.round(model.averageProtein)+' g',pxExplain('On logged days','في الأيام المسجلة')],
+   [pxExplain('Average weight','متوسط الوزن'),model.weight?.days?model.weight.mean+' kg':'—',model.weight?.days?model.weight.days+' '+pxExplain('measured days','أيام قياس'):'']
+ ];
+ for(const [label,value,note] of fields){
+   const tile=pxWorkflowNode('div',undefined,'pxReportMetric'),definition=pxWorkflowNode('dd');
+   definition.append(pxWorkflowNode('bdi',String(value)));
+   tile.append(pxWorkflowNode('dt',label),definition);
+   if(note)tile.append(pxWorkflowNode('small',note));
+   metrics.append(tile);
+ }
+ appendix.append(metrics);
+ if(model.excludedFoods)appendix.append(pxWorkflowNode('p',pxExplain('Food entries excluded for missing or invalid values: ','سجلات أكل استُبعدت بسبب قيم ناقصة أو غير صالحة: ')+model.excludedFoods,'pxReportCoverage'));
+ appendix.append(pxWorkflowNode('p',pxExplain('Missing days are unknown. Averages use recorded days only.','الأيام اللي مفيهاش تسجيل تعتبر غير معروفة. المتوسطات بتتحسب من الأيام المسجلة فقط.'),'pxReportCoverage'));
  body.append(appendix);
 }
 function pxDownloadWeeklyReport(){
@@ -14426,13 +14501,26 @@ function pxDownloadWeeklyReport(){
  pxRenderWeeklyReport();
  const lang=document.documentElement.lang==='ar'?'ar':'en',dir=lang==='ar'?'rtl':'ltr';
  const css=$('px-workout-report-style').textContent;
- const base=':root{--soft:#eef2f8;--card2:white;--line:#ccd6e5;--muted:#475569;--accent2:#3456b5}body{max-width:760px;padding:20px;margin:auto;font:15px/1.55 system-ui,sans-serif;color:#17263c;background:#f6f8fc}button{font:inherit;min-height:44px;padding-inline:12px;margin-block-end:12px}@media print{body{padding:0;background:#fff}button{display:none}}';
+ const base=':root{--text:#17263c;--soft:#eef2f8;--card2:#fff;--line:#ccd6e5;--muted:#475569;--accent2:#3456b5}body{max-width:780px;padding:12px;margin:auto;font:15px/1.45 system-ui,sans-serif;color:var(--text);background:#f6f8fc}.pxReportExportTools{display:flex;justify-content:flex-end;margin-block-end:10px}.pxReportExportTools button{font:inherit;font-weight:650;min-height:44px;padding-inline:12px;color:var(--text);background:#fff;border:1px solid var(--line);border-radius:10px}@page{margin:12mm}@media print{body{padding:0;background:#fff;max-width:none}.pxReportExportTools{display:none}}';
  const button=pxExplain('Print / save PDF','طباعة / حفظ PDF');
- const html='<!doctype html><html lang="'+lang+'" dir="'+dir+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ProgressXX · '+model.start+'</title><style>'+base+css+'</style><button type="button" onclick="window.print()">'+button+'</button><main class="pxWorkoutReport">'+$('pxWeeklyReportBody').innerHTML+'</main></html>';
+ const html='<!doctype html><html lang="'+lang+'" dir="'+dir+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ProgressXX · '+model.start+'</title><style>'+base+css+'</style><div class="pxReportExportTools"><button type="button" onclick="window.print()">'+button+'</button></div><main class="pxWorkoutReport">'+$('pxWeeklyReportBody').innerHTML+'</main></html>';
  const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
  const anchor=document.createElement('a');anchor.href=url;anchor.download='ProgressXX-week-'+model.start+'.html';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-async function pxShareWeeklyReport(){const model=pxWeeklyReportModel($('pxReportDate').value);if(!model)return;const text=pxReportText(model);if(navigator.share){try{await navigator.share({title:'ProgressXX '+model.start,text});return}catch(e){if(e.name==='AbortError')return}}const blob=new Blob([text],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ProgressXX-week-'+model.start+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function pxReportShareText(model){
+ const lines=[pxReportText(model)];
+ let prior='';
+ for(const row of model.workoutRows){
+  const group=[row.reportDate,row.day].filter(Boolean).join(' · ');
+  if(group!==prior){lines.push('',group);prior=group}
+  lines.push('• '+[row.exercise,row.status,workoutDisplayTime(row)].filter(Boolean).join(' · '));
+  if(String(row.performance||'').trim())lines.push('  '+row.performance);
+  const note=splitWorkoutNotes(row.notes).notes.trim();
+  if(note)lines.push(...note.split('\n').map(line=>'  '+line));
+ }
+ return lines.join('\n');
+}
+async function pxShareWeeklyReport(){const model=pxWeeklyReportModel($('pxReportDate').value);if(!model)return;const text=pxReportShareText(model);if(navigator.share){try{await navigator.share({title:'ProgressXX '+model.start,text});return}catch(e){if(e.name==='AbortError')return}}const blob=new Blob([text],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ProgressXX-week-'+model.start+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function pxRenderFoodWorkflow(){if(!$('pxPortionTools'))return;const scope=pxSafetyScope();if(pxWorkflowUIScope!==scope){pxWorkflowUIScope=scope;pxBatchSelection.clear();if($('pxWeeklyReportDialog')?.open)$('pxWeeklyReportDialog').close();$('pxWeeklyReportBody')?.replaceChildren();for(const id of ['pxPortionName','pxPortionBase','pxPortionMessage'])if($(id)){if('value' in $(id))$(id).value='';else $(id).textContent=''}}pxRenderPortionTools();pxRenderPortionManager();pxRenderFoodBatch();pxRenderOptionalSections();pxRenderLibraryArchive();const button=$('pxWeeklyReportButton');if(button)button.textContent=pxExplain('Weekly report / share','التقرير الأسبوعي / مشاركة');document.querySelectorAll('[data-px-workflow-en]').forEach(el=>el.textContent=pxExplain(el.dataset.pxWorkflowEn,el.dataset.pxWorkflowAr));if($('pxBatchMeal'))[...$('pxBatchMeal').options].forEach(o=>o.textContent=o.value?pxExplain(o.value,PX_UI_AR[o.value]||o.value):'—')}
 pxInitFoodWorkflow();
 </script>
