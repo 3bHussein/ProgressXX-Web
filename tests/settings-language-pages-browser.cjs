@@ -52,7 +52,31 @@ for(const lang of ['en','ar']){
 }
 const ids=['home','log','analytics','nutrition','daily','calculators','intelligence','settings'];for(const width of [320,390,768,1280]){await p.setViewportSize({width,height:900});for(const id of ids){await p.evaluate(id=>go(id),id);await p.waitForTimeout(20);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,id+' RTL overflow '+width);assert.match(await p.locator('nav [data-page="'+id+'"]').textContent(),/[\u0600-\u06ff]/,id+' translated navigation')}}
 await p.evaluate(()=>{go('nutrition');$('nutritionDate').value='2026-10-14';renderNutrition();$('foodQuickProduct').value='qa-protein';$('foodQuickAmount').value='150';$('foodQuickAmount').dataset.changed='1';$('foodQuickMeal').value='Lunch'});await p.waitForTimeout(30);assert.equal(await p.locator('#foodQuickMeal').inputValue(),'Lunch');assert.equal(await p.locator('#foodQuickProduct option:checked').textContent(),'Protein');assert.equal(await p.evaluate(()=>$('fStatus').querySelector('option').value),'Completed');await p.evaluate(()=>addFoodToDiary());await p.waitForFunction(()=>window.qaFoodPayload&&pxFoodOutbox().length===0&&!pxFoodFlushing);assert.equal(await p.evaluate(()=>qaFoodPayload.meal),'Lunch');assert.equal(await p.evaluate(()=>foodLog[0].name),'Protein');assert.equal(await p.evaluate(()=>foodLog[0].calories),300);assert.match(await p.locator('#nCalories').textContent(),/300/);
-await p.evaluate(()=>{go('settings');pxShowSettingsCategory('pxSettingsHub','Preferences & tools');pxOpenSettings('pxSettingsHub')});assert.equal(await p.locator('#pxSettingsHub > details.pxSettingsCategory').getAttribute('open')!==null,true);const summary=p.locator('#pxSettingsHub > details.pxSettingsCategory > summary');await summary.focus();await p.keyboard.press('Enter');assert.equal(await p.locator('#pxSettingsHub > details.pxSettingsCategory').getAttribute('open'),null);await p.keyboard.press('Space');assert.equal(await p.locator('#pxSettingsHub > details.pxSettingsCategory').getAttribute('open')!==null,true);
+await p.setViewportSize({width:320,height:820});
+await p.evaluate(()=>{go('settings');pxOpenSettings('pxSettingsHub');$('pxAccountTools').hidden=false});
+const rows=p.locator('#pxSettingsHub .pxPreferenceRow');
+assert.equal(await rows.count(),4);
+assert(await rows.evaluateAll(items=>items.every(item=>item.getBoundingClientRect().height>=44&&item.scrollWidth<=item.clientWidth&&item.querySelectorAll('svg').length===2)));
+const notifications=p.locator('#pxNotificationsLink');
+await notifications.press('Enter');
+assert(await p.locator('#pxNotifyEnabled').isVisible());
+assert(await p.locator('#pxQuietStart').isVisible());
+await p.locator('.pxSettingsDetailBar button').press('Space');
+assert(await notifications.evaluate(row=>row===document.activeElement));
+await p.locator('#pxSupplementsLink').press('Enter');
+assert(await p.locator('#pxDailyManagement').evaluate(details=>details.open));
+const accountColors=await p.evaluate(()=>{
+ const html=document.documentElement,initial=html.dataset.theme;
+ const colors=theme=>{
+  html.dataset.theme=theme;
+  const styles=id=>getComputedStyle($(id));
+  return ['pxAccountTools','pxSyncNow','pxLogout'].map(id=>[styles(id).backgroundColor,styles(id).color]);
+ };
+ const light=colors('light'),dark=colors('dark');html.dataset.theme=initial;
+ $('pxAccountTools').hidden=true;
+ return {light,dark};
+});
+for(let i=0;i<3;i++){assert.notEqual(accountColors.light[i][0],accountColors.dark[i][0]);assert.notEqual(accountColors.light[i][1],accountColors.dark[i][1]);}
 await p.setViewportSize({width:1280,height:900});
 const desktopNavIcons = await p.locator('.bottomNav .navbtn[data-page] > span:first-child').evaluateAll(icons => icons.map(icon => ({
  legacy: getComputedStyle(icon.querySelector('.pxIconOriginal')).display,
