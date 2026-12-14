@@ -3042,7 +3042,7 @@ html[data-theme="light"] #pxAccountTools #pxSyncNow{background:color-mix(in srgb
       <button type="button" class="btn soft" id="pxLogFiltersToggle" aria-expanded="false" aria-controls="pxLogFilterSheet" aria-haspopup="dialog" onclick="pxToggleLogFilters()"></button>
     </div>
     <div id="pxLogFilterAnchor"></div>
-    <dialog id="pxLogFilterSheet" aria-labelledby="pxLogSheetTitle" onclick="if(event.target===this)pxCloseLogFilters()" onclose="pxRestoreLogFilters()"><div class="pxLogSheetHead"><h3 id="pxLogSheetTitle"></h3><button type="button" class="btn primary" id="pxLogSheetDone" onclick="pxCloseLogFilters()"></button></div></dialog>
+    <dialog id="pxLogFilterSheet" aria-labelledby="pxLogSheetTitle" onclick="if(event.target===this)pxCloseLogFilters()" oncancel="event.preventDefault();pxCloseLogFilters()" onclose="pxRestoreLogFilters()"><div class="pxLogSheetHead"><h3 id="pxLogSheetTitle"></h3><button type="button" class="btn primary" id="pxLogSheetDone" onclick="pxCloseLogFilters()"></button></div></dialog>
     <div class="pxLogFilterBar" id="pxLogFilterBar"><div class="logSearchBar">
       <select id="weekFilter" aria-label="Filter workouts by week"><option value="">All weeks</option></select>
       <select id="statusFilter" aria-label="Filter workouts by status"><option value="">All status</option><option>Completed</option><option>Skipped</option><option>Uncertain</option><option>No data</option></select>
@@ -5073,14 +5073,18 @@ function pxToggleLogFilters(){
 }
 function pxCloseLogFilters(){
   const sheet=$('pxLogFilterSheet');
-  if(sheet?.open)sheet.close();
+  if(!sheet?.open)return;
+  sheet.close();
+  pxRestoreLogFilters();
 }
 function pxRestoreLogFilters(){
   const panel=$('pxLogFilterBar'),button=$('pxLogFiltersToggle');
+  if(panel.parentElement!==$('pxLogFilterSheet'))return;
+  const focus=document.activeElement;
   $('pxLogFilterAnchor').after(panel);
   panel.removeAttribute('data-open');
   button.setAttribute('aria-expanded','false');
-  if($('log').classList.contains('active'))button.focus({preventScroll:true});
+  if($('log').classList.contains('active')&&(focus===document.body||$('pxLogFilterSheet').contains(focus)))button.focus({preventScroll:true});
 }
 function pxPaintLogFilters(){
   const button=$('pxLogFiltersToggle');
