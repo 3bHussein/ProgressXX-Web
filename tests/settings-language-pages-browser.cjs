@@ -65,14 +65,15 @@ await p.locator('.pxSettingsDetailBar button').press('Space');
 assert(await notifications.evaluate(row=>row===document.activeElement));
 await p.locator('#pxSupplementsLink').press('Enter');
 assert(await p.locator('#pxDailyManagement').evaluate(details=>details.open));
-const accountColors=await p.evaluate(()=>{
+const accountColors=await p.evaluate(async()=>{
  const html=document.documentElement,initial=html.dataset.theme;
- const colors=theme=>{
+ const colors=async theme=>{
   html.dataset.theme=theme;
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   const styles=id=>getComputedStyle($(id));
   return ['pxAccountTools','pxSyncNow','pxLogout'].map(id=>[styles(id).backgroundColor,styles(id).color]);
  };
- const light=colors('light'),dark=colors('dark');html.dataset.theme=initial;
+ const light=await colors('light'),dark=await colors('dark');html.dataset.theme=initial;
  $('pxAccountTools').hidden=true;
  return {light,dark};
 });
