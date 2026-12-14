@@ -55,10 +55,10 @@ const assert=require('node:assert/strict');
   assert.deepEqual(errors,[],'Unhandled browser errors during session restore');
   // An expired session must renew using its refresh token before loading account data.
   await page.evaluate(()=>{
-   const key='pxx_commercial_auth_preview_v1';
-   const session=JSON.parse(sessionStorage.getItem(key));
-   session.expires_at=Math.floor(Date.now()/1000)-120;
-   sessionStorage.setItem(key,JSON.stringify(session));
+   const key='pxx_commercial_auth_preview_v1:device';
+   const record=JSON.parse(localStorage.getItem(key));
+   record.session.expires_at=Math.floor(Date.now()/1000)-120;
+   localStorage.setItem(key,JSON.stringify(record));
   });
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#pxCommercialGate')?.hidden===true&&window.__pxCommercialReady?.()===true,null,{timeout:20000});
@@ -89,10 +89,10 @@ const assert=require('node:assert/strict');
   // When refresh fails, the private workspace stays locked without erasing stored user data.
   failRefresh=true;
   await page.evaluate(()=>{
-   const key='pxx_commercial_auth_preview_v1';
-   const session=JSON.parse(sessionStorage.getItem(key));
-   session.expires_at=Math.floor(Date.now()/1000)-120;
-   sessionStorage.setItem(key,JSON.stringify(session));
+   const key='pxx_commercial_auth_preview_v1:device';
+   const record=JSON.parse(localStorage.getItem(key));
+   record.session.expires_at=Math.floor(Date.now()/1000)-120;
+   localStorage.setItem(key,JSON.stringify(record));
   });
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>/Session expired/i.test(document.querySelector('#pxLoginMessage')?.textContent||''),null,{timeout:15000});
