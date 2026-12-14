@@ -2668,6 +2668,37 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
 @media(max-width:360px){#home #pxHomeWeight{gap:8px;padding:11px}#pxHomeWeightForm button{padding-inline:8px}}
 </style>
 <style id="px-visibility-rules">#pxHomeNutrition,#pxHomeMore{display:none!important}</style>
+
+<style id="px-preferences-mobile">
+#pxAccountTools{background:var(--card);color:var(--text);border-color:var(--line);border-radius:16px}
+#pxAccountTools button{background:var(--soft);color:var(--text);border:1px solid var(--line);border-radius:10px}
+#pxAccountTools #pxSyncNow{background:color-mix(in srgb,var(--accent2) 13%,var(--card));color:var(--text);border-color:color-mix(in srgb,var(--accent2) 35%,var(--line))}
+#settings #pxSettingsHub{padding:0;overflow:hidden}
+#settings #pxSettingsHub .pxPreferenceRow{display:grid;grid-template-columns:32px minmax(0,1fr) 16px;gap:11px;align-items:center;width:100%;min-height:56px;margin:0;padding:9px 13px;text-align:start;color:var(--text);background:var(--card);border:0;border-radius:0;box-shadow:none;transform:none}
+#settings #pxSettingsHub .pxPreferenceRow+.pxPreferenceRow{border-block-start:1px solid var(--line)}
+#settings #pxSettingsHub .pxPreferenceRow:hover,#settings #pxSettingsHub .pxPreferenceRow:active{background:var(--soft)}
+#settings #pxSettingsHub .pxPreferenceRow:focus-visible{outline:2px solid var(--accent2);outline-offset:-3px}
+#pxSettingsHub .pxPreferenceIcon{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,var(--accent2) 12%,var(--card));color:var(--accent2)}
+#pxSettingsHub .pxPreferenceIcon svg{width:18px;height:18px}
+#pxSettingsHub .pxPreferenceArrow{display:grid;place-items:center;color:var(--muted)}
+#pxSettingsHub .pxPreferenceArrow svg{width:15px;height:15px}
+[dir="rtl"] #pxSettingsHub .pxPreferenceArrow svg{transform:scaleX(-1)}
+#settings #pxSettingsNotifications{padding:14px}
+#pxSettingsNotifications .pxNotificationRows{display:grid;gap:0}
+#pxSettingsNotifications .pxNotificationRows>label{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;min-height:52px;margin:0;padding-block:6px;color:var(--text);font-size:14px}
+#pxSettingsNotifications .pxNotificationRows>label+label{border-block-start:1px solid var(--line)}
+#pxSettingsNotifications input[type="time"]{width:auto;min-width:0;max-width:100%;min-height:44px;margin:0;font-size:16px}
+#pxSettingsNotifications input[type="checkbox"]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--accent2)}
+#pxSettingsNotifications>p{margin-block:10px 0}
+#settings #pxSettingsSupplements{padding:12px}
+#settings #pxSettingsSupplements #pxDailyManagement{margin:0}
+#settings #pxSettingsAppearance #pxOptionalSections{margin-block-start:12px}
+@media(max-width:600px){
+ #settings.pxSettingsDetailMode>.pxSettingsDetailBar{background:transparent;border:0;box-shadow:none;padding:0;gap:8px;margin-block-end:10px}
+ #settings .pxSettingsDetailBar>button{background:transparent;border:0;box-shadow:none;padding-inline:8px;max-width:46%;overflow-wrap:anywhere}
+ #settings .pxSettingsDetailBar h3{font-size:19px;line-height:1.2}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -3597,6 +3628,8 @@ SOFTWARE.
 <symbol id="px-lucide-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" />
   <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
   <path d="M12 17h.01" /></symbol>
+<symbol id="px-lucide-language"><path d="m5 8 6 6m-7 0 6-6 2-3M2 5h12M7 2h1m14 20-5-10-5 10m2-4h6"/></symbol>
+<symbol id="px-lucide-bell"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></symbol>
 <symbol id="px-lucide-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
 </svg>
 <section id="settings" class="section">
@@ -3648,19 +3681,28 @@ SOFTWARE.
     <div id="syncCenterLast" class="callout" style="margin-top:10px">Last sync: —</div>
   </details>
 </div>
-<div class="settingsGrid"><div class="panel" id="pxSettingsHub"><div class="panelHead"><h3>Preferences & device tools</h3></div>
-<button type="button" class="btn soft pxSettingsChildLink" aria-controls="pxLanguagePanel" onclick="pxOpenSettingsChild('pxLanguagePanel','pxSettingsHub',this)">Language</button>
-
-<button type="button" id="pxAppearanceLink" class="btn soft pxSettingsChildLink" aria-controls="pxSettingsAppearance" onclick="pxOpenSettingsChild('pxSettingsAppearance','pxSettingsHub',this)">Appearance</button>
-
-<details><summary>🔔 Notification Preferences</summary><label><input id="pxNotifyEnabled" type="checkbox" onchange="pxSaveNotificationPrefs()"> Enable app reminder alerts</label><label class="tiny muted">Quiet hours start</label><input id="pxQuietStart" type="time" onchange="pxSaveNotificationPrefs()"><label class="tiny muted">Quiet hours end</label><input id="pxQuietEnd" type="time" onchange="pxSaveNotificationPrefs()"><p class="tiny muted">Preferences are stored locally. Quiet hours are applied to supported in-app alerts; OS notifications depend on browser and Android permissions.</p></details>
+<div class="settingsGrid"><div class="panel" id="pxSettingsHub" data-px-settings-flat>
+  <button type="button" class="btn soft pxSettingsChildLink pxPreferenceRow" aria-controls="pxLanguagePanel" onclick="pxOpenSettingsChild('pxLanguagePanel','pxSettingsHub',this)"><span class="pxPreferenceIcon" data-preference-icon="language" aria-hidden="true"></span><span class="pxPreferenceLabel">Language</span><span class="pxPreferenceArrow" data-preference-icon="chevron-right" aria-hidden="true"></span></button>
+  <button type="button" id="pxAppearanceLink" class="btn soft pxSettingsChildLink pxPreferenceRow" aria-controls="pxSettingsAppearance" onclick="pxOpenSettingsChild('pxSettingsAppearance','pxSettingsHub',this)"><span class="pxPreferenceIcon" data-preference-icon="sliders-horizontal" aria-hidden="true"></span><span class="pxPreferenceLabel">Appearance</span><span class="pxPreferenceArrow" data-preference-icon="chevron-right" aria-hidden="true"></span></button>
+  <button type="button" id="pxNotificationsLink" class="btn soft pxSettingsChildLink pxPreferenceRow" aria-controls="pxSettingsNotifications" onclick="pxOpenSettingsChild('pxSettingsNotifications','pxSettingsHub',this)"><span class="pxPreferenceIcon" data-preference-icon="bell" aria-hidden="true"></span><span class="pxPreferenceLabel"></span><span class="pxPreferenceArrow" data-preference-icon="chevron-right" aria-hidden="true"></span></button>
+  <button type="button" id="pxSupplementsLink" class="btn soft pxSettingsChildLink pxPreferenceRow" aria-controls="pxSettingsSupplements" onclick="pxOpenSettingsChild('pxSettingsSupplements','pxSettingsHub',this)"><span class="pxPreferenceIcon" data-preference-icon="pill" aria-hidden="true"></span><span class="pxPreferenceLabel">Supplements</span><span class="pxPreferenceArrow" data-preference-icon="chevron-right" aria-hidden="true"></span></button>
 </div>
+<div class="panel" id="pxSettingsNotifications" data-px-settings-flat>
+  <div class="pxNotificationRows">
+    <label for="pxNotifyEnabled"><span>Enable app reminder alerts</span><input id="pxNotifyEnabled" type="checkbox" onchange="pxSaveNotificationPrefs()"></label>
+    <label for="pxQuietStart"><span>Quiet hours start</span><input id="pxQuietStart" type="time" onchange="pxSaveNotificationPrefs()"></label>
+    <label for="pxQuietEnd"><span>Quiet hours end</span><input id="pxQuietEnd" type="time" onchange="pxSaveNotificationPrefs()"></label>
+  </div>
+  <p class="tiny muted">Preferences are stored locally. Quiet hours are applied to supported in-app alerts; OS notifications depend on browser and Android permissions.</p>
+</div>
+<div class="panel" id="pxSettingsSupplements" data-px-settings-flat></div>
   <div class="panel" id="pxSettingsAppearance">
+    <details><summary id="pxThemeOptionsLabel">Theme, text & accent</summary><div class="panel"><div class="panelHead"><h3>🎨 Appearance & personalization</h3></div><p class="tiny muted">Customize appearance without changing workout or nutrition history.</p><label class="tiny muted" for="pxAccent">Accent color</label><select id="pxAccent" onchange="pxApplyAppearance()"><option value="default">Original</option><option value="violet">Violet</option><option value="emerald">Emerald</option><option value="rose">Rose</option></select><label class="tiny muted" for="pxAppLabel">App title</label><input id="pxAppLabel" maxlength="32" placeholder="ProgressXX" oninput="pxApplyAppearance()"><div class="actions" style="margin-top:10px"><button class="btn soft" onclick="pxResetAppearance()">Reset appearance</button></div><label class="tiny muted">Theme</label><select id="pxThemeMode" onchange="pxSaveAdvancedAppearance()"><option value="keep">Use current theme</option><option value="dark">Dark</option><option value="light">Light</option><option value="system">Follow system</option></select><label class="tiny muted">Text size</label><select id="pxFontScale" onchange="pxSaveAdvancedAppearance()"><option value="100">Normal</option><option value="110">Large</option><option value="120">Extra large</option></select><label class="tiny muted">Layout density</label><select id="pxDensity" onchange="pxSaveAdvancedAppearance()"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div></details>
     <p id="pxVisibilityIntro" class="pxVisibilityIntro">Choose the sections you want to see on each page.</p>
     <div id="pxVisibilityOptions" data-px-user="1"></div>
     <button type="button" id="pxVisibilityReset" class="btn soft" onclick="pxSaveVisibility({})">Restore default sections</button>
     <p id="pxVisibilityStatus" role="status"></p>
-    <details><summary id="pxThemeOptionsLabel">Theme, text & accent</summary><div class="panel"><div class="panelHead"><h3>🎨 Appearance & personalization</h3></div><p class="tiny muted">Customize appearance without changing workout or nutrition history.</p><label class="tiny muted" for="pxAccent">Accent color</label><select id="pxAccent" onchange="pxApplyAppearance()"><option value="default">Original</option><option value="violet">Violet</option><option value="emerald">Emerald</option><option value="rose">Rose</option></select><label class="tiny muted" for="pxAppLabel">App title</label><input id="pxAppLabel" maxlength="32" placeholder="ProgressXX" oninput="pxApplyAppearance()"><div class="actions" style="margin-top:10px"><button class="btn soft" onclick="pxResetAppearance()">Reset appearance</button></div><label class="tiny muted">Theme</label><select id="pxThemeMode" onchange="pxSaveAdvancedAppearance()"><option value="keep">Use current theme</option><option value="dark">Dark</option><option value="light">Light</option><option value="system">Follow system</option></select><label class="tiny muted">Text size</label><select id="pxFontScale" onchange="pxSaveAdvancedAppearance()"><option value="100">Normal</option><option value="110">Large</option><option value="120">Extra large</option></select><label class="tiny muted">Layout density</label><select id="pxDensity" onchange="pxSaveAdvancedAppearance()"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div></details>
+
   </div>
   <div class="panel" id="pxSettingsActivity">
     <div class="panelHead"><h3>Activity &amp; recovery</h3></div>
@@ -6046,6 +6088,7 @@ function pxShowSettingsCategory(id,title,opener=null){
  panel.classList.add('pxSettingsSelected');
  if(id==='pxSettingsActivity')pxRenderActivity();
  if(id==='pxSettingsAppearance')pxRenderVisibilityOptions();
+ if(id==='pxSettingsSupplements'&&$('pxDailyManagement'))$('pxDailyManagement').open=true;
  if(id==='pxSettingsBackup')document.getElementById('pxSettingsSnapshots')?.classList.add('pxSettingsSelected');
  if(id==='pxSettingsAdvanced')for(const target of ['pxSettingsHealth','pxSettingsRepair'])document.getElementById(target)?.classList.add('pxSettingsSelected');
  const detail=panel.querySelector(':scope > details.pxSettingsCategory');if(detail)detail.open=true;
@@ -6202,10 +6245,10 @@ function pxRenderActivity(){
  };
  show(40);
 }
-function pxOpenSettings(id){const panel=document.getElementById(id);const category=panel?.querySelector(':scope > details.pxSettingsCategory');if(category)category.open=true;panel?.scrollIntoView({behavior:pxScrollBehavior(),block:'start'})}
+function pxOpenSettings(id){if(id==='pxSettingsHub'){pxShowSettingsCategory(id,pxExplain('Preferences','التفضيلات'));return}const panel=document.getElementById(id);const category=panel?.querySelector(':scope > details.pxSettingsCategory');if(category)category.open=true;panel?.scrollIntoView({behavior:pxScrollBehavior(),block:'start'})}
 function pxInitSettingsInterface(){
  for(const panel of document.querySelectorAll('#settings .panel')){
-  if(panel.id==='pxSettingsAppearance'||panel.id==='pxSettingsAccount'||panel.id==='pxLanguagePanel'||panel.id==='pxSettingsUpdates'||panel.id==='pxSettingsAdvanced'||panel.querySelector(':scope > .pxSettingsCategory'))continue;
+  if(panel.hasAttribute('data-px-settings-flat')||panel.id==='pxSettingsAppearance'||panel.id==='pxSettingsAccount'||panel.id==='pxLanguagePanel'||panel.id==='pxSettingsUpdates'||panel.id==='pxSettingsAdvanced'||panel.querySelector(':scope > .pxSettingsCategory'))continue;
   const heading=panel.querySelector('.panelHead h3');if(!heading)continue;
   const category=document.createElement('details');category.className='pxSettingsCategory';const summary=document.createElement('summary');summary.textContent=heading.textContent;
   const content=document.createElement('div');content.className='pxSettingsCategoryBody';heading.hidden=true;
@@ -13295,7 +13338,7 @@ function pxApplyMobileIcons(){
  document.querySelectorAll('.bottomNav .navbtn').forEach(button=>decorate(button.querySelector('span:not(.label)'),nav[button.dataset.page]));
  document.querySelectorAll('#settings :is(.pxSettingsTile,.pxSettingsChildLink)').forEach(button=>{
   decorate(button.querySelector('.pxSettingsTileIcon'),settings[button.getAttribute('aria-controls')]);
-  if(button.querySelector('.pxMobileChevron'))return;
+  if(button.matches('.pxPreferenceRow')||button.querySelector('.pxMobileChevron'))return;
   const chevron=pxMobileIcon('chevron-right');
   chevron.classList.add('pxMobileChevron');
   button.append(chevron);
@@ -13951,7 +13994,7 @@ function pxInitFoodWorkflow(){
    if(batch.open)document.querySelectorAll('#foodDiaryList .pxMobileMealToggle:not(:disabled)').forEach(button=>pxSetMobileMeal(button,true));
    pxRenderFoodBatch();
  });
- const optional=pxWorkflowDetails('pxOptionalSections','Choose visible sections','اختار الأقسام الظاهرة');optional.classList.add('panel');optional.append(pxWorkflowNode('p'),pxWorkflowNode('div',undefined,'pxWorkflowChecks'));$('pxSettingsHub').append(optional);
+ const optional=pxWorkflowDetails('pxOptionalSections','Choose visible sections','اختار الأقسام الظاهرة');optional.classList.add('panel');optional.append(pxWorkflowNode('p'),pxWorkflowNode('div',undefined,'pxWorkflowChecks'));$('pxSettingsAppearance').append(optional);
  const dialog=pxWorkflowNode('dialog',undefined,'pxReportDialog');dialog.id='pxWeeklyReportDialog';dialog.dataset.pxUser='1';dialog.innerHTML='<div class="pxReportControls"><h2></h2><label for="pxReportDate"></label><input id="pxReportDate" type="date" style="max-width:100%;min-height:44px"><div class="actions" id="pxWeeklyReportActions"></div></div><div id="pxWeeklyReportBody" class="pxWorkoutReport"></div>';document.body.append(dialog);$('pxWeeklyReportActions').append(pxWorkflowButton('Print / save PDF','طباعة / حفظ PDF',()=>{document.body.classList.add('pxPrintingReport');window.print();document.body.classList.remove('pxPrintingReport')}),pxWorkflowButton('Download HTML','نزّل HTML',pxDownloadWeeklyReport),pxWorkflowButton('Share / download text','مشاركة / تنزيل نص',pxShareWeeklyReport),pxWorkflowButton('Close','إغلاق',()=>dialog.close()));$('pxReportDate').onchange=pxRenderWeeklyReport;dialog.addEventListener('close',()=>{document.body.classList.remove('pxPrintingReport');pxReportReturn?.focus?.({preventScroll:true})});
  document.addEventListener('click',event=>{const action=event.target.closest?.('button')?.getAttribute('onclick')||'';for(let i=0;i<4;i++)if(action.includes('pxInsightGroup'+i))pxRevealOptional('insights'+i)},true);
  pxRenderFoodWorkflow();
@@ -14133,7 +14176,7 @@ function pxMoveDaily(id,direction){
  $('pxDailyOrderStatus').textContent='';dailyReminders=next;renderDaily();scheduleReminderConfigSync();scheduleDailyStateSync();const card=[...$('dailyReminderGrid').children].find(n=>n.dataset.dailyId===id);(card?.querySelector('[data-move="'+direction+'"]:not(:disabled)')||card?.querySelector('.pxDailyMove button:not(:disabled)'))?.focus({preventScroll:true});
 }
 function pxOpenProgressReference(selector){go('analytics');const details=$('pxProgressExtras');if(details)details.open=true;const target=$('analytics').querySelector(selector);if(target){if(typeof pxRevealNavigationTarget==='function')pxRevealNavigationTarget(target);target.scrollIntoView({behavior:pxScrollBehavior(),block:'start'});const h=target.querySelector('h3');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}}
-function pxDailyManage(){go('settings');pxShowSettingsCategory('pxSettingsHub','Preferences & tools');const d=$('pxDailyManagement');d.open=true;d.scrollIntoView({behavior:pxScrollBehavior(),block:'start'});d.querySelector('summary').focus({preventScroll:true})}
+function pxDailyManage(){go('settings');pxShowSettingsCategory('pxSettingsSupplements',pxExplain('Supplements','المكملات'));const d=$('pxDailyManagement');d.open=true;d.scrollIntoView({behavior:pxScrollBehavior(),block:'start'});d.querySelector('summary').focus({preventScroll:true})}
 function pxApplySupplementFilter(){
  const filter=$('pxSupplementFilters'),empty=$('pxSupplementEmpty');
  if(!filter||!empty)return;
@@ -14195,7 +14238,7 @@ function pxRenderInsightQuestions(host,model,changedScope){
  pxApplyInsightQuestion(host,pxInsightQuestion);
 }
 function pxInitDailyProgressWorkspace(){
- const shell=$('daily').querySelector('.dailyShell'),panel=shell.querySelector('.dailyOrderReminders'),head=panel.querySelector('.panelHead'),manage=pxWorkspaceNode('details',undefined,'pxWorkspaceDisclosure');manage.removeAttribute('data-px-user');manage.id='pxDailyManagement';const summary=pxWorkspaceNode('summary');summary.id='pxDailyManagementTitle';manage.append(summary);$('pxSettingsHub').append(manage);
+ const shell=$('daily').querySelector('.dailyShell'),panel=shell.querySelector('.dailyOrderReminders'),head=panel.querySelector('.panelHead'),manage=pxWorkspaceNode('details',undefined,'pxWorkspaceDisclosure');manage.removeAttribute('data-px-user');manage.id='pxDailyManagement';const summary=pxWorkspaceNode('summary');summary.id='pxDailyManagementTitle';manage.append(summary);$('pxSettingsSupplements').append(manage);
  shell.querySelector('.dailyOrderWater').before(panel);
  const banner=$('notifyBanner'),historyNote=shell.querySelector(':scope>.callout');if(banner)manage.append(banner);if(historyNote)manage.append(historyNote);manage.append(head);const list=pxWorkspaceNode('div');list.removeAttribute('data-px-user');list.id='pxDailyManageList';manage.append(list);
  const heading=pxWorkspaceNode('div',undefined,'panelHead'),title=pxWorkspaceNode('h3');title.id='pxDailyListTitle';const actions=pxWorkspaceNode('div',undefined,'dailyActions'),arrange=pxWorkspaceButton('Arrange','ترتيب',()=>{pxDailyArrange=!pxDailyArrange;renderDaily();$('pxDailyArrange').focus({preventScroll:true})});arrange.id='pxDailyArrange';const settings=pxWorkspaceButton('Manage','إدارة',pxDailyManage);settings.id='pxDailyManageButton';const add=shell.querySelector('.dailyToolbar button');if(add){add.dataset.pxUser='1';add.textContent=pxExplain('Add','إضافة');add.id='pxDailyAddButton';actions.append(add)}actions.append(arrange,settings);heading.append(title,actions);const orderStatus=pxWorkspaceNode('p');orderStatus.id='pxDailyOrderStatus';orderStatus.setAttribute('role','status');panel.prepend(heading,orderStatus);
@@ -14638,7 +14681,9 @@ function pxSaveVisibility(prefs){
 function pxRenderVisibilityOptions(){
  const root=$('pxVisibilityOptions');
  if(!root)return;
- $('pxAppearanceLink').textContent=pxExplain('Appearance','المظهر');
+ $('pxAppearanceLink').querySelector('.pxPreferenceLabel').textContent=pxExplain('Appearance','المظهر');
+ $('pxNotificationsLink').querySelector('.pxPreferenceLabel').textContent=pxExplain('Notifications','الإشعارات');
+ for(const host of $('pxSettingsHub').querySelectorAll('[data-preference-icon]:empty'))host.append(pxMobileIcon(host.dataset.preferenceIcon));
  $('pxVisibilityIntro').textContent=pxExplain('Choose which sections show on each page.','اختار الأقسام اللي تظهر في كل صفحة.');
  $('pxVisibilityReset').textContent=pxExplain('Restore default sections','استرجاع الأقسام الافتراضية');
  $('pxThemeOptionsLabel').textContent=pxExplain('Theme, text & accent','الثيم والخط والألوان');
