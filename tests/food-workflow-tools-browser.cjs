@@ -94,6 +94,11 @@ assert(await homeReport.evaluate(el=>el===document.activeElement));
 await p.evaluate(()=>go('analytics'));
 assert.equal(await p.locator('#pxProgressExtras').evaluate(el=>el.open),false);
 await p.locator('#pxWeeklyReportButton').click();assert.equal(await p.locator('#pxWeeklyReportDialog').evaluate(e=>e.open),true);assert.match(await p.locator('#pxWeeklyReportBody').innerText(),/Missing days are unknown/);
+assert.equal(await p.locator('.pxReportMetrics .pxReportMetric').count(),4);
+assert.match(await p.locator('.pxReportDates').textContent(),/19 Oct 2026.*25 Oct 2026/);
+await p.locator('#pxReportPrevWeek').click();
+assert.match(await p.locator('.pxReportDates').textContent(),/12 Oct 2026.*18 Oct 2026/);
+await p.locator('#pxReportNextWeek').click();
 const workout=p.locator('.pxReportExercise').filter({hasText:'Incline chest press'});
 assert.equal(await workout.locator('h4').textContent(),'Incline chest press');
 assert.deepEqual(await workout.locator('.pxReportSets bdi').allTextContents(),['35 kg × 8','35 kg × 7']);
@@ -106,6 +111,8 @@ assert.equal(htmlFile.suggestedFilename(),'ProgressXX-week-2026-10-19.html');
 const html=require('node:fs').readFileSync(await htmlFile.path(),'utf8');
 assert.match(html,/Grip &lt;wide&gt;/);
 assert.match(html,/ANTERIOR 1/);
+assert.match(html,/class="pxReportMetrics"/);
+assert.match(html,/class="pxReportExportTools"/);
 assert.doesNotMatch(html,/Outside week|PXTIME/);
 const download=p.waitForEvent('download');await p.evaluate(()=>{Object.defineProperty(navigator,'share',{value:undefined,configurable:true});pxShareWeeklyReport()});assert.equal((await download).suggestedFilename(),'ProgressXX-week-2026-10-19.txt');await p.evaluate(()=>{window.qaPrinted=false;window.print=()=>qaPrinted=true});await p.getByRole('button',{name:'Print / save PDF',exact:true}).click();assert.equal(await p.evaluate(()=>qaPrinted&&!document.body.classList.contains('pxPrintingReport')),true);if(engine==='chromium'){await p.evaluate(()=>document.body.classList.add('pxPrintingReport'));await p.pdf({path:'/tmp/px-weekly-report-acceptance.pdf',format:'A4'});await p.evaluate(()=>document.body.classList.remove('pxPrintingReport'))}
 for(const lang of ['ar','en']){await p.evaluate(l=>{pxSetUILanguage(l);pxRenderWeeklyReport()},lang);assert.deepEqual(await p.locator('#pxBatchMeal option').evaluateAll(es=>es.map(e=>e.value)),['','Breakfast','Lunch','Dinner','Snack'],'Meal values survive translated labels');for(const width of [320,390,768,1280]){await p.setViewportSize({width,height:900});await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Report overflow '+lang+' '+width)}await p.evaluate(()=>$('pxWeeklyReportDialog').close());for(const page of ['nutrition','settings']){await p.evaluate(id=>{go(id);if(id==='settings')pxShowSettingsCategory('pxSettingsHub','Preferences & tools');else{$('pxFoodLibraryDetails').classList.remove('pxOptionalHidden');$('pxFoodLibraryDetails').open=true;$('pxPortionManager').open=true;$('pxFoodBatch').open=true}},page);for(const width of [320,390,768,1280]){await p.setViewportSize({width,height:900});await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Tools overflow '+page+' '+lang+' '+width)}}await p.evaluate(()=>pxOpenWeeklyReport())}
