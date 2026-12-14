@@ -21,11 +21,12 @@ async function openAccount(browser, viewport) {
   const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
   // Exercise account restoration with a verified token. Sign-in form flow has its own browser tests.
   await context.addInitScript(({ user, expiresAt }) => {
-    const key = 'pxx_commercial_auth_preview_v1';
-    if (sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, JSON.stringify({
-      access_token: 'mock-account-token', refresh_token: 'mock-refresh',
-      expires_at: expiresAt, user
+    const key = 'pxx_commercial_auth_preview_v1:device';
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, JSON.stringify({
+      session: { access_token: 'mock-account-token', refresh_token: 'mock-refresh', expires_at: expiresAt, user },
+      verifiedAt: (expiresAt - 3600) * 1000,
+      baseline: '[]'
     }));
   }, { user, expiresAt: fixtureExpiry });
   const page = await context.newPage();
