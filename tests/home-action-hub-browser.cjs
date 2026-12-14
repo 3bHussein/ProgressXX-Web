@@ -76,4 +76,24 @@ assert.equal(await calories.locator(':scope > progress').getAttribute('value'),'
 await p.evaluate(()=>pxSetUILanguage('ar'));
 assert.equal(await calories.locator('h4').textContent(),'وصلت لهدف السعرات');
 await p.evaluate(()=>pxSetUILanguage('en'));
+
+assert.equal(await p.locator('#pxHomeNutrition').isVisible(),false);
+assert.equal(await p.locator('#pxHomeMore').isVisible(),false);
+await c.setOffline(true);
+await p.locator('#pxHomeWeightInput').fill('91.7');
+await p.locator('#pxHomeWeightSave').click();
+assert.match(await p.locator('#pxHomeWeightLatest').textContent(),/91\.7 kg/);
+assert.match(await p.locator('#pxHomeWeightStatus').textContent(),/waiting to sync/);
+assert.deepEqual(await p.evaluate(()=>progressPhotos().map(x=>[x.date,x.weight,x._pending])),[[await p.evaluate(()=>localDateKey()),91.7,true]]);
+await c.setOffline(false);
+await p.evaluate(()=>{go('settings');pxShowSettingsCategory('pxSettingsHub','Preferences');$('pxAppearanceLink').click()});
+assert(await p.locator('#pxSettingsAppearance').isVisible());
+await p.getByRole('switch',{name:'Calories & macro details'}).check();
+await p.getByRole('switch',{name:'Weekly progress and activity'}).check();
+await p.locator('#pxVisibilityOptions details').filter({has:p.getByText(/^Food ·/)}).locator('summary').click();
+await p.getByRole('switch',{name:'Food library',exact:true}).uncheck();
+await p.evaluate(()=>go('nutrition'));
+assert.equal(await p.locator('.nutritionOrderLibrary').isVisible(),false);
+await p.evaluate(()=>{go('home');pxApplyVisibility()});
+assert(await p.locator('#pxHomeNutrition').isVisible());
 await p.locator('#pxHomeNutrition>summary').click();await p.evaluate(()=>renderHomeScore());assert.equal(await p.locator('#pxHomeNutrition').evaluate(el=>el.open),true);await p.locator('#pxHomeMore>summary').scrollIntoViewIfNeeded();await p.locator('#pxHomeMore>summary').press('Enter');await p.locator('#pxHomeMore[open]').waitFor({state:'attached',timeout:4000});await p.locator('#pxHomeMore #homeScoreRing').waitFor({state:'visible'});assert.match(await p.locator('#homeScoreValue').textContent(),/^\d+%$/);await p.evaluate(()=>{data=[{id:'qa-quote',day:"Coach's \"Push\"",exercise:'Bench',week:1,date:localDateKey(),status:'Completed',performance:'20*8'}];rebuild();go('log')});await p.locator('#dayTabs button').filter({hasText:"Coach's"}).click();assert.equal(await p.evaluate(()=>activeDay),"Coach's \"Push\"");await p.evaluate(()=>go('home'));assert.deepEqual(errors,[]);await p.screenshot({path:'/tmp/px-home-desktop.png'});await p.setViewportSize({width:390,height:844});await p.locator('#pxHomeMore>summary').click();await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await p.screenshot({path:'/tmp/px-home-mobile.png',fullPage:true});console.log('PASS '+engine+': Home actions, today-only totals, water edit, rest consistency, disclosures, EN/AR layouts');}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
