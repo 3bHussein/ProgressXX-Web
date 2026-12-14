@@ -96,4 +96,20 @@ await p.evaluate(()=>go('nutrition'));
 assert.equal(await p.locator('.nutritionOrderLibrary').isVisible(),false);
 await p.evaluate(()=>{go('home');pxApplyVisibility()});
 assert(await p.locator('#pxHomeNutrition').isVisible());
-await p.locator('#pxHomeNutrition>summary').click();await p.evaluate(()=>renderHomeScore());assert.equal(await p.locator('#pxHomeNutrition').evaluate(el=>el.open),true);await p.locator('#pxHomeMore>summary').scrollIntoViewIfNeeded();await p.locator('#pxHomeMore>summary').press('Enter');await p.locator('#pxHomeMore[open]').waitFor({state:'attached',timeout:4000});await p.locator('#pxHomeMore #homeScoreRing').waitFor({state:'visible'});assert.match(await p.locator('#homeScoreValue').textContent(),/^\d+%$/);await p.evaluate(()=>{data=[{id:'qa-quote',day:"Coach's \"Push\"",exercise:'Bench',week:1,date:localDateKey(),status:'Completed',performance:'20*8'}];rebuild();go('log')});await p.locator('#dayTabs button').filter({hasText:"Coach's"}).click();assert.equal(await p.evaluate(()=>activeDay),"Coach's \"Push\"");await p.evaluate(()=>go('home'));assert.deepEqual(errors,[]);await p.screenshot({path:'/tmp/px-home-desktop.png'});await p.setViewportSize({width:390,height:844});await p.locator('#pxHomeMore>summary').click();await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await p.screenshot({path:'/tmp/px-home-mobile.png',fullPage:true});console.log('PASS '+engine+': Home actions, today-only totals, water edit, rest consistency, disclosures, EN/AR layouts');}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+await p.locator('#pxHomeNutrition>summary').click();await p.evaluate(()=>renderHomeScore());assert.equal(await p.locator('#pxHomeNutrition').evaluate(el=>el.open),true);await p.locator('#pxHomeMore>summary').scrollIntoViewIfNeeded();await p.locator('#pxHomeMore>summary').press('Enter');await p.locator('#pxHomeMore[open]').waitFor({state:'attached',timeout:4000});await p.locator('#pxHomeMore #homeScoreRing').waitFor({state:'visible'});assert.match(await p.locator('#homeScoreValue').textContent(),/^\d+%$/);await p.evaluate(()=>{data=[{id:'qa-quote',day:"Coach's \"Push\"",exercise:'Bench',week:1,date:localDateKey(),status:'Completed',performance:'20*8'}];rebuild();go('log')});await p.locator('#dayTabs button').filter({hasText:"Coach's"}).click();assert.equal(await p.evaluate(()=>activeDay),"Coach's \"Push\"");await p.evaluate(()=>go('home'));await p.evaluate(()=>{
+ data=[
+  {day:'Anterior',week:31,exercise:'Press',status:'Completed',date:localDateKey()},
+  {day:'Posterior',week:31,exercise:'Row',status:'Skipped',date:localDateKey()},
+  {day:'Legs',week:30,exercise:'Squat',status:'Completed',date:localDateKey()}
+ ];
+ rebuild();go('home');
+});
+const weekCard=p.locator('#pxHomeWorkoutWeek');
+assert.match(await weekCard.textContent(),/W31 · 2\/3/);
+assert.equal(await weekCard.locator('[data-status="completed"]').count(),1);
+assert.equal(await weekCard.locator('[data-status="skipped"]').count(),1);
+await weekCard.getByRole('button',{name:'Legs Pending'}).click();
+assert.equal(await p.locator('#weekFilter').inputValue(),'31');
+assert.equal(await p.evaluate(()=>activeDay),'Legs');
+await p.evaluate(()=>go('home'));
+assert.deepEqual(errors,[]);await p.screenshot({path:'/tmp/px-home-desktop.png'});await p.setViewportSize({width:390,height:844});await p.locator('#pxHomeMore>summary').click();await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await p.screenshot({path:'/tmp/px-home-mobile.png',fullPage:true});console.log('PASS '+engine+': Home actions, today-only totals, water edit, rest consistency, disclosures, EN/AR layouts');}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
