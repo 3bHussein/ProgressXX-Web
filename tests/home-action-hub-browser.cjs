@@ -111,5 +111,19 @@ assert.equal(await weekCard.locator('[data-status="skipped"]').count(),1);
 await weekCard.getByRole('button',{name:'Legs Pending'}).click();
 assert.equal(await p.locator('#weekFilter').inputValue(),'31');
 assert.equal(await p.evaluate(()=>activeDay),'Legs');
+await p.evaluate(()=>{
+ data=['Anterior','Posterior','Anterior 2','Posterior 2','شسيشسي'].map((day,index)=>({
+  day,week:index===4?30:31,exercise:'Exercise '+index,status:'Completed',date:localDateKey()
+ }));
+ rebuild();go('home');
+});
+assert.match(await weekCard.textContent(),/W31 · 4\/5/);
+assert.equal(await p.locator('#pxHomeNextWeek').count(),0);
+await p.evaluate(()=>pxSetTrainingDayArchived('شسيشسي',true));
+assert.match(await weekCard.textContent(),/W31 · 4\/4/);
+assert.equal(await p.evaluate(()=>data.some(row=>row.day==='شسيشسي')),true);
+await p.locator('#pxHomeNextWeek').click();
+assert.match(await weekCard.textContent(),/W32 · 0\/4/);
+assert.equal(await p.locator('#pxHomeNextWeek').count(),0);
 await p.evaluate(()=>go('home'));
 assert.deepEqual(errors,[]);await p.screenshot({path:'/tmp/px-home-desktop.png'});await p.setViewportSize({width:390,height:844});await p.locator('#pxHomeMore>summary').click();await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await p.screenshot({path:'/tmp/px-home-mobile.png',fullPage:true});console.log('PASS '+engine+': Home actions, today-only totals, water edit, rest consistency, disclosures, EN/AR layouts');}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
