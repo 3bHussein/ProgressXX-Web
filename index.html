@@ -2623,6 +2623,34 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
  [dir="rtl"] #settings .pxMobileChevron{transform:scaleX(-1)}
 }
 </style>
+
+<style id="px-workspace-appearance">
+#home #pxHomeWeight{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;margin:0;padding:14px;border:1px solid var(--line);border-radius:17px;background:var(--card)}
+#pxHomeWeight h3{display:flex;align-items:center;gap:7px;font-size:13px;margin:0 0 4px}
+#pxHomeWeight h3 .pxActionIcon{color:var(--accent2);width:17px;height:17px}
+#pxHomeWeightLatest{display:block;font-size:clamp(19px,5vw,26px);font-weight:800;font-variant-numeric:tabular-nums}
+#pxHomeWeightDate{display:block;color:var(--muted);font-size:11px}
+#pxHomeWeightForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;margin:0}
+#pxHomeWeightForm input{margin:0;width:100%;min-width:0;min-height:44px;font-size:16px;padding:8px;text-align:center;border-radius:11px;background:var(--bg)}
+#pxHomeWeightForm button{min-height:44px;padding-inline:12px;border-radius:11px;white-space:nowrap}
+#pxHomeWeightStatus{grid-column:1/-1;font-size:12px;color:var(--muted);margin:0}
+#pxHomeWeightStatus:empty{display:none}
+#pxHomeWeightStatus[data-error="true"]{color:var(--red)}
+#pxSettingsAppearance .pxVisibilityGroup{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-block:8px;overflow:hidden}
+#pxSettingsAppearance .pxVisibilityGroup>summary{min-height:48px;padding:13px 14px;font-weight:750;cursor:pointer}
+#pxSettingsAppearance .pxVisibilityRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;min-height:48px;margin:0;border-block-start:1px solid var(--line);color:var(--text);cursor:pointer}
+#pxSettingsAppearance .pxVisibilityRow input{appearance:none;flex:0 0 auto;width:42px;height:24px;min-height:0;border-radius:20px;margin:0;padding:0;background:var(--soft);border:1px solid var(--muted);position:relative;cursor:pointer}
+#pxSettingsAppearance .pxVisibilityRow input::before{content:"";position:absolute;inset-block-start:3px;inset-inline-start:3px;width:16px;height:16px;background:var(--muted);border-radius:50%}
+#pxSettingsAppearance .pxVisibilityRow input:checked{background:var(--accent2);border-color:var(--accent2)}
+#pxSettingsAppearance .pxVisibilityRow input:checked::before{inset-inline-start:21px;background:var(--mint-on-accent,#09261f)}
+#pxSettingsAppearance .pxVisibilityRow input:focus-visible{outline:2px solid var(--accent2);outline-offset:3px}
+#pxSettingsAppearance .pxVisibilityRow input:disabled{opacity:.55}
+#pxSettingsAppearance .pxVisibilityIntro{margin:0 0 10px;color:var(--muted);font-size:13px}
+#pxVisibilityStatus{margin-block:8px 0;color:var(--muted);font-size:12px}
+#pxVisibilityStatus:empty{display:none}
+@media(max-width:360px){#home #pxHomeWeight{gap:8px;padding:11px}#pxHomeWeightForm button{padding-inline:8px}}
+</style>
+<style id="px-visibility-rules">#pxHomeNutrition,#pxHomeMore{display:none!important}</style>
 </head>
 <body>
 <div class="app">
@@ -2637,6 +2665,15 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
 <div class="hero"><div class="eyebrow">Training dashboard</div><div class="weekHero"><div class="weekCircle" id="heroWeek">W19</div><div><h2 style="margin-bottom:4px">Build. Track. Progress.</h2><p style="margin:0">Your training history, notes, calculations and backups in one mobile-first app.</p></div></div><div class="actions" style="margin-top:18px"><button class="btn primary" onclick="openEditor()">＋ Log workout</button></div></div>
 
 
+<article id="pxHomeWeight" class="panel" data-px-user="1">
+  <div><h3 id="pxHomeWeightTitle">Body weight</h3><bdi id="pxHomeWeightLatest">—</bdi><span id="pxHomeWeightDate">No readings yet</span></div>
+  <form id="pxHomeWeightForm" onsubmit="event.preventDefault();void pxSaveHomeWeight()">
+    <label class="pxHomeSrOnly" id="pxHomeWeightLabel" for="pxHomeWeightInput">Weight in kilograms</label>
+    <input id="pxHomeWeightInput" type="number" inputmode="decimal" min="0.01" step="any" placeholder="kg" dir="ltr" required>
+    <button type="submit" class="btn primary" id="pxHomeWeightSave">Log</button>
+  </form>
+  <p id="pxHomeWeightStatus" role="status"></p>
+</article>
 <div class="actions" id="pxHomeReportEntry"><button type="button" class="btn soft" onclick="pxOpenWeeklyReport()">Weekly workout report</button></div>
 
 <div class="panel homeOrderPlan">
@@ -2710,7 +2747,7 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
       <div><h3>Workout log</h3><div class="tiny muted" id="resultCount" role="status" aria-live="polite" aria-atomic="true"></div></div>
       <div class="actions">
         <button class="btn primary" onclick="openWorkoutSession()">▶ Start workout</button>
-        <button class="btn soft" onclick="toggleWorkoutTemplates()">Templates</button>
+        <button class="btn soft" data-px-visibility="workoutTemplates" onclick="toggleWorkoutTemplates()">Templates</button>
         <button class="btn soft" onclick="openEditor()">＋ Add</button>
       </div>
     </div>
@@ -3596,9 +3633,17 @@ SOFTWARE.
 <div class="settingsGrid"><div class="panel" id="pxSettingsHub"><div class="panelHead"><h3>Preferences & device tools</h3></div>
 <button type="button" class="btn soft pxSettingsChildLink" aria-controls="pxLanguagePanel" onclick="pxOpenSettingsChild('pxLanguagePanel','pxSettingsHub',this)">Language</button>
 
-<div class="panel"><div class="panelHead"><h3>🎨 Appearance & personalization</h3></div><p class="tiny muted">Customize appearance without changing workout or nutrition history.</p><label class="tiny muted" for="pxAccent">Accent color</label><select id="pxAccent" onchange="pxApplyAppearance()"><option value="default">Original</option><option value="violet">Violet</option><option value="emerald">Emerald</option><option value="rose">Rose</option></select><label class="tiny muted" for="pxAppLabel">App title</label><input id="pxAppLabel" maxlength="32" placeholder="ProgressXX" oninput="pxApplyAppearance()"><div class="actions" style="margin-top:10px"><button class="btn soft" onclick="pxResetAppearance()">Reset appearance</button></div><label class="tiny muted">Theme</label><select id="pxThemeMode" onchange="pxSaveAdvancedAppearance()"><option value="keep">Use current theme</option><option value="dark">Dark</option><option value="light">Light</option><option value="system">Follow system</option></select><label class="tiny muted">Text size</label><select id="pxFontScale" onchange="pxSaveAdvancedAppearance()"><option value="100">Normal</option><option value="110">Large</option><option value="120">Extra large</option></select><label class="tiny muted">Layout density</label><select id="pxDensity" onchange="pxSaveAdvancedAppearance()"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
+<button type="button" id="pxAppearanceLink" class="btn soft pxSettingsChildLink" aria-controls="pxSettingsAppearance" onclick="pxOpenSettingsChild('pxSettingsAppearance','pxSettingsHub',this)">Appearance</button>
+
 <details><summary>🔔 Notification Preferences</summary><label><input id="pxNotifyEnabled" type="checkbox" onchange="pxSaveNotificationPrefs()"> Enable app reminder alerts</label><label class="tiny muted">Quiet hours start</label><input id="pxQuietStart" type="time" onchange="pxSaveNotificationPrefs()"><label class="tiny muted">Quiet hours end</label><input id="pxQuietEnd" type="time" onchange="pxSaveNotificationPrefs()"><p class="tiny muted">Preferences are stored locally. Quiet hours are applied to supported in-app alerts; OS notifications depend on browser and Android permissions.</p></details>
 </div>
+  <div class="panel" id="pxSettingsAppearance">
+    <p id="pxVisibilityIntro" class="pxVisibilityIntro">Choose the sections you want to see on each page.</p>
+    <div id="pxVisibilityOptions" data-px-user="1"></div>
+    <button type="button" id="pxVisibilityReset" class="btn soft" onclick="pxSaveVisibility({})">Restore defaults</button>
+    <p id="pxVisibilityStatus" role="status"></p>
+    <details><summary id="pxThemeOptionsLabel">Theme, text & accent</summary><div class="panel"><div class="panelHead"><h3>🎨 Appearance & personalization</h3></div><p class="tiny muted">Customize appearance without changing workout or nutrition history.</p><label class="tiny muted" for="pxAccent">Accent color</label><select id="pxAccent" onchange="pxApplyAppearance()"><option value="default">Original</option><option value="violet">Violet</option><option value="emerald">Emerald</option><option value="rose">Rose</option></select><label class="tiny muted" for="pxAppLabel">App title</label><input id="pxAppLabel" maxlength="32" placeholder="ProgressXX" oninput="pxApplyAppearance()"><div class="actions" style="margin-top:10px"><button class="btn soft" onclick="pxResetAppearance()">Reset appearance</button></div><label class="tiny muted">Theme</label><select id="pxThemeMode" onchange="pxSaveAdvancedAppearance()"><option value="keep">Use current theme</option><option value="dark">Dark</option><option value="light">Light</option><option value="system">Follow system</option></select><label class="tiny muted">Text size</label><select id="pxFontScale" onchange="pxSaveAdvancedAppearance()"><option value="100">Normal</option><option value="110">Large</option><option value="120">Extra large</option></select><label class="tiny muted">Layout density</label><select id="pxDensity" onchange="pxSaveAdvancedAppearance()"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div></details>
+  </div>
   <div class="panel" id="pxSettingsActivity">
     <div class="panelHead"><h3>Activity &amp; recovery</h3></div>
     <div class="pxRecoveryFilters">
@@ -4195,7 +4240,7 @@ if($('foodQuickProduct'))$('foodQuickProduct').addEventListener('change',()=>{
   updateFoodQuickPreview()
 });if($('foodQuickAmount'))$('foodQuickAmount').addEventListener('input',()=>{$('foodQuickAmount').dataset.changed='1';updateFoodQuickPreview()});bindLogFilters();$('exerciseSelect').addEventListener('change',renderExercise);$('progressDaySelect').addEventListener('change',()=>{buildProgressFilters();renderExercise()});$('importFile').addEventListener('change',importJSON);if($('restoreFullBackupFile'))$('restoreFullBackupFile').addEventListener('change',restoreFullBackup);$('fDay').addEventListener('change',()=>{buildExerciseOptions($('fDay').value);if(editingId===null){$('fExercise').value='';$('fPerformance').value='';$('lastPerfHint').textContent=''}});$('fExercise').addEventListener('change',prefillLastPerformance);$('fExercise').addEventListener('input',()=>{const name=$('fExercise').value.trim();if(exercisesForDay($('fDay').value).some(x=>x.toLowerCase()===name.toLowerCase()))prefillLastPerformance()});}
 function pxScrollBehavior(){return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth'}
-function go(p){currentPage=p;if(typeof pxRenderFoodUndo==='function')pxRenderFoodUndo();if(typeof pxUpdateMobilePage==='function')pxUpdateMobilePage(p);document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===p));document.querySelectorAll('.navbtn').forEach(b=>{const active=b.dataset.page===p;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(typeof pxCloseMobileMore==='function')pxCloseMobileMore(p);const activeNav=document.querySelector('.navbtn.active');if(activeNav?.parentElement.matches('.bottomNav')&&window.innerWidth<=820){setTimeout(()=>activeNav.scrollIntoView({behavior:pxScrollBehavior(),block:'nearest',inline:'center'}),0)}if(p==='intelligence'){renderIntelligence()}if(p==='analytics'){renderAnalytics();if($('progressPhotoDate')&&!$('progressPhotoDate').value)$('progressPhotoDate').value=localDateKey();syncWeightCheckinsFromSheet(true);}if(p==='daily'){renderDaily();syncRemindersFromSheet()}if(p==='nutrition'){renderNutrition();syncNutritionFromSheet(null,true)}if(p==='home'){renderNutritionHome();syncNutritionFromSheet(localDateKey(),true)}if(p==='settings'){pxShowSettingsHome(false);requestAnimationFrame(()=>{window.scrollTo(0,0)});renderSyncCenter();renderWorkoutSchedule();renderDataHealth(false);renderAutoBackupList();previewDataRepairs();updatePwaInstallUI();}if(typeof pxRenderSectionNavigation==='function')pxRenderSectionNavigation(p);scrollTo(0,0)}
+function go(p){document.querySelectorAll('.pxVisibilityRevealed').forEach(node=>node.classList.remove('pxVisibilityRevealed'));currentPage=p;if(typeof pxRenderFoodUndo==='function')pxRenderFoodUndo();if(typeof pxUpdateMobilePage==='function')pxUpdateMobilePage(p);document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===p));document.querySelectorAll('.navbtn').forEach(b=>{const active=b.dataset.page===p;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(typeof pxCloseMobileMore==='function')pxCloseMobileMore(p);const activeNav=document.querySelector('.navbtn.active');if(activeNav?.parentElement.matches('.bottomNav')&&window.innerWidth<=820){setTimeout(()=>activeNav.scrollIntoView({behavior:pxScrollBehavior(),block:'nearest',inline:'center'}),0)}if(p==='intelligence'){renderIntelligence()}if(p==='analytics'){renderAnalytics();if($('progressPhotoDate')&&!$('progressPhotoDate').value)$('progressPhotoDate').value=localDateKey();syncWeightCheckinsFromSheet(true);}if(p==='daily'){renderDaily();syncRemindersFromSheet()}if(p==='nutrition'){renderNutrition();syncNutritionFromSheet(null,true)}if(p==='home'){renderNutritionHome();syncNutritionFromSheet(localDateKey(),true)}if(p==='settings'){pxShowSettingsHome(false);requestAnimationFrame(()=>{window.scrollTo(0,0)});renderSyncCenter();renderWorkoutSchedule();renderDataHealth(false);renderAutoBackupList();previewDataRepairs();updatePwaInstallUI();}if(typeof pxRenderSectionNavigation==='function')pxRenderSectionNavigation(p);scrollTo(0,0)}
 function handleAndroidBack(){
   if($('pxAnatomyZoom')){pxCloseAnatomyZoom();return true}
   if($('workoutSessionOverlay')?.classList.contains('show')){closeWorkoutSession();return true}
@@ -5383,34 +5428,45 @@ async function saveProgressPhoto(){
   const btn=$('progressCheckinBtn');
   if(btn){btn.disabled=true;btn.classList.add('loading');btn.textContent='Saving'}
 
-  const tempId='local_weight_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
-  const localEntry={id:tempId,date,weight,note,createdAt:new Date().toISOString(),_pending:true};
-  const list=progressPhotos();
-  list.push(localEntry);
-  list.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
-  saveProgressPhotos(list);
-  renderProgressPhotos();
-  if(status)status.textContent='Saved locally. Syncing Weight Log…';
-
   try{
-    const r=await apiCall('weight_upsert',{id:tempId,date,weight,note});
-    if(!r.ok)throw new Error(r.error||'Could not save Weight Log');
-    const current=progressPhotos();
-    const idx=current.findIndex(x=>String(x.id)===tempId);
-    if(idx>=0)current[idx]={...current[idx],id:String(r.id),_pending:false};
-    saveProgressPhotos(current);
+    const entry=pxStoreWeightCheckin(weight,date,note);
+    if(status)status.textContent='Saved locally. Syncing Weight Log…';
     $('progressPhotoWeight').value='';
     $('progressPhotoNote').value='';
     if($('progressPhotoDate'))$('progressPhotoDate').value=localDateKey();
-    renderProgressPhotos();
-    if(status)status.textContent='Weight saved to Supabase.';
-    await syncWeightCheckinsFromSheet(true);
+    const synced=await pxSyncWeightCheckin(entry);
+    if(status)status.textContent=synced?'Weight saved to Supabase.':'Saved locally • weight sync pending.';
   }catch(e){
-    if(status)status.textContent='Saved locally • Supabase sync pending: '+e.message;
+    if(status)status.textContent='Could not save weight: '+e.message;
   }finally{
     if(btn){btn.disabled=false;btn.classList.remove('loading');btn.textContent='＋ Add check-in'}
   }
 }
+function pxStoreWeightCheckin(weight,date,note=''){
+  const entry={id:'local_weight_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),date,weight,note,createdAt:new Date().toISOString(),_pending:true};
+  const list=[entry,...progressPhotos()];
+  list.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+  saveProgressPhotos(list);
+  renderProgressPhotos();
+  return entry;
+}
+async function pxSyncWeightCheckin(entry){
+  if(!navigator.onLine||window.__pxSaveState?.().localWorkspace)return false;
+  const owner=window.__pxSaveState?.().scope;
+  try{
+    const r=await apiCall('weight_upsert',entry);
+    if(!r.ok||!r.id||window.__pxSaveState?.().scope!==owner)return false;
+    const current=progressPhotos();
+    const idx=current.findIndex(x=>String(x.id)===entry.id);
+    if(idx>=0){
+      current[idx]={...current[idx],id:String(r.id),_pending:false};
+      saveProgressPhotos(current);
+      renderProgressPhotos();
+    }
+    return true;
+  }catch{return false}
+}
+
 async function deleteProgressPhoto(id){
   if(!confirm('Delete this progress check-in?'))return;
   const entry=progressPhotos().find(x=>String(x.id)===String(id));
@@ -5443,6 +5499,7 @@ function renderProgressPhotos(){
   const list=migrateLegacyProgressCheckins(progressPhotos()).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
   count.textContent=list.length+' entr'+(list.length===1?'y':'ies');
   renderWeightTrend();
+  if(typeof pxRenderHomeWeight==='function')pxRenderHomeWeight();
   const select=$('pxWeightMonth'),month=select?.value||'',months=[...new Set(list.map(x=>x.date.slice(0,7)))];
   if(select){select.innerHTML='<option value="">'+pxUiText('All months')+'</option>'+months.map(m=>'<option value="'+esc(m)+'">'+esc(pxHistoryDate(m+'-01',{month:'long',year:'numeric'}))+'</option>').join('');select.value=months.includes(month)?month:'';}
   const filtered=list.filter(x=>!select?.value||x.date.startsWith(select.value)),visible=filtered.slice(0,pxWeightHistoryLimit);
@@ -5954,6 +6011,7 @@ function pxShowSettingsCategory(id,title,opener=null){
  section.querySelectorAll('.pxSettingsSelected').forEach(el=>el.classList.remove('pxSettingsSelected'));
  panel.classList.add('pxSettingsSelected');
  if(id==='pxSettingsActivity')pxRenderActivity();
+ if(id==='pxSettingsAppearance')pxRenderVisibilityOptions();
  if(id==='pxSettingsBackup')document.getElementById('pxSettingsSnapshots')?.classList.add('pxSettingsSelected');
  if(id==='pxSettingsAdvanced')for(const target of ['pxSettingsHealth','pxSettingsRepair'])document.getElementById(target)?.classList.add('pxSettingsSelected');
  const detail=panel.querySelector(':scope > details.pxSettingsCategory');if(detail)detail.open=true;
@@ -6113,7 +6171,7 @@ function pxRenderActivity(){
 function pxOpenSettings(id){const panel=document.getElementById(id);const category=panel?.querySelector(':scope > details.pxSettingsCategory');if(category)category.open=true;panel?.scrollIntoView({behavior:pxScrollBehavior(),block:'start'})}
 function pxInitSettingsInterface(){
  for(const panel of document.querySelectorAll('#settings .panel')){
-  if(panel.id==='pxSettingsAccount'||panel.id==='pxLanguagePanel'||panel.id==='pxSettingsUpdates'||panel.id==='pxSettingsAdvanced'||panel.querySelector(':scope > .pxSettingsCategory'))continue;
+  if(panel.id==='pxSettingsAppearance'||panel.id==='pxSettingsAccount'||panel.id==='pxLanguagePanel'||panel.id==='pxSettingsUpdates'||panel.id==='pxSettingsAdvanced'||panel.querySelector(':scope > .pxSettingsCategory'))continue;
   const heading=panel.querySelector('.panelHead h3');if(!heading)continue;
   const category=document.createElement('details');category.className='pxSettingsCategory';const summary=document.createElement('summary');summary.textContent=heading.textContent;
   const content=document.createElement('div');content.className='pxSettingsCategoryBody';heading.hidden=true;
@@ -8874,7 +8932,8 @@ function pxActionIcon(name){
   barcode:'M4 7V4h3m10 0h3v3M4 17v3h3m10 0h3v-3M8 8v8m3-8v8m3-8v8m3-8v8',
   check:'m5 12 4 4L19 6',
   water:'M12 3C9 7 6 10 6 14a6 6 0 0 0 12 0c0-4-3-7-6-11Z',
-  training:'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12'
+  training:'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12',
+  weight:'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 10a4 4 0 0 1 8 0m-4 0 2-2'
  };
  return '<svg class="pxActionIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="'+paths[name]+'"/></svg>';
 }
@@ -12141,7 +12200,7 @@ function pxCopyDiagnostics(){
  else download('progressxx-diagnostics.json',report,'application/json');
 }
 function pxClearDiagnostics(){PXStore.removeItem(PX_DIAG_KEY);pxRenderDiagnostics()}
-function pxInitSettingsHub(){pxRefreshProfiles();pxApplyAdvancedAppearance();pxInitNotificationPrefs();pxInspectStorage();pxRenderDiagnostics()}
+function pxInitSettingsHub(){pxApplyVisibility();pxRefreshProfiles();pxApplyAdvancedAppearance();pxInitNotificationPrefs();pxInspectStorage();pxRenderDiagnostics()}
 
 function renderV2RecoveryMap(){
   const latest={},counts={},undated={},unknown=new Set(),now=Date.now();
@@ -12874,6 +12933,7 @@ window.__legacyBoot=init;
   if(pending)scheduleCloudSync();
   setTimeout(()=>window.__pxRefreshNutrition?.(true).catch(e=>tell('Food sync: '+e.message,true)),1500);
   gate.hidden=true;document.getElementById('pxAccountTools').hidden=false;
+  if(progressPhotos().some(entry=>entry._pending))void syncWeightCheckinsFromSheet(true);
   if(window.__pxBootRenderWarnings?.length)tell('Signed in · UI diagnostics: '+[...new Set(window.__pxBootRenderWarnings)].join(', '),true);
  }
  const loginForm=document.getElementById('pxLogin');
@@ -13114,6 +13174,7 @@ function pxSetUILanguage(language,persist=true){
  if(typeof pxRenderFoodWorkflow==='function')pxRenderFoodWorkflow();
  if(typeof pxRenderDailyWorkspace==='function')pxRenderDailyWorkspace();if(typeof pxWorkspaceLabels==='function')pxWorkspaceLabels();
  if(typeof pxRenderCompactLabels==='function')pxRenderCompactLabels();
+ if(typeof pxRenderVisibilityOptions==='function')pxRenderVisibilityOptions();
  if(typeof pxRenderSavePanel==='function')pxRenderSavePanel();if(typeof pxRenderFoodUndo==='function')pxRenderFoodUndo();
  pxRenderWeeklyGroceries(selectedMealPlanDate());
  if($('pxFoodSwap')?.open)pxRenderFoodSwapOptions();
@@ -13284,6 +13345,34 @@ function pxHomeAddWater(button){
  $('pxHomeWaterStatus').textContent=pxExplain('Water today: ','المياه النهارده: ')+Number(getWaterState().current).toLocaleString('en-GB',{maximumFractionDigits:2})+' L';
  if(keyboard)$('pxHomeAddWater')?.focus({preventScroll:true});
 }
+function pxRenderHomeWeight(){
+ const title=$('pxHomeWeightTitle');
+ title.innerHTML=pxActionIcon('weight')+'<span>'+pxExplain('Body weight','وزن الجسم')+'</span>';
+ $('pxHomeWeightLabel').textContent=pxExplain('Weight in kilograms','الوزن بالكيلو');
+ $('pxHomeWeightSave').textContent=pxExplain('Log','سجّل');
+ $('pxHomeWeightInput').placeholder=pxExplain('kg','كجم');
+ const {latest}=pxLatestWeightModel(progressPhotos());
+ $('pxHomeWeightLatest').textContent=latest?pnum(latest.weight)+' '+pxExplain('kg','كجم'):'—';
+ $('pxHomeWeightDate').textContent=latest?(latest.date===localDateKey()?pxExplain('Logged today','اتسجّل النهارده'):pxHistoryDate(latest.date,{day:'numeric',month:'short'})):pxExplain('No readings yet','لسه مفيش قياسات');
+}
+async function pxSaveHomeWeight(){
+ const input=$('pxHomeWeightInput'),button=$('pxHomeWeightSave'),status=$('pxHomeWeightStatus');
+ if(button.disabled||!$('pxHomeWeightForm').reportValidity())return;
+ const weight=input.valueAsNumber;
+ if(!Number.isFinite(weight)||weight<=0)return;
+ button.disabled=true;
+ status.dataset.error='false';
+ try{
+  const entry=pxStoreWeightCheckin(weight,localDateKey());
+  input.value='';
+  status.textContent=pxExplain('Saved on this device.','اتسجّل على الجهاز.');
+  const synced=await pxSyncWeightCheckin(entry);
+  status.textContent=synced?pxExplain('Weight logged.','الوزن اتسجّل.'):pxExplain('Saved on this device · waiting to sync','اتسجّل على الجهاز · في انتظار المزامنة');
+ }catch{
+  status.dataset.error='true';
+  status.textContent=pxExplain('Could not save weight. Try again.','الوزن متسجّلش. جرّب تاني.');
+ }finally{button.disabled=false}
+}
 function pxRenderHomeHub(){
  const home=$('home');if(!home)return;
  let hub=$('pxHomeHub');if(!hub){hub=document.createElement('div');hub.id='pxHomeHub';hub.className='pxHomeHub';hub.setAttribute('data-px-user','1');home.querySelector('.hero').after(hub);
@@ -13328,6 +13417,7 @@ function pxRenderHomeHub(){
  foodCardHtml+trainingCardHtml+
  card(t('Water','الماء'),Number(water.current).toLocaleString('en-GB',{maximumFractionDigits:2})+' / '+Number(water.target).toLocaleString('en-GB',{maximumFractionDigits:2})+' L',t('Logged today','المسجّل النهارده'),"pxHomeJump('daily','waterCurrentInput')",t('Update water','حدّث الماء'),meter(water.current,water.target,t('Recorded water','الماء المسجل')),'water')+
  card(t('Supplements','المكملات'),active.length?done+' / '+active.length:'—',active.length?t('Completed today','اكتملت النهارده'):t('Set up your supplement checklist.','جهّز قائمة المكملات.'),"pxHomeJump('daily','pxDailyAddButton')",active.length?t('View supplements','اعرض المكملات'):t('Add supplements','أضف مكملات'),active.length?meter(done,active.length,t('Completed habits','العادات المكتملة')):'','habits')+'</div>';
+ pxRenderHomeWeight();
  const hero=home.querySelector('.hero');hero.querySelector('h2').setAttribute('data-px-user','1');hero.querySelector('p').setAttribute('data-px-user','1');hero.querySelector('h2').textContent=t('Your day','يومك');hero.querySelector('p').textContent=t('Your training, food and daily habits.','تمرينك وتغذيتك وعاداتك اليومية.');
  const trainingCard=hub.querySelector('[data-home-card="training"]');
  const foodCard=hub.querySelector('[data-home-card="food"]');
@@ -14004,7 +14094,7 @@ function pxPageTargets(page){const root=$(page);if(!root)return [];let nodes;
  else if(page==='intelligence')nodes=[$('pxInsightOverview'),...root.querySelectorAll('.pxInsightGroup')];
  else if(page==='home')nodes=[$('pxHomeHub'),...root.querySelectorAll(':scope>.panel,:scope>.pxHomeMore')];
  else nodes=[...root.querySelectorAll(':scope>.panel,:scope>.two,:scope>details')];
- return nodes.filter(Boolean).map((node,i)=>{if(!node.id)node.id='pxPageTarget-'+page+'-'+i;let label=node.matches('details')?node.querySelector(':scope>summary')?.textContent:node.querySelector('h3,h4')?.textContent;if(node.id==='pxInsightOverview')label=pxExplain('Your results','نتائجك');if(node.id==='pxHomeHub')label=pxExplain('Today’s actions','خطوات النهارده');return {node,label:String(label||pxExplain('Section ','قسم ')+(i+1)).trim()}})}
+ return nodes.filter(node=>node&&!pxIsConfiguredHidden(node)).map((node,i)=>{if(!node.id)node.id='pxPageTarget-'+page+'-'+i;let label=node.matches('details')?node.querySelector(':scope>summary')?.textContent:node.querySelector('h3,h4')?.textContent;if(node.id==='pxInsightOverview')label=pxExplain('Your results','نتائجك');if(node.id==='pxHomeHub')label=pxExplain('Today’s actions','خطوات النهارده');return {node,label:String(label||pxExplain('Section ','قسم ')+(i+1)).trim()}})}
 function pxShowPageSection(page,id,focus=true){
  pxCheckNavigationScope();const targets=pxPageTargets(page),target=targets.find(t=>t.node.id===id);if(!target)return;
  targets.forEach(t=>t.node.classList.toggle('pxSectionHidden',focus&&t!==target));pxNavigationFocus.set(page,focus?id:null);
@@ -14015,7 +14105,7 @@ function pxShowPageSection(page,id,focus=true){
  pxNavigationOpener=null;$('pxPageSectionsDialog')?.close();target.node.scrollIntoView({behavior:pxScrollBehavior(),block:'start'});let heading=target.node.matches('details')?target.node.querySelector('summary'):target.node.querySelector('h3,h4');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}pxMarkFoodSection();
 }
 function pxShowAllPageSections(page){if(page==='nutrition')$(page).setAttribute('data-food-all','');pxNavigationFocus.set(page,null);pxPageTargets(page).forEach(t=>t.node.classList.remove('pxSectionHidden'));const notice=$(page)?.querySelector(':scope>.pxFocusNotice');if(notice)notice.hidden=true;pxMarkFoodSection();scrollTo({top:0,behavior:pxScrollBehavior()})}
-function pxRevealNavigationTarget(node,changeFocus=true){if(!node)return;const root=node.closest('.section');if(!root)return;const targets=pxPageTargets(root.id),chosen=targets.find(t=>t.node===node||t.node.contains(node));if(!chosen&&changeFocus&&pxNavigationFocus.get(root.id)&&targets.some(t=>node.contains(t.node)))pxShowAllPageSections(root.id);if(root.id==='nutrition'&&chosen&&changeFocus)chosen.node.classList.add('pxFoodRevealed');if(chosen&&changeFocus&&pxNavigationFocus.get(root.id)&&pxNavigationFocus.get(root.id)!==chosen.node.id){targets.forEach(t=>t.node.classList.toggle('pxSectionHidden',t!==chosen));pxNavigationFocus.set(root.id,chosen.node.id);const notice=root.querySelector(':scope>.pxFocusNotice');if(notice)notice.querySelector('span').textContent=chosen.label+(root.id==='nutrition'?' · '+pxInsightLtr($('nutritionDate').value):'')}for(let p=node;p&&p!==root;p=p.parentElement){if(root.id==='nutrition'&&p.matches('.nutritionOrderQuick')&&matchMedia('(max-width:600px)').matches)window.pxSetMobileQuick?.(true);p.classList.remove('pxSectionHidden');if(p.matches('details'))p.open=true;if(p.id==='pxWaterInputs'&&matchMedia('(max-width:600px)').matches)$('pxWaterAdjust').setAttribute('aria-expanded','true');if(p.classList.contains('pxOptionalHidden'))p.classList.remove('pxOptionalHidden')}pxMarkFoodSection()}
+function pxRevealNavigationTarget(node,changeFocus=true){if(!node)return;if(changeFocus)pxRevealConfiguredSection(node);const root=node.closest('.section');if(!root)return;const targets=pxPageTargets(root.id),chosen=targets.find(t=>t.node===node||t.node.contains(node));if(!chosen&&changeFocus&&pxNavigationFocus.get(root.id)&&targets.some(t=>node.contains(t.node)))pxShowAllPageSections(root.id);if(root.id==='nutrition'&&chosen&&changeFocus)chosen.node.classList.add('pxFoodRevealed');if(chosen&&changeFocus&&pxNavigationFocus.get(root.id)&&pxNavigationFocus.get(root.id)!==chosen.node.id){targets.forEach(t=>t.node.classList.toggle('pxSectionHidden',t!==chosen));pxNavigationFocus.set(root.id,chosen.node.id);const notice=root.querySelector(':scope>.pxFocusNotice');if(notice)notice.querySelector('span').textContent=chosen.label+(root.id==='nutrition'?' · '+pxInsightLtr($('nutritionDate').value):'')}for(let p=node;p&&p!==root;p=p.parentElement){if(root.id==='nutrition'&&p.matches('.nutritionOrderQuick')&&matchMedia('(max-width:600px)').matches)window.pxSetMobileQuick?.(true);p.classList.remove('pxSectionHidden');if(p.matches('details'))p.open=true;if(p.id==='pxWaterInputs'&&matchMedia('(max-width:600px)').matches)$('pxWaterAdjust').setAttribute('aria-expanded','true');if(p.classList.contains('pxOptionalHidden'))p.classList.remove('pxOptionalHidden')}pxMarkFoodSection()}
 function pxMarkFoodSection(){if(!$('pxFoodSections'))return;document.querySelectorAll('#pxFoodSections [data-food-section]').forEach(b=>b.setAttribute('aria-pressed',String(pxNavigationFocus.get('nutrition')===b.dataset.foodSection)))}
 function pxRenderSectionNavigation(page=currentPage){if(!$('pxPageSectionsButton'))return;pxCheckNavigationScope();$('pxPageSectionsButton').hidden=page==='settings'||pxPageTargets(page).length<2;$('pxPageSectionsButton').textContent=pxExplain('Sections','الأقسام');$('pxPageSectionsButton').setAttribute('aria-label',pxExplain('Browse sections on this page','تصفح أقسام الصفحة'));pxMarkFoodSection()}
 function pxOpenPageSections(){
@@ -14321,5 +14411,153 @@ function pxInitMobileFood(){
  });
 }
 pxInitMobileFood();
+</script>
+
+<script id="px-appearance-preferences">
+const PX_VISIBILITY_KEY='progressxx-section-visibility-v1';
+const PX_VISIBILITY_GROUPS=[
+ ['Home','الرئيسية',[
+  ['homeFood','#home [data-home-card="food"]','Calories and protein','السعرات والبروتين'],
+  ['homeWorkout','#home [data-home-card="training"]','Today’s workout','تمرين النهارده'],
+  ['homeWater','#home [data-home-card="water"]','Water','المياه'],
+  ['homeSupplements','#home [data-home-card="habits"]','Supplements','المكملات'],
+  ['homeWeight','#pxHomeWeight','Quick weight log','تسجيل الوزن السريع'],
+  ['homeReport','#pxHomeReportEntry','Weekly workout report','تقرير التمرين الأسبوعي'],
+  ['homeMacros','#pxHomeNutrition','Calories & macro details','تفاصيل السعرات والماكروز',false],
+  ['homeHistory','#pxHomeMore','Weekly progress and activity','التقدم والنشاط الأسبوعي',false],
+ ]],
+ ['Workouts','التمارين',[
+  ['workoutDays','#pxDayManager','Training day manager','إدارة أيام التمرين'],
+  ['workoutTemplates','#workoutTemplatesPanel, [data-px-visibility="workoutTemplates"]','Workout templates','قوالب التمرين'],
+  ['workoutFilters','#log :is(.logSearchBar,#dayTabs,.logQuickFilters)','Search and filters','البحث والفلاتر'],
+  ['workoutHistory','#log :is(#logList,#logPager,#pxV3LogSummary)','Workout history','سجل التمارين'],
+ ]],
+ ['Food','الأكل',[
+  ['foodDiary','#nutrition .nutritionOrderDiary','Nutrition diary','يوميات الأكل'],
+  ['foodAdd','#nutrition .nutritionOrderQuick','Quick food entry','تسجيل الأكل السريع'],
+  ['foodToday','#nutrition .nutritionOrderToday','Food logged today','الأكل المسجل اليوم'],
+  ['foodLibrary','#nutrition .nutritionOrderLibrary','Food library','مكتبة الأكل'],
+  ['foodMeals','#nutrition .nutritionOrderMeals','Saved meals','الوجبات المحفوظة'],
+  ['foodPlanner','#nutrition .nutritionOrderPlanner','Meal planner','مخطط الوجبات'],
+  ['foodHistory','#nutrition .nutritionOrderHistory','Nutrition history','سجل التغذية'],
+ ]],
+ ['Progress','التقدم',[
+  ['progressWeight','#analytics .progressOrderWeight','Weight history and trends','سجل الوزن واتجاهه'],
+  ['progressMeasures','#analytics .progressOrderBody','Body measurements','قياسات الجسم'],
+  ['progressCalendar','#analytics .progressOrderCalendar','Training calendar','تقويم التمارين'],
+  ['progressWeekly','#analytics .progressOrderWeekly','Weekly review','المراجعة الأسبوعية'],
+  ['progressGoals','#analytics .progressOrderGoals','Goals','الأهداف'],
+  ['progressRecords','#analytics .progressOrderPR','Personal records','الأرقام القياسية'],
+  ['progressExercises','#analytics .progressOrderExercise','Exercise progress','تقدم التمارين'],
+  ['progressOverload','#analytics .progressOrderOverload','Progressive overload','الحمل التدريجي'],
+  ['progressTrends','#analytics .progressOrderTrends','Strength trends','اتجاه القوة'],
+  ['progressRecent','#analytics .progressOrderRecent','Recent sessions','الجلسات الأخيرة'],
+ ]],
+ ['Daily','اليومي',[
+  ['dailyWater','#daily .dailyOrderWater','Water tracker','متابعة المياه'],
+  ['dailySupplements','#daily .dailyOrderReminders','Supplement checklist','قائمة المكملات'],
+  ['dailyHistory','#daily .dailyOrderHistory','Daily history','السجل اليومي'],
+ ]],
+ ['Calculators','الحاسبات',[
+  ['calcCalories','#calculators .calcCard:has(#tSex)','Calories and TDEE','السعرات والاحتياج اليومي'],
+  ['calcMacros','#calculators .calcCard:has(#mCal)','Macro targets','أهداف الماكروز'],
+  ['calcOneRep','#calculators .calcCard:has(#rWeight)','One-rep max','الحد الأقصى لتكرار واحد'],
+  ['calcPlates','#calculators .calcCard:has(#pTarget)','Plate calculator','حاسبة الأوزان'],
+  ['calcVolume','#calculators .calcCard:has(#vSets)','Training volume','حجم التمرين'],
+  ['calcOverload','#calculators .calcCard:has(#oWeight)','Progressive overload','الحمل التدريجي'],
+  ['calcBMI','#calculators .calcCard:has(#bWeight)','BMI','مؤشر كتلة الجسم'],
+  ['calcBodyFat','#calculators .calcCard:has(#bfSex)','Body fat','دهون الجسم'],
+  ['calcHydration','#calculators .calcCard:has(#hWeight)','Hydration target','هدف المياه'],
+  ['calcCreatine','#calculators .calcCard:has(#cWeight)','Creatine guide','دليل الكرياتين'],
+ ]],
+ ['Insights','التحليلات',[
+  ['insightOverview','#pxInsightOverview','Results overview','ملخص النتائج'],
+  ['insightTraining','#pxInsightGroup0','Training details','تفاصيل التمرين'],
+  ['insightFood','#pxInsightGroup1','Food and body details','تفاصيل الطعام والقياسات'],
+  ['insightHistory','#pxInsightGroup2','Check-in and training history','المتابعة وسجل التدريب'],
+  ['insightAnatomy','#pxInsightGroup3, #intelligence .pxAnatomyPanel','Muscle atlas','أطلس العضلات'],
+ ]]
+];
+function pxReadVisibility(){
+ try{
+  const value=JSON.parse(PXStore.getItem(PX_VISIBILITY_KEY)||'{}');
+  return value&&typeof value==='object'&&!Array.isArray(value)?value:{};
+ }catch{return {}}
+}
+function pxApplyVisibility(){
+ const prefs=pxReadVisibility();
+ $('px-visibility-rules').textContent=PX_VISIBILITY_GROUPS.flatMap(([, ,entries])=>entries)
+  .filter(([id,,, ,show=true])=>(typeof prefs[id]==='boolean'?prefs[id]:show)===false)
+  .map(([,selector])=>':is('+selector+'):not(.pxVisibilityRevealed){display:none!important}').join('\n');
+}
+function pxSaveVisibility(prefs){
+ const status=$('pxVisibilityStatus');
+ try{
+  PXStore.setItem(PX_VISIBILITY_KEY,JSON.stringify(prefs));
+  pxApplyVisibility();
+  pxRenderVisibilityOptions();
+  status.textContent=pxExplain('Appearance saved.','تم حفظ إعدادات العرض.');
+ }catch{
+  pxRenderVisibilityOptions();
+  status.textContent=pxExplain('Could not save appearance.','تعذّر حفظ إعدادات العرض.');
+ }
+}
+function pxRenderVisibilityOptions(){
+ const root=$('pxVisibilityOptions');
+ if(!root)return;
+ $('pxAppearanceLink').textContent=pxExplain('Appearance','المظهر');
+ $('pxVisibilityIntro').textContent=pxExplain('Choose which sections show on each page.','اختار الأقسام اللي تظهر في كل صفحة.');
+ $('pxVisibilityReset').textContent=pxExplain('Restore default sections','استرجاع الأقسام الافتراضية');
+ $('pxThemeOptionsLabel').textContent=pxExplain('Theme, text & accent','الثيم والخط والألوان');
+ const prefs=pxReadVisibility(),fragment=document.createDocumentFragment();
+ for(const [en,ar,entries] of PX_VISIBILITY_GROUPS){
+  const group=document.createElement('details');
+  group.className='pxVisibilityGroup';
+  group.open=en==='Home';
+  const summary=document.createElement('summary');
+  group.append(summary);
+  for(const [id, ,label,arabic,show=true] of entries){
+   const row=document.createElement('label');
+   row.className='pxVisibilityRow';
+   const name=document.createElement('span');
+   name.textContent=pxExplain(label,arabic);
+   const toggle=document.createElement('input');
+   toggle.type='checkbox';
+   toggle.setAttribute('role','switch');
+   toggle.checked=typeof prefs[id]==='boolean'?prefs[id]:show;
+   toggle.addEventListener('change',()=>{
+    const next=pxReadVisibility();
+    if(toggle.checked===show)delete next[id];else next[id]=toggle.checked;
+    try{
+     PXStore.setItem(PX_VISIBILITY_KEY,JSON.stringify(next));
+     pxApplyVisibility();
+     summary.textContent=pxVisibilityGroupLabel(en,ar,group,entries.length);
+     $('pxVisibilityStatus').textContent=pxExplain('Appearance saved.','تم حفظ إعدادات العرض.');
+    }catch{
+     toggle.checked=!toggle.checked;
+     $('pxVisibilityStatus').textContent=pxExplain('Could not save appearance.','تعذّر حفظ إعدادات العرض.');
+    }
+   });
+   row.append(name,toggle);
+   group.append(row);
+  }
+  summary.textContent=pxVisibilityGroupLabel(en,ar,group,entries.length);
+  fragment.append(group);
+ }
+ root.replaceChildren(fragment);
+}
+function pxVisibilityGroupLabel(en,ar,group,total){
+ const count=group.querySelectorAll('input:checked').length;
+ return pxExplain(en,ar)+' · '+count+'/'+total;
+}
+function pxIsConfiguredHidden(node){
+ const prefs=pxReadVisibility();
+ return !node.classList.contains('pxVisibilityRevealed')&&PX_VISIBILITY_GROUPS.some(([, ,entries])=>entries.some(([id,selector,,,show=true])=>(typeof prefs[id]==='boolean'?prefs[id]:show)===false&&node.matches(selector)));
+}
+function pxRevealConfiguredSection(node){
+ for(const [, ,entries] of PX_VISIBILITY_GROUPS){
+  for(const [,selector] of entries)node.closest(selector)?.classList.add('pxVisibilityRevealed');
+ }
+}
 </script>
 </body></html>
