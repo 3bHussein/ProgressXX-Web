@@ -57,5 +57,35 @@ assert.equal(await p.locator('#search').inputValue(),'Bench 2026-12-08');
 for(const selector of ['#search','#weekFilter','#dayTabs'])assert(await p.locator(selector).isVisible(),selector+' should stay visible');
 assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 assert.equal(await p.evaluate(()=>JSON.stringify(data)===qaFilteredOriginal),true);
+
+const unusualId="record's <old> \"id\"";
+await p.evaluate(id=>{
+ data.push({id,week:6,day:'Archived Push',exercise:'Historical Press',date:'2026-12-04',status:'Completed'});
+ const store=new Map([[KEY,JSON.stringify(data)],['progressxx-archived-training-days-v1',JSON.stringify(['Archived Push'])]]);
+ window.__pxActiveStore={getItem:key=>store.get(key)??null,setItem:(key,value)=>store.set(key,String(value)),removeItem:key=>store.delete(key)};
+ clearFilters();
+},unusualId);
+await p.getByRole('button',{name:'Edit Historical Press, week 6',exact:true}).click();
+assert.equal(await p.evaluate(()=>editingId),unusualId);
+assert.equal(await p.locator('#fDay').inputValue(),'Archived Push');
+const deletion=await p.evaluate(async()=>{
+ const before=JSON.stringify(data),saved=PXStore.getItem(KEY);
+ const originals={confirm:window.confirm,alert:window.alert,set:window.__pxActiveStore.setItem};
+ let notice='';
+ try{
+  window.confirm=()=>false;
+  await deleteEntry();
+  const cancelled=JSON.stringify(data)===before&&PXStore.getItem(KEY)===saved;
+  window.confirm=()=>true;window.alert=message=>{notice=message};
+  window.__pxActiveStore.setItem=(key,value)=>{
+   if(key===WORKOUT_QUEUE_KEY)throw Error('synthetic storage failure');
+   return originals.set(key,value);
+  };
+  await deleteEntry();
+  return {cancelled,rolledBack:JSON.stringify(data)===before&&PXStore.getItem(KEY)===saved,notice,editorOpen:$('editorWrap').classList.contains('open')};
+ }finally{window.confirm=originals.confirm;window.alert=originals.alert;window.__pxActiveStore.setItem=originals.set}
+});
+assert(deletion.cancelled&&deletion.rolledBack&&deletion.editorOpen);
+assert.match(deletion.notice,/still in your log/);
 assert.equal(backend,0);console.log('PASS ['+engine+']: named search/filters/edit controls, live result status, Enter/Space pagination focus through final batch, immutable fixture and zero backend calls');
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
