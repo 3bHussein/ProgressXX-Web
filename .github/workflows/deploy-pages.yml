@@ -112,6 +112,29 @@ jobs:
         with:
           path: site
           name: github-pages-${{ github.run_attempt }}
+      - name: Wait for the uploaded Pages artifact
+        uses: actions/github-script@v7
+        env:
+          PAGES_ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
+        with:
+          script: |
+            const name = process.env.PAGES_ARTIFACT_NAME;
+            for (let attempt = 0; attempt < 12; attempt++) {
+              try {
+                const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+                  ...context.repo, run_id: context.runId, name, per_page: 20
+                });
+                if (data.artifacts.some(artifact => artifact.name === name && !artifact.expired)) {
+                  core.info('Pages artifact is available: ' + name);
+                  return;
+                }
+              } catch (error) {
+                if (![404, 429, 500, 502, 503, 504].includes(error.status)) throw error;
+                core.info('Artifact lookup is temporarily unavailable (' + error.status + ')');
+              }
+              if (attempt < 11) await new Promise(resolve => setTimeout(resolve, 5000));
+            }
+            core.setFailed('The uploaded Pages artifact did not become available: ' + name);
       - id: deployment
         uses: actions/deploy-pages@v4
         with:
