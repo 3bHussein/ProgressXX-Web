@@ -2625,6 +2625,22 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
 </style>
 
 <style id="px-workspace-appearance">
+#home #pxHomeWorkoutWeek{display:grid;gap:9px;margin:0;padding:13px 14px;border:1px solid var(--line);border-radius:17px;background:var(--card)}
+#pxHomeWorkoutWeek .pxHomeWeekHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#pxHomeWorkoutWeek h3{display:flex;align-items:center;gap:6px;margin:0;font-size:14px}
+#pxHomeWorkoutWeek h3 svg{width:17px;height:17px;color:var(--accent2)}
+#pxHomeWorkoutWeek .pxHomeWeekCount{color:var(--muted);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#pxHomeWorkoutWeek progress{width:100%;height:6px;accent-color:var(--accent2)}
+#pxHomeWorkoutWeek .pxHomeWeekDays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#pxHomeWorkoutWeek button{display:flex;align-items:center;gap:8px;min-height:44px;min-width:0;padding:7px 9px;text-align:start;border-radius:11px;white-space:normal}
+#pxHomeWorkoutWeek button > span:last-child{min-width:0;overflow-wrap:anywhere}
+#pxHomeWorkoutWeek button b,#pxHomeWorkoutWeek button small{display:block;font-size:11px;line-height:1.3}
+#pxHomeWorkoutWeek button small,#pxHomeWorkoutWeek p{color:var(--muted)}
+#pxHomeWorkoutWeek .pxHomeWeekMark{display:grid;place-items:center;flex:0 0 20px;width:20px;height:20px;color:var(--muted);border:1px solid var(--line);border-radius:50%}
+#pxHomeWorkoutWeek [data-status="completed"] .pxHomeWeekMark{color:var(--accent2);background:color-mix(in srgb,var(--accent2) 13%,var(--card));border-color:transparent}
+#pxHomeWorkoutWeek .pxHomeWeekMark svg{width:13px;height:13px}
+#pxHomeWorkoutWeek p{font-size:12px;margin:0}
+
 #home #pxHomeWeight{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;margin:0;padding:14px;border:1px solid var(--line);border-radius:17px;background:var(--card)}
 #pxHomeWeight h3{display:flex;align-items:center;gap:7px;font-size:13px;margin:0 0 4px}
 #pxHomeWeight h3 .pxActionIcon{color:var(--accent2);width:17px;height:17px}
@@ -2665,6 +2681,7 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
 <div class="hero"><div class="eyebrow">Training dashboard</div><div class="weekHero"><div class="weekCircle" id="heroWeek">W19</div><div><h2 style="margin-bottom:4px">Build. Track. Progress.</h2><p style="margin:0">Your training history, notes, calculations and backups in one mobile-first app.</p></div></div><div class="actions" style="margin-top:18px"><button class="btn primary" onclick="openEditor()">＋ Log workout</button></div></div>
 
 
+<article id="pxHomeWorkoutWeek" class="panel" data-px-user="1"></article>
 <article id="pxHomeWeight" class="panel" data-px-user="1">
   <div><h3 id="pxHomeWeightTitle">Body weight</h3><bdi id="pxHomeWeightLatest">—</bdi><span id="pxHomeWeightDate">No readings yet</span></div>
   <form id="pxHomeWeightForm" onsubmit="event.preventDefault();void pxSaveHomeWeight()">
@@ -4713,7 +4730,8 @@ function renderHomeScore(){
 }
 function renderHome(){
  if(typeof pxRefreshInsightIfVisible==='function')pxRefreshInsightIfVisible();
-  const aw=activeWeek(), prog=weekProgress();
+  const prog=weekProgress(),aw=prog.week;
+  pxRenderHomeWorkoutWeek(prog);
   $('heroWeek').textContent='W'+aw;
   $('kWeek').textContent='W'+aw;
   $('kEntries').textContent=data.length;
@@ -6597,6 +6615,7 @@ function closeWorkoutSession(){
   $('workoutSessionOverlay')?.classList.remove('show');
   document.body.style.overflow='';
   if(currentPage==='home'&&typeof pxRenderHomeHub==='function')pxRenderHomeHub();
+ pxRenderHomeWorkoutWeek(weekProgress());
 }
 function resumeWorkoutSession(){
   if(!workoutSession)return restartWorkoutSession();
@@ -13345,6 +13364,68 @@ function pxHomeAddWater(button){
  $('pxHomeWaterStatus').textContent=pxExplain('Water today: ','المياه النهارده: ')+Number(getWaterState().current).toLocaleString('en-GB',{maximumFractionDigits:2})+' L';
  if(keyboard)$('pxHomeAddWater')?.focus({preventScroll:true});
 }
+function pxOpenHomeWeekDay(day,week){
+ go('log');
+ const filter=$('weekFilter'),value=String(week);
+ if(!Array.from(filter.options).some(option=>option.value===value))filter.add(new Option('W'+week,value));
+ activeDay=day;
+ filter.value=value;
+ $('statusFilter').value='';
+ $('search').value='';
+ paintLogDayFilter();
+ renderLog(true);
+ pxRevealNavigationTarget($('logList'));
+}
+function pxRenderHomeWorkoutWeek(progress){
+ const root=$('pxHomeWorkoutWeek');
+ const focusedDay=root.contains(document.activeElement)?document.activeElement.dataset.weekDay:null;
+ const header=document.createElement('div');
+ header.className='pxHomeWeekHead';
+ const title=document.createElement('h3');
+ title.innerHTML=pxActionIcon('training')+'<span>'+pxExplain('Training this week','تمارين الأسبوع')+'</span>';
+ const count=document.createElement('bdi');
+ count.className='pxHomeWeekCount';
+ count.dir='ltr';
+ count.textContent='W'+progress.week+' · '+progress.done+'/'+progress.total;
+ header.append(title,count);
+ if(!progress.total){
+  const empty=document.createElement('p');
+  empty.textContent=pxExplain('Add a training day to track your week.','أضف يوم تمرين عشان تتابع تقدم الأسبوع.');
+  root.replaceChildren(header,empty);
+  return;
+ }
+ const meter=document.createElement('progress');
+ meter.max=progress.total;
+ meter.value=progress.done;
+ meter.setAttribute('aria-label',pxExplain('Training days completed or skipped','أيام التمرين المكتملة أو المتخطّاة'));
+ const list=document.createElement('div');
+ list.className='pxHomeWeekDays';
+ const completed=new Set(data.filter(row=>Number(row.week)===progress.week&&row.status==='Completed').map(row=>row.day));
+ for(const day of progress.days){
+  const status=!progress.closed.has(day)?'pending':completed.has(day)?'completed':'skipped';
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='btn soft';
+  button.dataset.status=status;
+  button.dataset.weekDay=day;
+  button.onclick=()=>pxOpenHomeWeekDay(day,progress.week);
+  const icon=document.createElement('span');
+  icon.className='pxHomeWeekMark';
+  icon.setAttribute('aria-hidden','true');
+  if(status==='completed')icon.innerHTML=pxActionIcon('check');
+  else if(status==='skipped')icon.textContent='–';
+  const description=document.createElement('span');
+  const name=document.createElement('b');
+  name.textContent=day.replace(/^\d+\s*[—-]\s*/,'')||day;
+  const label=document.createElement('small');
+  label.textContent=status==='completed'?pxExplain('Completed','اكتمل'):status==='skipped'?pxExplain('Skipped','تم التخطي'):pxExplain('Pending','متبقي');
+  description.append(name,label);
+  button.append(icon,description);
+  list.append(button);
+ }
+ root.replaceChildren(header,meter,list);
+ if(focusedDay)Array.from(list.children).find(button=>button.dataset.weekDay===focusedDay)?.focus({preventScroll:true});
+}
 function pxRenderHomeWeight(){
  const title=$('pxHomeWeightTitle');
  title.innerHTML=pxActionIcon('weight')+'<span>'+pxExplain('Body weight','وزن الجسم')+'</span>';
@@ -14421,6 +14502,7 @@ const PX_VISIBILITY_GROUPS=[
   ['homeWorkout','#home [data-home-card="training"]','Today’s workout','تمرين النهارده'],
   ['homeWater','#home [data-home-card="water"]','Water','المياه'],
   ['homeSupplements','#home [data-home-card="habits"]','Supplements','المكملات'],
+  ['homeTrainingWeek','#pxHomeWorkoutWeek','Training this week','تمارين الأسبوع'],
   ['homeWeight','#pxHomeWeight','Quick weight log','تسجيل الوزن السريع'],
   ['homeReport','#pxHomeReportEntry','Weekly workout report','تقرير التمرين الأسبوعي'],
   ['homeMacros','#pxHomeNutrition','Calories & macro details','تفاصيل السعرات والماكروز',false],
