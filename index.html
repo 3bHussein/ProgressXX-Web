@@ -2633,6 +2633,7 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
 #pxHomeWorkoutWeek progress{width:100%;height:6px;accent-color:var(--accent2)}
 #pxHomeWorkoutWeek .pxHomeWeekDays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #pxHomeWorkoutWeek button{display:flex;align-items:center;gap:8px;min-height:44px;min-width:0;padding:7px 9px;text-align:start;border-radius:11px;white-space:normal}
+#pxHomeWorkoutWeek #pxHomeNextWeek{justify-content:center}
 #pxHomeWorkoutWeek button > span:last-child{min-width:0;overflow-wrap:anywhere}
 #pxHomeWorkoutWeek button b,#pxHomeWorkoutWeek button small{display:block;font-size:11px;line-height:1.3}
 #pxHomeWorkoutWeek button small,#pxHomeWorkoutWeek p{color:var(--muted)}
@@ -2753,7 +2754,7 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
   </div>
 </div>
 
-<div class="two homeOrderWeekly"><div class="panel"><div class="panelHead"><h3>Weekly activity</h3><span class="tiny muted">entries / week</span></div><div id="weekChart" class="chart"></div></div><div class="panel"><div class="panelHead"><h3>Current week</h3><span class="tiny muted" id="weekProgressLabel">—</span></div><div class="callout" id="weekProgressText">ProgressX automatically moves the dashboard to the next week after all training days are completed or skipped.</div><div class="quickDays" id="quickDays"></div><div class="actions" style="margin-top:10px"><button class="btn soft" onclick="startNextWeek()">Start next week manually</button></div></div></div>
+<div class="two homeOrderWeekly"><div class="panel"><div class="panelHead"><h3>Weekly activity</h3><span class="tiny muted">entries / week</span></div><div id="weekChart" class="chart"></div></div><div class="panel"><div class="panelHead"><h3>Current week</h3><span class="tiny muted" id="weekProgressLabel">—</span></div><div class="callout" id="weekProgressText"></div><div class="quickDays" id="quickDays"></div><div class="actions" id="pxLegacyNextWeek" style="margin-top:10px" hidden><button class="btn soft" onclick="startNextWeek()">Start next week manually</button></div></div></div>
 <div class="panel homeOrderRecent"><div class="panelHead"><h3>Recent training</h3><button class="btn soft" onclick="go('log')">View all</button></div><div id="recent" class="logGrid"></div></div>
 <div class="kpis homeOrderStats"><div class="kpi"><div class="v" id="kEntries">—</div><div class="l">Logged entries</div></div><div class="kpi"><div class="v" id="kExercises">—</div><div class="l">Exercises</div></div><div class="kpi"><div class="v" id="kWeek">—</div><div class="l">Active week</div></div><div class="kpi"><div class="v" id="kNotes">—</div><div class="l">Entries with notes</div></div></div>
 </section>
@@ -4282,6 +4283,16 @@ function toggleTheme(){const t=document.documentElement.dataset.theme==='dark'?'
 function esc(s){return String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
 function latestWeek(){return Math.max(1,...data.map(x=>Number(x.week)||0))}
 function days(){return [...new Set([...data.map(x=>x.day).filter(Boolean),...workoutTemplates().filter(t=>t?.plannedDay&&t.exercises?.length).map(t=>t.day)])]}
+function archivedTrainingDays(){
+ try{
+  const saved=JSON.parse(PXStore.getItem('progressxx-archived-training-days-v1')||'[]');
+  return new Set(Array.isArray(saved)?saved.filter(day=>typeof day==='string'):[]);
+ }catch{return new Set()}
+}
+function plannedTrainingDays(){
+ const archived=archivedTrainingDays();
+ return days().filter(day=>!archived.has(day));
+}
 function closedTrainingDaysForWeek(week){
   const closed=new Set(
     data.filter(x=>Number(x.week)===Number(week)&&['Completed','Skipped'].includes(String(x.status||'')))
@@ -4295,7 +4306,7 @@ function closedTrainingDaysForWeek(week){
   return closed;
 }
 function isWeekComplete(week){
-  const ds=days();
+  const ds=plannedTrainingDays();
   if(!ds.length)return false;
   const closed=closedTrainingDaysForWeek(week);
   return ds.every(d=>closed.has(d));
@@ -4304,18 +4315,17 @@ function manualActiveWeek(){
   return Number(PXStore.getItem('progressx-manual-active-week-v20'))||0;
 }
 function activeWeek(){
-  const maxW=latestWeek();
-  const autoW=isWeekComplete(maxW)?maxW+1:maxW;
-  return Math.max(autoW,manualActiveWeek()||0);
+  return Math.max(latestWeek(),manualActiveWeek());
 }
 function weekProgress(){
-  const w=activeWeek(), ds=days();
+  const w=activeWeek(), ds=plannedTrainingDays();
   const closed=closedTrainingDaysForWeek(w);
   return {week:w,done:ds.filter(d=>closed.has(d)).length,total:ds.length,days:ds,closed};
 }
 function startNextWeek(){
-  const next=Math.max(activeWeek()+1,latestWeek()+1);
-  PXStore.setItem('progressx-manual-active-week-v20',String(next));
+  const progress=weekProgress();
+  if(!progress.total||progress.done!==progress.total)return;
+  PXStore.setItem('progressx-manual-active-week-v20',String(progress.week+1));
   rebuild();
 }
 function safeProgressXXRender(name,fn,fallback){
@@ -4358,7 +4368,7 @@ function paintLogDayFilter(){
  }
 }
 function editorTrainingDays(){
- const history=days(),templates=workoutTemplates();
+ const archived=archivedTrainingDays(),history=plannedTrainingDays(),templates=workoutTemplates().filter(template=>!archived.has(template.day));
  const named=templates.map(t=>String(t.day||'').trim()).filter(Boolean);
  return [...new Set([...history,...named])];
 }
@@ -4554,7 +4564,7 @@ function isScheduledRestDay(dateKey=localDateKey()){return scheduledTrainingForD
 function renderWorkoutSchedule(){
   const box=$('workoutScheduleGrid');if(!box)return;
   const labels=[['sun','Sunday'],['mon','Monday'],['tue','Tuesday'],['wed','Wednesday'],['thu','Thursday'],['fri','Friday'],['sat','Saturday']];
-  const sched=workoutSchedule(),opts=['','REST',...days()];
+  const sched=workoutSchedule(),opts=['','REST',...plannedTrainingDays()];
   box.innerHTML=labels.map(([key,label])=>'<div class="scheduleRow"><b>'+label+'</b><select id="schedule_'+key+'">'+opts.map(v=>'<option value="'+esc(v)+'" '+(sched[key]===v?'selected':'')+'>'+esc(v===''?'Not set':v==='REST'?'Rest':v)+'</option>').join('')+'</select></div>').join('');
   pxRenderScheduleDeload();
   const today=scheduledTrainingForDate();
@@ -4741,16 +4751,17 @@ function renderHome(){
   const rec=[...data].sort((a,b)=>(b.week||0)-(a.week||0)||String(b.date).localeCompare(String(a.date))).slice(0,6);
   $('recent').innerHTML=rec.map(card).join('')||'<div class="empty"><b>No workouts yet.</b><br><span class="tiny muted">Tap Log workout to create your first training entry.</span></div>';
 
-  $('quickDays').innerHTML=days().slice(0,4).map(d=>{
+  $('quickDays').innerHTML=prog.days.map(d=>{
     const done=prog.closed.has(d);
     return `<button class="dayBtn" onclick="quickAdd(${esc(JSON.stringify(d))})">${done?'✓ ':''}${esc(d.replace(/^\d+\s*[—-]\s*/,''))}</button>`
   }).join('');
 
+  $('pxLegacyNextWeek').hidden=!prog.total||prog.done!==prog.total;
   if($('weekProgressLabel'))$('weekProgressLabel').textContent=`W${aw} • ${prog.done}/${prog.total||0} days`;
   if($('weekProgressText')){
     $('weekProgressText').textContent=prog.total
       ? (prog.done>=prog.total
-          ? `Week ${aw} is complete. ProgressX will move new entries to W${aw+1}.`
+          ? `Week ${aw} is complete.`
           : `Week ${aw}: ${prog.done} of ${prog.total} training days completed/skipped.`)
       : 'Add training days to begin weekly progress tracking.';
   }
@@ -5949,7 +5960,7 @@ function toggleWorkoutTemplates(force=null){
 }
 function buildWorkoutTemplateDayOptions(){
   const sel=$('workoutTemplateDay');if(!sel)return;
-  const current=sel.value,ds=days();
+  const current=sel.value,ds=plannedTrainingDays();
   sel.innerHTML=ds.length?ds.map(d=>'<option value="'+esc(d)+'">'+esc(d)+'</option>').join(''):'<option value="">No training days yet</option>';
   if(ds.includes(current))sel.value=current;
 }
@@ -5975,7 +5986,7 @@ function deleteWorkoutTemplate(id){
 }
 function startWorkoutTemplate(id){
   const t=workoutTemplates().find(x=>String(x.id)===String(id));
-  if(!t||!Array.isArray(t.exercises)||!t.exercises.length)return;
+  if(!t||archivedTrainingDays().has(t.day)||!Array.isArray(t.exercises)||!t.exercises.length)return;
   const overlay=$('workoutSessionOverlay');if(!overlay)return;
   skipRestTimer();
   workoutSession={day:t.day||t.name,week:activeWeek(),date:localDateKey(),exercises:pxApplyWorkoutWeekSwaps(t.exercises,t.day||t.name,activeWeek()),index:0,startedAt:new Date().toISOString(),templateId:t.id,templateName:t.name,routinePlan:clone(t.exerciseConfig||{})};
@@ -6205,19 +6216,43 @@ function pxPersistDayChanges(entries){
 }
 function pxRenderDayManager(preferred){
  const sel=$('pxDaySelect'),list=$('pxDayExerciseList');if(!sel||!list)return;
- const current=preferred||sel.value,known=editorTrainingDays();sel.replaceChildren(...known.map(day=>new Option(day,day)));if(known.includes(current))sel.value=current;else if(known.length)sel.selectedIndex=0;
+ const current=preferred||sel.value,known=[...new Set([...editorTrainingDays(),...archivedTrainingDays()])];sel.replaceChildren(...known.map(day=>new Option(day,day)));if(known.includes(current))sel.value=current;else if(known.length)sel.selectedIndex=0;
  const day=sel.value;$('pxDayNewName').value=day;list.replaceChildren();
+ if(day){
+  const archived=archivedTrainingDays().has(day),button=document.createElement('button');
+  button.type='button';button.className='btn soft';
+  button.textContent=archived?pxExplain('Restore training day','استرجع يوم التمرين'):pxExplain('Archive training day','أرشفة يوم التمرين');
+  button.onclick=()=>pxSetTrainingDayArchived(day,!archived);
+  list.append(button);
+  if(archived)return;
+ }
  for(const name of exercisesForDay(day)){
   const row=document.createElement('div');row.className='pxDayExerciseRow';const label=document.createElement('span');label.textContent=name;label.dir='auto';label.dataset.pxUser='1';
   const remove=document.createElement('button');remove.className='btn soft';remove.type='button';remove.textContent='Remove from plan';remove.onclick=()=>pxChangeDayExercise(day,name,'remove');row.append(label,remove);list.append(row);
  }
  if(!day)list.textContent='Create a day to add exercises.';
 }
+function pxSetTrainingDayArchived(day,archive){
+ const archived=archivedTrainingDays();
+ if(archive)archived.add(day);else archived.delete(day);
+ const changes=[['progressxx-archived-training-days-v1',JSON.stringify([...archived])]];
+ if(archive){
+  const schedule=workoutSchedule();
+  const remaining=Object.fromEntries(Object.entries(schedule).filter(([,scheduled])=>scheduled!==day));
+  if(Object.keys(remaining).length!==Object.keys(schedule).length)changes.push([WORKOUT_SCHEDULE_KEY,JSON.stringify(remaining)]);
+ }
+ try{
+  pxPersistDayChanges(changes);
+  rebuild();renderWorkoutTemplates();renderWorkoutSchedule();pxRenderDayManager(day);
+  scheduleAutoBackup();scheduleCloudProfileSync();
+  pxDayStatus(archive?pxExplain('Day archived. Workout history kept.','اتأرشف اليوم وسجل التمرين محفوظ.'):pxExplain('Training day restored.','يوم التمرين رجع للخطة.'));
+ }catch{pxDayStatus(pxExplain('Could not save the change.','تعذّر حفظ التغيير.'))}
+}
 function pxDayStatus(message){const node=$('pxDayStatus');if(node)node.textContent=message}
 function pxCreateTrainingDay(){
  const day=String($('pxDayNewName')?.value||'').trim().replace(/\s+/g,' ');
  if(!day||day.length>80)return pxDayStatus('Use a day name from 1 to 80 characters.');
- if(editorTrainingDays().some(x=>normWorkoutText(x)===normWorkoutText(day)))return pxDayStatus('This training day already exists.');
+ if([...editorTrainingDays(),...archivedTrainingDays()].some(x=>normWorkoutText(x)===normWorkoutText(day)))return pxDayStatus('This training day already exists.');
  try{const templates=workoutTemplates();templates.push({id:'tpl_day_'+(crypto.randomUUID?.()||Date.now()+'_'+Math.random().toString(36).slice(2)),name:day,day,exercises:[],plannedDay:true,updatedAt:new Date().toISOString()});pxPersistDayChanges([[WORKOUT_TEMPLATES_KEY,JSON.stringify(templates)]]);scheduleAutoBackup();scheduleCloudProfileSync();rebuild();renderWorkoutTemplates();pxRenderDayManager(day);pxDayStatus('Training day created. Add exercises below.')}catch{pxDayStatus('Could not save the plan. Check device storage and retry.')}
 }
 function pxChangeDayExercise(day,name,operation){
@@ -6233,6 +6268,7 @@ function pxRenameTrainingDay(){
  const old=$('pxDaySelect')?.value,next=String($('pxDayNewName')?.value||'').trim().replace(/\s+/g,' ');
  if(!old||!next||next.length>80)return pxDayStatus('Use a day name from 1 to 80 characters.');
  if(next===old)return;
+ if(archivedTrainingDays().has(old))return pxDayStatus(pxExplain('Restore the day before renaming it.','استرجع اليوم قبل تغيير اسمه.'));
  if(workoutSyncBusy)return pxDayStatus('Wait for current workout sync to finish before renaming.');
  if(editorTrainingDays().some(x=>x!==old&&normWorkoutText(x)===normWorkoutText(next)))return pxDayStatus('This training day already exists.');
  if(!confirm('Rename this day in saved records, templates and schedule? Record IDs and workout history will be kept.'))return;
@@ -6345,7 +6381,8 @@ function renderWorkoutTemplates(){
   buildWorkoutTemplateDayOptions();
   if(typeof pxRoutineLauncher==='function')pxRoutineLauncher();
   const box=$('workoutTemplateList');if(!box)return;
-  const list=workoutTemplates();
+  const archived=archivedTrainingDays();
+  const list=workoutTemplates().filter(template=>!archived.has(template.day));
   box.innerHTML=list.length?list.map(t=>`<div class="workoutTemplateCard">
     <div class="workoutTemplateName">${esc(t.name)}</div>
     <div class="workoutTemplateMeta">${esc(t.day||'')} • ${(t.exercises||[]).length} exercises</div>
@@ -6636,7 +6673,7 @@ function restartWorkoutSession(){
   $('sessionBody')?.classList.add('hide');
   $('sessionDayPickerWrap')?.classList.remove('hide');
   if($('sessionWeekSelect'))$('sessionWeekSelect').value=String(activeWeek());
-  const ds=days();
+  const ds=plannedTrainingDays();
   if($('sessionDaySelect'))$('sessionDaySelect').innerHTML=ds.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
 }
 function jumpToSessionExercise(value){
@@ -10707,7 +10744,7 @@ async function syncFromSheet(silent=false,opts={}){
     merged.forEach(row=>{if(row.id!=null&&String(row.id))unique.set(String(row.id),row)});
     data=[...unique.values()];
 
-    const autoCandidate=isWeekComplete(latestWeek())?latestWeek()+1:latestWeek();
+    const autoCandidate=latestWeek();
     const mw=manualActiveWeek();
     if(mw&&mw<=autoCandidate)PXStore.removeItem('progressx-manual-active-week-v20');
 
@@ -13382,6 +13419,7 @@ function pxRenderHomeWorkoutWeek(progress){
  const header=document.createElement('div');
  header.className='pxHomeWeekHead';
  const title=document.createElement('h3');
+ title.tabIndex=-1;
  title.innerHTML=pxActionIcon('training')+'<span>'+pxExplain('Training this week','تمارين الأسبوع')+'</span>';
  const count=document.createElement('bdi');
  count.className='pxHomeWeekCount';
@@ -13424,6 +13462,13 @@ function pxRenderHomeWorkoutWeek(progress){
   list.append(button);
  }
  root.replaceChildren(header,meter,list);
+ if(progress.done===progress.total){
+  const next=document.createElement('button');
+  next.type='button';next.className='btn primary';next.id='pxHomeNextWeek';
+  next.textContent=pxExplain('Start next week manually','ابدأ الأسبوع اللي جاي يدويًا');
+  next.onclick=()=>{startNextWeek();root.querySelector('h3')?.focus({preventScroll:true})};
+  root.append(next);
+ }
  if(focusedDay)Array.from(list.children).find(button=>button.dataset.weekDay===focusedDay)?.focus({preventScroll:true});
 }
 function pxRenderHomeWeight(){
