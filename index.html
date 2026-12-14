@@ -2694,6 +2694,7 @@ html[data-theme="light"] #pxAccountTools #pxSyncNow{background:color-mix(in srgb
 #pxSettingsNotifications input[type="time"]{width:auto;min-width:0;max-width:100%;min-height:44px;margin:0;font-size:16px}
 #pxSettingsNotifications input[type="checkbox"]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--accent2)}
 #pxSettingsNotifications>p{margin-block:10px 0}
+#pxSettingsNotifications .pxSupplementTestAlert{min-height:44px;margin-block-start:10px}
 #settings #pxSettingsSupplements{padding:12px}
 #settings #pxSettingsSupplements #pxDailyManagement{margin:0}
 #settings #pxSettingsAppearance #pxOptionalSections{margin-block-start:12px}
@@ -2702,6 +2703,37 @@ html[data-theme="light"] #pxAccountTools #pxSyncNow{background:color-mix(in srgb
  #settings .pxSettingsDetailBar>button{background:transparent;border:0;box-shadow:none;padding-inline:8px;max-width:46%;overflow-wrap:anywhere}
  #settings .pxSettingsDetailBar h3{font-size:19px;line-height:1.2}
 }
+</style>
+<style id="px-supplement-settings-ui">
+#settings #pxSettingsSupplements{padding:0;border:0;background:transparent;box-shadow:none}
+#settings #pxSettingsSupplements #pxDailyManagement{padding:0;border:0;background:transparent;box-shadow:none}
+#pxSettingsSupplements #pxDailyManagementTitle{display:none}
+#pxSettingsSupplements .pxSupplementHeading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
+#pxSettingsSupplements .pxSupplementHeading h4{font-size:14px;margin:0;color:var(--text)}
+#pxSettingsSupplements .pxSupplementHeading button{display:flex;align-items:center;gap:5px;min-height:44px;padding:7px 11px;border-radius:11px}
+#pxSettingsSupplements .pxSupplementHeading svg{width:15px;height:15px}
+#pxSettingsSupplements #pxDailyManageList{border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+#pxSettingsSupplements .pxDailyManageItem{position:relative;min-height:62px;padding:11px 10px;border:0}
+#pxSettingsSupplements .pxDailyManageItem+.pxDailyManageItem{border-block-start:1px solid var(--line)}
+#pxSettingsSupplements .pxSupplementIdentity{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:8px;min-height:44px;padding-inline-end:clamp(90px,34%,138px)}
+#pxSettingsSupplements .pxSupplementIdentity b{display:block;overflow-wrap:anywhere;font-size:14px;line-height:1.25}
+#pxSettingsSupplements .pxSupplementIdentity small{display:block;color:var(--muted);font-size:11px;margin-block-start:3px;overflow-wrap:anywhere}
+#pxSettingsSupplements .pxSupplementGlyph{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--soft);color:var(--accent2)}
+#pxSettingsSupplements .pxSupplementGlyph svg{width:16px;height:16px}
+#pxSettingsSupplements .pxReminderEdit>summary{position:absolute;inset-inline-end:9px;inset-block-start:9px;display:flex;justify-content:center;width:clamp(83px,32%,128px);min-height:44px;padding:5px;border-radius:10px;background:var(--soft);font-size:11px;text-align:center;list-style:none;line-height:1.2}
+#pxSettingsSupplements .pxReminderEdit>summary::-webkit-details-marker{display:none}
+#pxSettingsSupplements .pxReminderEdit[open]>summary{color:var(--accent2)}
+#pxSettingsSupplements .pxReminderEdit .reminderControls{margin-block-start:9px;border-block-start:1px solid var(--line);padding-block-start:9px}
+#pxSettingsSupplements .pxReminderEdit .reminderControls input:not([type="checkbox"]){min-height:44px;font-size:16px}
+#pxSettingsSupplements .pxReminderEdit>button{min-height:44px}
+#pxSettingsSupplements #pxDailyManageList>p{margin:0;padding:14px;color:var(--muted)}
+#pxSettingsSupplements #notifyBanner{margin:12px 0 0;padding:9px 10px;display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+#pxSettingsSupplements .pxSupplementNotificationLine{display:flex;align-items:center;gap:8px;flex:1 1 148px;min-width:0}
+#pxSettingsSupplements .pxSupplementNotificationLine strong,#pxSettingsSupplements .pxSupplementNotificationLine small{display:block;font-size:12px;line-height:1.35}
+#pxSettingsSupplements .pxSupplementNotificationLine small{color:var(--muted)}
+#pxSettingsSupplements #notifyBannerBtn,#pxSettingsSupplements #pxSupplementNotificationsLink{min-height:44px;padding:7px 9px;border-radius:10px;font-size:12px}
+#pxSettingsSupplements #notifyBannerBtn:disabled,#pxSettingsSupplements #notifyBannerBtn[hidden]{display:none!important}
+#pxSettingsSupplements #notifyBanner .pxSupplementAlertActions{display:flex;gap:5px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -3485,9 +3517,6 @@ html[data-theme="light"] #pxAccountTools #pxSyncNow{background:color-mix(in srgb
       <div id="dailyHistoryList" class="dailyHistoryList"></div>
     </div>
 
-    <div class="callout">
-      System notifications depend on browser support and permission. In this single-file build, scheduled alerts are checked while ProgressX is open. For reliable background alerts when the app is closed, host it over HTTPS as a PWA with a service worker.
-    </div>
   </div>
 </section>
 
@@ -6055,16 +6084,18 @@ function startWorkoutTemplate(id){
 let pxSettingsOpener=null;
 let pxSettingsParent=null;
 function pxOpenSettingsChild(id,parent,opener){
- const rootOpener=pxSettingsOpener;
+ const rootOpener=pxSettingsOpener,ancestor=pxSettingsParent;
  const title=$('pxSettingsDetailTitle').textContent;
  pxShowSettingsCategory(id,opener.textContent.trim(),opener);
- pxSettingsParent={parent,title,rootOpener,opener};
+ pxSettingsParent={parent,title,rootOpener,opener,ancestor};
  $('pxSettingsBackLabel').textContent=title;
 }
 function pxBackSettings(){
  if(!pxSettingsParent){pxShowSettingsHome();return}
- const {parent,title,rootOpener,opener}=pxSettingsParent;
+ const {parent,title,rootOpener,opener,ancestor}=pxSettingsParent;
  pxShowSettingsCategory(parent,title,rootOpener);
+ pxSettingsParent=ancestor;
+ if(ancestor)$('pxSettingsBackLabel').textContent=ancestor.title;
  opener.focus({preventScroll:true});
 }
 function pxShowSettingsHome(shouldScroll=true){
@@ -6092,7 +6123,7 @@ function pxShowSettingsCategory(id,title,opener=null){
  panel.classList.add('pxSettingsSelected');
  if(id==='pxSettingsActivity')pxRenderActivity();
  if(id==='pxSettingsAppearance')pxRenderVisibilityOptions();
- if(id==='pxSettingsSupplements'&&$('pxDailyManagement'))$('pxDailyManagement').open=true;
+ if(id==='pxSettingsSupplements'&&$('pxDailyManagement')){$('pxDailyManagement').open=true;updateNotificationState()}
  if(id==='pxSettingsBackup')document.getElementById('pxSettingsSnapshots')?.classList.add('pxSettingsSelected');
  if(id==='pxSettingsAdvanced')for(const target of ['pxSettingsHealth','pxSettingsRepair'])document.getElementById(target)?.classList.add('pxSettingsSelected');
  const detail=panel.querySelector(':scope > details.pxSettingsCategory');if(detail)detail.open=true;
@@ -11478,6 +11509,7 @@ function renderWater(){
   if($('waterCurrentInput'))$('waterCurrentInput').value=w.current;
 }
 function updateNotificationState(){
+  if(typeof pxRenderSupplementAlerts==='function')pxRenderSupplementAlerts();
   const el=$('notificationState');
   const banner=$('notifyBanner');
   const bannerText=$('notifyBannerText');
@@ -12263,6 +12295,7 @@ function pxNotificationPrefs(){return pxSafeRead(PX_NOTIF_KEY,{enabled:true,star
 function pxSaveNotificationPrefs(){
  const p={enabled:!!$('pxNotifyEnabled')?.checked,start:$('pxQuietStart')?.value||'',end:$('pxQuietEnd')?.value||''};
  PXStore.setItem(PX_NOTIF_KEY,JSON.stringify(p));
+ updateNotificationState();
 }
 function pxInQuietHours(){
  const p=pxNotificationPrefs();if(!p.enabled)return true;
@@ -14180,7 +14213,7 @@ function pxMoveDaily(id,direction){
  $('pxDailyOrderStatus').textContent='';dailyReminders=next;renderDaily();scheduleReminderConfigSync();scheduleDailyStateSync();const card=[...$('dailyReminderGrid').children].find(n=>n.dataset.dailyId===id);(card?.querySelector('[data-move="'+direction+'"]:not(:disabled)')||card?.querySelector('.pxDailyMove button:not(:disabled)'))?.focus({preventScroll:true});
 }
 function pxOpenProgressReference(selector){go('analytics');const details=$('pxProgressExtras');if(details)details.open=true;const target=$('analytics').querySelector(selector);if(target){if(typeof pxRevealNavigationTarget==='function')pxRevealNavigationTarget(target);target.scrollIntoView({behavior:pxScrollBehavior(),block:'start'});const h=target.querySelector('h3');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}}
-function pxDailyManage(){go('settings');pxShowSettingsCategory('pxSettingsSupplements',pxExplain('Supplements','المكملات'));const d=$('pxDailyManagement');d.open=true;d.scrollIntoView({behavior:pxScrollBehavior(),block:'start'});d.querySelector('summary').focus({preventScroll:true})}
+function pxDailyManage(){go('settings');pxShowSettingsCategory('pxSettingsSupplements',pxExplain('Supplements','المكملات'));const d=$('pxDailyManagement');d.open=true;d.scrollIntoView({behavior:pxScrollBehavior(),block:'start'});$('pxSettingsDetailTitle').focus({preventScroll:true})}
 function pxApplySupplementFilter(){
  const filter=$('pxSupplementFilters'),empty=$('pxSupplementEmpty');
  if(!filter||!empty)return;
@@ -14204,9 +14237,10 @@ function pxApplySupplementFilter(){
 }
 function pxRenderDailyWorkspace(){
  if(!$('pxDailyManagement'))return;const grid=$('dailyReminderGrid'),manage=$('pxDailyManageList'),old=new Map([...manage.children].map(n=>[n.dataset.dailyId,n])),items=[];
- [...grid.children].forEach((card,i)=>{const row=dailyReminders[i];if(!row)return;card.dataset.dailyId=String(row.id);card.dataset.dailyActive=String(normalizeReminderEnabled(row.enabled));card.querySelector('.pxDailyMove')?.remove();const edit=card.querySelector('details')||old.get(String(row.id))?.querySelector('details');if(edit){const item=pxWorkspaceNode('div',undefined,'pxDailyManageItem');item.removeAttribute('data-px-user');item.dataset.dailyId=String(row.id);item.append(pxWorkspaceNode('b',row.name),edit);items.push(item)}
+ [...grid.children].forEach((card,i)=>{const row=dailyReminders[i];if(!row)return;card.dataset.dailyId=String(row.id);card.dataset.dailyActive=String(normalizeReminderEnabled(row.enabled));card.querySelector('.pxDailyMove')?.remove();const edit=card.querySelector('details')||old.get(String(row.id))?.querySelector('details');if(edit){const item=pxWorkspaceNode('div',undefined,'pxDailyManageItem');item.removeAttribute('data-px-user');item.dataset.dailyId=String(row.id);item.append(pxSupplementIdentity(row),edit);items.push(item)}
  const move=pxWorkspaceNode('div',undefined,'pxDailyMove');move.hidden=!pxDailyArrange;for(const [direction,en,ar] of [[-1,'Move up','تحريك لأعلى'],[1,'Move down','تحريك لأسفل']]){const b=pxWorkspaceButton(en,ar,()=>pxMoveDaily(String(row.id),direction));b.dataset.move=direction;b.disabled=i+direction<0||i+direction>=dailyReminders.length;b.setAttribute('aria-label',pxExplain(en,ar)+' · '+row.name);move.append(b)}card.append(move);card.querySelector('.pxDailyDisabled')?.remove();if(!normalizeReminderEnabled(row.enabled)){const small=pxWorkspaceNode('small',pxExplain('Not included in today’s completion','مش محسوب ضمن إنجاز النهارده'),'pxDailyDisabled');card.append(small)}});
  manage.replaceChildren(...items);
+ if(!items.length)manage.append(pxWorkspaceNode('p',pxExplain('No supplements yet.','لسه مفيش مكملات.')));
  $('pxDailyArrange').textContent=pxDailyArrange?pxExplain('Finish arranging','إنهاء الترتيب'):pxExplain('Arrange','ترتيب');$('pxDailyArrange').setAttribute('aria-pressed',String(pxDailyArrange));
  if(!dailyReminders.length)grid.append(pxWorkspaceNode('p',pxExplain('Add a supplement to build your daily checklist.','أضف مكملًا عشان تبدأ قائمتك اليومية.')));
  pxApplySupplementFilter();
@@ -14222,7 +14256,11 @@ function pxRenderLatestWeight(rows=progressPhotos()){
  const delta=pxWorkspaceNode('p',model.delta===null?pxExplain('Your latest saved weight will stay here while you add a new reading.','آخر وزن محفوظ هيفضل ظاهر هنا وإنت بتسجّل قياس جديد.'):pxExplain('Change between these readings: ','الفرق بين القياسين: ')+pxInsightLtr((model.delta>0?'+':'')+model.delta+' kg'),'pxLatestDelta');root.replaceChildren(pair,delta);
 }
 function pxWorkspaceLabels(){
- if(!$('pxDailyManagement'))return;const labels=[['pxDailyManagementTitle','Supplements & notification settings','إدارة المكملات وإعدادات التنبيهات'],['pxDailyListTitle','My supplements','مكملاتي'],['pxDailyManageButton','Manage','إدارة'],['pxDailyAddButton','Add','إضافة'],['pxProgressExtrasTitle','Measurements, calendar & personal records','القياسات والتقويم والأرقام الشخصية'],['pxProgressWeightJump','Body weight','وزن الجسم'],['pxProgressTrainingJump','Training progress','تقدّم التمرين'],['pxProgressMoreJump','More','المزيد']];labels.forEach(([id,en,ar])=>{if($(id))$(id).textContent=pxExplain(en,ar)});
+ if(!$('pxDailyManagement'))return;
+ pxRenderSupplementAlerts();
+ const addSettings=$('pxSupplementSettingsAdd');
+ if(addSettings)addSettings.querySelector('span').textContent=pxExplain('Add','إضافة');
+ const labels=[['pxSupplementSettingsTitle','My supplements','مكملاتي'],['pxDailyManagementTitle','Supplements & notification settings','إدارة المكملات وإعدادات التنبيهات'],['pxDailyListTitle','My supplements','مكملاتي'],['pxDailyManageButton','Manage','إدارة'],['pxDailyAddButton','Add','إضافة'],['pxProgressExtrasTitle','Measurements, calendar & personal records','القياسات والتقويم والأرقام الشخصية'],['pxProgressWeightJump','Body weight','وزن الجسم'],['pxProgressTrainingJump','Training progress','تقدّم التمرين'],['pxProgressMoreJump','More','المزيد']];labels.forEach(([id,en,ar])=>{if($(id))$(id).textContent=pxExplain(en,ar)});
  const add=$('pxDailyAddButton');if(add)add.innerHTML=pxActionIcon('add')+'<span>'+pxExplain('Add','إضافة')+'</span>';
  const labels2=[['dailyDone','Done today','تم النهارده'],['dailyTotal','Supplements','المكملات']];labels2.forEach(([id,en,ar])=>{const span=$(id)?.parentElement.querySelector('span');if(span){span.dataset.pxUser='1';span.textContent=pxExplain(en,ar)}});
  const form=$('dailyAddForm');for(const [selector,en,ar] of [['h3','Add supplement','إضافة مكمل'],['.panelHead .tiny','Name and amount for your daily checklist.','الاسم والكمية لقائمتك اليومية.'],['.wide label','Supplement','المكمل'],['.dailyFormActions button:first-child','Save supplement','حفظ المكمل']]){const n=form.querySelector(selector);if(n){n.dataset.pxUser='1';n.textContent=pxExplain(en,ar)}}
@@ -14241,10 +14279,66 @@ function pxRenderInsightQuestions(host,model,changedScope){
  const w=model.weight,p=pxWorkspaceNode('p',w.enough?pxExplain('Compare the next weekly average before changing your plan. A single reading is only one observation.','قارن متوسط الأسبوع الجاي قبل ما تغيّر خطتك. القياس الواحد مجرد ملاحظة.'):pxExplain('Next step: add today’s weight. A weekly comparison needs at least three measured days in each period.','الخطوة الجاية: سجل وزن النهارده. المقارنة الأسبوعية محتاجة ٣ أيام قياس على الأقل في كل فترة.'),'pxInsightFact');snapshot.after(p);
  pxApplyInsightQuestion(host,pxInsightQuestion);
 }
+function pxSupplementGlyph(icon){
+ const glyph=pxWorkspaceNode('span',undefined,'pxSupplementGlyph');
+ glyph.setAttribute('aria-hidden','true');glyph.append(pxMobileIcon(icon));
+ return glyph;
+}
+function pxSupplementIdentity(row){
+ const identity=pxWorkspaceNode('div',undefined,'pxSupplementIdentity'),copy=pxWorkspaceNode('div');
+ const name=pxWorkspaceNode('b',row.name);name.dir='auto';
+ const meta=pxWorkspaceNode('small'),values=[row.amount,row.time].filter(Boolean);
+ for(const value of values){
+  if(meta.childNodes.length)meta.append(' · ');
+  const text=pxWorkspaceNode('bdi',value);meta.append(text);
+ }
+ if(meta.childNodes.length)meta.append(' · ');
+ meta.append(normalizeReminderEnabled(row.enabled)?pxExplain('On','شغّال'):pxExplain('Off','متوقف'));
+ copy.append(name,meta);identity.append(pxSupplementGlyph('pill'),copy);
+ return identity;
+}
+function pxBuildSupplementAlerts(head){
+ const banner=$('notifyBanner'),button=$('notifyBannerBtn'),legacy=$('notifyBannerText');
+ const line=pxWorkspaceNode('div',undefined,'pxSupplementNotificationLine'),copy=pxWorkspaceNode('div');
+ const title=pxWorkspaceNode('strong');title.id='pxSupplementAlertTitle';
+ const status=pxWorkspaceNode('small');status.id='pxSupplementAlertStatus';status.setAttribute('role','status');
+ copy.append(title,status);line.append(pxSupplementGlyph('bell'),copy);
+ const actions=pxWorkspaceNode('div',undefined,'pxSupplementAlertActions');
+ const settings=pxWorkspaceButton('Settings','الإعدادات',()=>pxOpenSettingsChild('pxSettingsNotifications','pxSettingsSupplements',settings));
+ settings.id='pxSupplementNotificationsLink';actions.append(button,settings);
+ legacy.classList.add('pxHomeSrOnly');legacy.setAttribute('aria-hidden','true');
+ $('notificationState').classList.add('pxHomeSrOnly');
+ const sync=$('reminderSheetState');sync.classList.add('pxHomeSrOnly');
+ banner.replaceChildren(line,actions,legacy,$('notificationState'),sync);
+ const test=head.querySelector('[onclick="testDailyNotification()"]');
+ if(test){test.classList.add('pxSupplementTestAlert');$('pxSettingsNotifications').append(test)}
+ head.remove();
+ return banner;
+}
+function pxRenderSupplementAlerts(){
+ const title=$('pxSupplementAlertTitle');if(!title)return;
+ title.textContent=pxExplain('Reminder alerts','تنبيهات المكملات');
+ $('pxSupplementNotificationsLink').textContent=pxExplain('Notifications','الإشعارات');
+ const permission=typeof Notification==='undefined'?'unsupported':Notification.permission;
+ const enabled=pxNotificationPrefs().enabled!==false;
+ const status=!enabled?pxExplain('Reminders off','التنبيهات متوقفة')
+  :permission==='granted'?pxExplain('System alerts allowed','تنبيهات النظام مسموحة')
+  :permission==='denied'?pxExplain('System alerts blocked','تنبيهات النظام محظورة')
+  :permission==='unsupported'?pxExplain('In-app alerts only','تنبيهات داخل التطبيق فقط')
+  :pxExplain('System alerts not enabled','تنبيهات النظام مش مفعّلة');
+ $('pxSupplementAlertStatus').textContent=status;
+ $('notifyBannerBtn').hidden=!enabled||permission!=='default';
+}
 function pxInitDailyProgressWorkspace(){
  const shell=$('daily').querySelector('.dailyShell'),panel=shell.querySelector('.dailyOrderReminders'),head=panel.querySelector('.panelHead'),manage=pxWorkspaceNode('details',undefined,'pxWorkspaceDisclosure');manage.removeAttribute('data-px-user');manage.id='pxDailyManagement';const summary=pxWorkspaceNode('summary');summary.id='pxDailyManagementTitle';manage.append(summary);$('pxSettingsSupplements').append(manage);
  shell.querySelector('.dailyOrderWater').before(panel);
- const banner=$('notifyBanner'),historyNote=shell.querySelector(':scope>.callout');if(banner)manage.append(banner);if(historyNote)manage.append(historyNote);manage.append(head);const list=pxWorkspaceNode('div');list.removeAttribute('data-px-user');list.id='pxDailyManageList';manage.append(list);
+ const sectionHead=pxWorkspaceNode('div',undefined,'pxSupplementHeading');
+ const sectionTitle=pxWorkspaceNode('h4');sectionTitle.id='pxSupplementSettingsTitle';
+ const addSettings=pxWorkspaceButton('Add','إضافة',()=>{go('daily');pxRevealNavigationTarget($('dailyAddForm'));toggleDailyForm(true);$('dailyAddForm').scrollIntoView({behavior:pxScrollBehavior(),block:'start'})});
+ addSettings.id='pxSupplementSettingsAdd';addSettings.innerHTML=pxActionIcon('add')+'<span></span>';
+ sectionHead.append(sectionTitle,addSettings);
+ const list=pxWorkspaceNode('div');list.removeAttribute('data-px-user');list.id='pxDailyManageList';
+ manage.append(sectionHead,list,pxBuildSupplementAlerts(head));
  const heading=pxWorkspaceNode('div',undefined,'panelHead'),title=pxWorkspaceNode('h3');title.id='pxDailyListTitle';const actions=pxWorkspaceNode('div',undefined,'dailyActions'),arrange=pxWorkspaceButton('Arrange','ترتيب',()=>{pxDailyArrange=!pxDailyArrange;renderDaily();$('pxDailyArrange').focus({preventScroll:true})});arrange.id='pxDailyArrange';const settings=pxWorkspaceButton('Manage','إدارة',pxDailyManage);settings.id='pxDailyManageButton';const add=shell.querySelector('.dailyToolbar button');if(add){add.dataset.pxUser='1';add.textContent=pxExplain('Add','إضافة');add.id='pxDailyAddButton';actions.append(add)}actions.append(arrange,settings);heading.append(title,actions);const orderStatus=pxWorkspaceNode('p');orderStatus.id='pxDailyOrderStatus';orderStatus.setAttribute('role','status');panel.prepend(heading,orderStatus);
  const filter=pxWorkspaceNode('div');filter.id='pxSupplementFilters';filter.setAttribute('role','group');
  const all=pxWorkspaceButton('All','الكل',()=>{pxSupplementsRemaining=false;pxApplySupplementFilter()});all.id='pxSupplementsAll';
