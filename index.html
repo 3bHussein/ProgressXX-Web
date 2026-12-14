@@ -14454,6 +14454,7 @@ function pxRenderWeeklyReport(){
      const card=pxWorkflowNode('article',undefined,'pxReportExercise');
      const title=pxWorkflowNode('h4',row.exercise||pxExplain('Unnamed exercise','تمرين بدون اسم'));title.dir='auto';
      const status=String(row.status||'').trim();
+     card.dataset.reportStatus=status.toLowerCase();
      const time=workoutDisplayTime(row)||String(row.date||'').match(/[T ](\d{2}:\d{2})/)?.[1];
      const meta=pxWorkflowNode('small',[status?(pxExplain(status,PX_UI_AR[status]||status)):null,row.week?'W'+row.week:null,time||null].filter(Boolean).join(' · '));
      card.append(title,meta);
@@ -14495,15 +14496,125 @@ function pxRenderWeeklyReport(){
  appendix.append(pxWorkflowNode('p',pxExplain('Missing days are unknown. Averages use recorded days only.','الأيام اللي مفيهاش تسجيل تعتبر غير معروفة. المتوسطات بتتحسب من الأيام المسجلة فقط.'),'pxReportCoverage'));
  body.append(appendix);
 }
+
+function pxBuildWeeklyReportHtml(model){
+ const lang=document.documentElement.lang==='ar'?'ar':'en',dir=lang==='ar'?'rtl':'ltr';
+ const report=$('pxWeeklyReportBody').cloneNode(true);
+ report.removeAttribute('id');
+ report.classList.add('pxExportReport');
+ const header=report.querySelector('.pxReportHeader');
+ const brand=pxWorkflowNode('div',undefined,'pxExportBrand');
+ brand.append(pxWorkflowNode('b','PX','pxExportMonogram'),pxWorkflowNode('span','ProgressXX'));
+ const title=header.querySelector('h2');
+ title.textContent=pxExplain('Weekly workout report','تقرير تمارين الأسبوع');
+ header.prepend(brand);
+ header.id='report-top';
+ const nav=document.createElement('nav');
+ nav.className='pxExportIndex';
+ nav.setAttribute('aria-label',pxExplain('Report sections','أقسام التقرير'));
+ const navTitle=pxWorkflowNode('h2',pxExplain('Jump to a session','انتقل ليوم تمرين'));
+ const shortcuts=document.createElement('div');
+ shortcuts.className='pxExportShortcuts';
+ nav.append(navTitle,shortcuts);
+ const addShortcut=(target,label,caption)=>{
+   const link=document.createElement('a');
+   link.href='#'+target;
+   link.append(pxWorkflowNode('b',label));
+   if(caption)link.append(pxWorkflowNode('small',caption));
+   shortcuts.append(link);
+ };
+ report.querySelectorAll('.pxReportDay').forEach((day,index)=>{
+   day.id='session-'+(index+1);
+   const heading=day.querySelector('h3'),date=heading.querySelector('time');
+   const name=heading.firstChild.textContent.trim();
+   const entries=[...day.querySelectorAll('.pxReportExercise')];
+   const count=pxExplain(entries.length+' entries',entries.length+' سجل');
+   const info=pxWorkflowNode('div',undefined,'pxExportSessionMeta');
+   info.append(date,pxWorkflowNode('span',count));
+   heading.replaceChildren(pxWorkflowNode('span',name),info);
+   addShortcut(day.id,name,date.textContent);
+   entries.forEach(entry=>{
+     const raw=entry.querySelector('small');
+     const status=entry.dataset.reportStatus;
+     if(!raw||!status)return;
+     const [label,...rest]=raw.textContent.split(' · ');
+     const badge=pxWorkflowNode('b',label,'pxExportEntryStatus');
+     raw.replaceChildren(badge);
+     if(rest.length)raw.append(document.createTextNode(' · '+rest.join(' · ')));
+   });
+ });
+ const appendix=report.querySelector('.pxReportAppendix');
+ appendix.id='nutrition-weight';
+ addShortcut(appendix.id,pxExplain('Nutrition & weight','التغذية والوزن'));
+ if(shortcuts.children.length===1)navTitle.textContent=pxExplain('Report sections','أقسام التقرير');
+ report.querySelector('.pxReportStats').after(nav);
+ const back=document.createElement('a');
+ back.className='pxExportBack';
+ back.href='#report-top';
+ back.textContent=pxExplain('Back to top','الرجوع لأعلى');
+ report.append(back);
+ const base=`
+ :root{color-scheme:light;--text:#172437;--muted:#4c5d70;--line:#dce5ed;--soft:#edf4f8;--card2:#fff;--accent2:#16766c;--navy:#14273d}
+ *,*::before,*::after{box-sizing:border-box}
+ body{max-width:840px;margin:0 auto;padding:14px clamp(12px,4vw,32px) 32px;font:15px/1.5 system-ui,-apple-system,sans-serif;color:var(--text);background:#f2f6fa}
+ .pxReportExportTools{display:flex;justify-content:flex-end;margin:0 0 10px}
+ .pxReportExportTools button,.pxExportBack{display:inline-flex;align-items:center;min-height:44px;padding:7px 13px;border:1px solid #bfd9d5;border-radius:10px;background:#fff;color:#14574f;font:700 13px/1.4 system-ui,sans-serif;text-decoration:none;cursor:pointer}
+ .pxExportReport .pxReportHeader{background:linear-gradient(132deg,#13233b,#1d4252);color:#fff;border:0;border-radius:18px;padding:clamp(16px,4vw,28px);gap:8px;box-shadow:0 10px 20px #14273d19}
+ .pxExportBrand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:750;color:#e3f7f4}
+ .pxExportMonogram{display:grid;place-items:center;width:31px;height:31px;border-radius:9px;background:#a8e7dc;color:#173b39;font-size:12px}
+ .pxExportReport .pxReportHeader h2{color:#fff;font-size:clamp(23px,5vw,35px);font-weight:820;letter-spacing:-.03em}
+ .pxExportReport .pxReportDates,.pxExportReport .pxReportThrough{color:#d8eeef;font-size:13px}
+ .pxExportReport .pxReportStats{gap:7px;margin:11px 0 16px}
+ .pxExportReport .pxReportStat{padding:10px 9px;min-height:78px;gap:5px;border-radius:12px;background:#fff}
+ .pxExportReport .pxReportStat strong{font-size:clamp(21px,4vw,29px);color:#14574f}
+ .pxExportReport .pxReportStat span{font-size:12px;color:var(--muted)}
+ .pxExportIndex{margin:0 0 16px}
+ .pxExportIndex h2{font-size:14px;margin:0 0 6px;color:var(--navy)}
+ .pxExportShortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .pxExportShortcuts a{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;min-height:44px;padding:7px 8px;border-radius:9px;background:#fff;border:1px solid var(--line);color:#14574f;text-decoration:none;font-size:12px;overflow-wrap:anywhere}
+ .pxExportShortcuts small{font-size:11px;color:var(--muted)}
+ .pxExportShortcuts a:hover,.pxExportBack:hover,.pxReportExportTools button:hover{background:#def4ef}
+ .pxExportShortcuts a:focus-visible,.pxExportBack:focus-visible,.pxReportExportTools button:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+ .pxExportReport .pxReportDay{scroll-margin-block-start:10px;border:1px solid var(--line);border-radius:14px;margin:0 0 12px;background:#fff;counter-reset:exercise}
+ .pxExportReport .pxReportDay h3{border:0;border-radius:13px 13px 0 0;background:#e5f3f0;color:#133d3c;font-size:15px;padding:10px 12px}
+ .pxExportSessionMeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:#37575a;font-size:11px}
+ .pxExportReport .pxReportDay time{color:inherit;font-size:inherit;font-weight:650}
+ .pxExportReport .pxReportExercise{position:relative;counter-increment:exercise;margin:0;border:0;border-radius:0;background:transparent;padding:9px 10px 9px 37px;padding-inline:37px 10px}
+ .pxExportReport .pxReportExercise::before{content:counter(exercise);position:absolute;inset-inline-start:9px;inset-block-start:10px;display:grid;place-items:center;width:20px;height:20px;border-radius:7px;background:#eef3f7;color:#4c5d70;font-size:11px;font-weight:700}
+ .pxExportReport .pxReportExercise+.pxReportExercise{border-block-start:1px solid var(--line)}
+ .pxExportReport .pxReportExercise h4{font-size:14px;line-height:1.3;color:var(--navy);margin-bottom:3px}
+ .pxExportReport .pxReportExercise small{display:block;line-height:1.6}
+ .pxExportEntryStatus{display:inline-block;padding:1px 5px;border-radius:5px;background:#eff3f7;color:#49586a}
+ [data-report-status="completed"] .pxExportEntryStatus{background:#e2f5e9;color:#14583e}
+ [data-report-status="skipped"] .pxExportEntryStatus{background:#fff0dc;color:#7c4b12}
+ .pxExportReport .pxReportSets bdi{border:0;border-radius:6px;background:#edf3f8;color:#20394d;padding:4px 6px;font-size:12px}
+ .pxExportReport .pxReportNotes{background:#f3f8fa;border-inline-start-color:#9accc4}
+ .pxExportReport .pxReportAppendix{scroll-margin-block-start:10px;margin:16px 0 0;padding:13px;border-radius:14px;border:1px solid var(--line);background:white}
+ .pxExportReport .pxReportAppendix h3{font-size:16px;color:var(--navy)}
+ .pxExportReport .pxReportMetrics{gap:6px}
+ .pxExportReport .pxReportMetric{background:#f4f8fb}
+ .pxExportBack{margin-top:12px}
+ @media(min-width:680px){.pxExportShortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+ @page{margin:12mm}
+ @media print{
+  body{padding:0;background:#fff;max-width:none}
+  .pxReportExportTools,.pxExportIndex,.pxExportBack{display:none!important}
+  .pxExportReport .pxReportHeader{background:#fff;color:#17263c;box-shadow:none;border:1px solid #bdcad9;border-inline-start:4px solid #16766c}
+  .pxExportReport .pxReportHeader h2,.pxExportReport .pxReportDates,.pxExportReport .pxReportThrough,.pxExportBrand{color:#17263c}
+  .pxExportReport .pxReportDay{break-inside:auto}
+  .pxExportReport .pxReportDay h3{break-after:avoid}
+  .pxExportReport .pxReportExercise{break-inside:avoid}
+ }
+ `;
+ const css=$('px-workout-report-style').textContent;
+ const button=esc(pxExplain('Print / save PDF','طباعة / حفظ PDF'));
+ return '<!doctype html><html lang="'+lang+'" dir="'+dir+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ProgressXX · '+esc(model.start)+'</title><style>'+css+base+'</style></head><body><div class="pxReportExportTools"><button type="button" onclick="window.print()">'+button+'</button></div><main>'+report.outerHTML+'</main></body></html>';
+}
 function pxDownloadWeeklyReport(){
  const model=pxWeeklyReportModel($('pxReportDate').value);
  if(!model)return;
  pxRenderWeeklyReport();
- const lang=document.documentElement.lang==='ar'?'ar':'en',dir=lang==='ar'?'rtl':'ltr';
- const css=$('px-workout-report-style').textContent;
- const base=':root{--text:#17263c;--soft:#eef2f8;--card2:#fff;--line:#ccd6e5;--muted:#475569;--accent2:#3456b5}body{max-width:780px;padding:12px;margin:auto;font:15px/1.45 system-ui,sans-serif;color:var(--text);background:#f6f8fc}.pxReportExportTools{display:flex;justify-content:flex-end;margin-block-end:10px}.pxReportExportTools button{font:inherit;font-weight:650;min-height:44px;padding-inline:12px;color:var(--text);background:#fff;border:1px solid var(--line);border-radius:10px}@page{margin:12mm}@media print{body{padding:0;background:#fff;max-width:none}.pxReportExportTools{display:none}}';
- const button=pxExplain('Print / save PDF','طباعة / حفظ PDF');
- const html='<!doctype html><html lang="'+lang+'" dir="'+dir+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ProgressXX · '+model.start+'</title><style>'+base+css+'</style><div class="pxReportExportTools"><button type="button" onclick="window.print()">'+button+'</button></div><main class="pxWorkoutReport">'+$('pxWeeklyReportBody').innerHTML+'</main></html>';
+ const html=pxBuildWeeklyReportHtml(model);
  const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
  const anchor=document.createElement('a');anchor.href=url;anchor.download='ProgressXX-week-'+model.start+'.html';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
