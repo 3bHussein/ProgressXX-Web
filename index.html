@@ -2735,6 +2735,42 @@ html[data-theme="light"] #pxAccountTools #pxSyncNow{background:color-mix(in srgb
 #pxSettingsSupplements #notifyBannerBtn:disabled,#pxSettingsSupplements #notifyBannerBtn[hidden]{display:none!important}
 #pxSettingsSupplements #notifyBanner .pxSupplementAlertActions{display:flex;gap:5px;flex-wrap:wrap}
 </style>
+<style id="px-settings-phone-layout">
+@media(max-width:760px){
+ #settings :is(.settingsGrid,.pxSettingsSelected,.pxSettingsCategoryBody,.panelHead,.pxLanguageRow,.settingsListRow,.scheduleRow){min-inline-size:0}
+ #settings :is(.pxSettingsSelected,.pxSettingsCategoryBody){overflow-wrap:anywhere}
+ #settings :is(.pxSettingsSelected,.pxSettingsCategoryBody) :is(button.btn,a.btn,select,input:not([type="checkbox"],[type="radio"],[type="file"]),summary){min-height:44px;max-width:100%;box-sizing:border-box}
+ #settings :is(.pxSettingsSelected,.pxSettingsCategoryBody) :is(select,input:not([type="checkbox"],[type="radio"],[type="file"])){font-size:16px}
+ #settings .pxSettingsSelected .panelHead{align-items:flex-start;gap:7px;margin-block-end:10px}
+ #settings .pxSettingsSelected .panelHead>div{min-width:0}
+ #settings :is(#pxSettingsActivity,#pxSettingsSchedule) .panelHead h3{display:none}
+ #settings :is(#pxSettingsAccount,#pxSettingsUpdates,#pxSettingsAdvanced)>.panelHead h3{font-size:15px;margin:0}
+ #settings .pxSettingsSelected>.panelHead .tiny{margin-block:2px 0}
+ #settings :is(#pxSettingsAccount,#pxSettingsAdvanced,#pxSettingsAppearance) details:not(.pxVisibilityGroup):not(.pxSettingsCategory){border:1px solid var(--line);border-radius:13px;padding:0 10px;margin-block:8px;background:var(--card2)}
+ #settings :is(#pxSettingsAccount,#pxSettingsAdvanced,#pxSettingsAppearance) details:not(.pxVisibilityGroup):not(.pxSettingsCategory)>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;list-style:none;font-size:13px;font-weight:750;cursor:pointer}
+ #settings :is(#pxSettingsAccount,#pxSettingsAdvanced,#pxSettingsAppearance) details:not(.pxVisibilityGroup):not(.pxSettingsCategory)>summary::-webkit-details-marker{display:none}
+ #settings :is(#pxSettingsAccount,#pxSettingsAdvanced,#pxSettingsAppearance) details:not(.pxVisibilityGroup):not(.pxSettingsCategory)>summary::after{content:"";flex:0 0 7px;height:7px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-inline-end:3px}
+ #settings :is(#pxSettingsAccount,#pxSettingsAdvanced,#pxSettingsAppearance) details[open]:not(.pxVisibilityGroup):not(.pxSettingsCategory)>summary::after{transform:rotate(225deg)}
+ #settings :is(#pxSettingsAccount,#pxSettingsAdvanced,#pxSettingsAppearance) details[open]:not(.pxVisibilityGroup):not(.pxSettingsCategory){padding-block-end:9px}
+ #settings #pxSettingsAppearance details>.panel{padding:0;border:0;background:transparent;box-shadow:none}
+ #settings #workoutScheduleGrid{gap:0;overflow:hidden;border:1px solid var(--line);border-radius:14px}
+ #settings #workoutScheduleGrid .scheduleRow{grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:8px;min-height:54px;padding:5px 9px;border:0;border-radius:0;background:var(--card)}
+ #settings #workoutScheduleGrid .scheduleRow+.scheduleRow{border-block-start:1px solid var(--line)}
+ #settings #workoutScheduleGrid select{margin:0;min-width:0;width:100%;padding-inline:8px;border-radius:9px}
+ #settings #pxSettingsSchedule>.actions,#settings #pxSettingsAccount>.actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #settings #pxSettingsSchedule>.actions>.primary{grid-column:1/-1}
+ #settings .pxSettingsSelected .actions>:is(button,a,label){white-space:normal;text-align:center}
+ #settings .pxSettingsSelected .settingsListRow{flex-wrap:wrap}
+ #settings .pxSettingsSelected .settingsListRow>*{min-width:0;max-width:100%}
+ #settings .pxSettingsSelected summary:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+ #settings :is(#pxSettingsAccount,#pxSettingsBackup,#pxSettingsSnapshots,#pxSettingsAdvanced,#pxSettingsHealth,#pxSettingsRepair,#pxSettingsUpdates,#pwaInstallPanel) .callout{padding:9px 10px;border-radius:11px;background:var(--soft);border-color:var(--line);font-size:12px}
+ #settings #pxSettingsRecovery .panelHead{margin-block:7px}
+ #settings #pxSettingsRecovery .syncCenterGrid{gap:5px}
+ #settings #pxSettingsRecovery .syncCard{padding:8px 9px;border-radius:10px}
+ #settings #pxSettingsUpdates .pxReleaseNotes{margin-block:8px;padding-inline-start:18px}
+ #settings #pxSettingsUpdates .pxReleaseNotes li+li{margin-block-start:6px}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -3737,7 +3773,7 @@ SOFTWARE.
     <p id="pxVisibilityStatus" role="status"></p>
 
   </div>
-  <div class="panel" id="pxSettingsActivity">
+  <div class="panel" id="pxSettingsActivity" data-px-settings-flat>
     <div class="panelHead"><h3>Activity &amp; recovery</h3></div>
     <div class="pxRecoveryFilters">
       <label>Workout date<input id="pxActivityDate" type="date" onchange="pxRenderActivity()"></label>
@@ -3764,7 +3800,7 @@ SOFTWARE.
     </div>
     <div class="actions">
       <button class="btn primary" onclick="exportFullBackup()">⬇ Full backup</button>
-      <label class="btn soft" for="restoreFullBackupFile">↻ Restore full backup</label>
+      <button type="button" class="btn soft" onclick="document.getElementById('restoreFullBackupFile').click()">↻ Restore full backup</button>
       <input id="restoreFullBackupFile" class="hide" type="file" accept="application/json">
       <button class="btn soft" onclick="pxInspectBackup()">Browse workout days in a backup</button><input id="pxBackupInspectFile" type="file" accept=".json,application/json" class="hide" onchange="pxReadBackupInspection(event)">
     </div>
@@ -3775,7 +3811,7 @@ SOFTWARE.
   </div>
 
 
-  <div class="panel" id="pxSettingsSchedule">
+  <div class="panel" id="pxSettingsSchedule" data-px-settings-flat>
     <div class="panelHead">
       <div><h3>Workout Schedule</h3><div class="tiny muted">Map each weekday to a training day or Rest. Rest days are then detected automatically.</div></div>
       <span id="scheduleTodayBadge" class="pill">—</span>
@@ -3798,7 +3834,7 @@ SOFTWARE.
     <details><summary>Workout files</summary><div class="actions">
       <button class="btn soft" onclick="exportJSON()">Workout JSON</button>
       <button class="btn soft" onclick="exportCSV()">Workout CSV</button>
-      <label class="btn soft" for="importFile">Import workouts</label>
+      <button type="button" class="btn soft" onclick="document.getElementById('importFile').click()">Import workouts</button>
       <input id="importFile" class="hide" type="file" accept="application/json">
     </div></details>
 <details><summary>💾 Storage Inspector</summary><button class="btn soft" onclick="pxInspectStorage()">Inspect local storage</button><div id="pxStorageInfo" class="callout">Shows storage usage without exposing saved values or deleting anything.</div></details>
@@ -3828,7 +3864,7 @@ SOFTWARE.
     </div>
   </div>
 
-  <div class="panel" id="pwaInstallPanel">
+  <div class="panel" id="pwaInstallPanel" data-px-settings-flat>
     <div class="panelHead">
       <div>
         <h3>Install ProgressX</h3>
@@ -3856,6 +3892,7 @@ SOFTWARE.
       <a class="btn soft" href="https://github.com/3bHussein/ProgressXX-Web/blob/main/docs/DEVELOPMENT-LOG.md">Development log</a>
       <a class="btn soft" href="https://github.com/3bHussein/ProgressXX-Web/blob/main/CHANGELOG.md">Release history</a>
     </div>
+    <button type="button" class="btn soft pxSettingsChildLink" aria-controls="pwaInstallPanel" onclick="pxOpenSettingsChild('pwaInstallPanel','pxSettingsUpdates',this)">Install app</button>
     <button type="button" class="btn soft pxSettingsChildLink" aria-controls="pxSettingsAdvanced" onclick="pxOpenSettingsChild('pxSettingsAdvanced','pxSettingsUpdates',this)">Advanced</button>
   </div>
 
@@ -4645,7 +4682,7 @@ function renderWorkoutSchedule(){
   const box=$('workoutScheduleGrid');if(!box)return;
   const labels=[['sun','Sunday'],['mon','Monday'],['tue','Tuesday'],['wed','Wednesday'],['thu','Thursday'],['fri','Friday'],['sat','Saturday']];
   const sched=workoutSchedule(),opts=['','REST',...plannedTrainingDays()];
-  box.innerHTML=labels.map(([key,label])=>'<div class="scheduleRow"><b>'+label+'</b><select id="schedule_'+key+'">'+opts.map(v=>'<option value="'+esc(v)+'" '+(sched[key]===v?'selected':'')+'>'+esc(v===''?'Not set':v==='REST'?'Rest':v)+'</option>').join('')+'</select></div>').join('');
+  box.innerHTML=labels.map(([key,label])=>'<div class="scheduleRow"><label for="schedule_'+key+'"><b>'+label+'</b></label><select id="schedule_'+key+'">'+opts.map(v=>'<option value="'+esc(v)+'" '+(sched[key]===v?'selected':'')+'>'+esc(v===''?'Not set':v==='REST'?'Rest':v)+'</option>').join('')+'</select></div>').join('');
   pxRenderScheduleDeload();
   const today=scheduledTrainingForDate();
   if($('scheduleTodayBadge'))$('scheduleTodayBadge').textContent=today==='REST'?'Today: Rest':today?('Today: '+today):'Today: Not set';
@@ -6122,6 +6159,7 @@ function pxShowSettingsCategory(id,title,opener=null){
  section.querySelectorAll('.pxSettingsSelected').forEach(el=>el.classList.remove('pxSettingsSelected'));
  panel.classList.add('pxSettingsSelected');
  if(id==='pxSettingsActivity')pxRenderActivity();
+ if(id==='pwaInstallPanel')updatePwaInstallUI();
  if(id==='pxSettingsAppearance')pxRenderVisibilityOptions();
  if(id==='pxSettingsSupplements'&&$('pxDailyManagement')){$('pxDailyManagement').open=true;updateNotificationState()}
  if(id==='pxSettingsBackup')document.getElementById('pxSettingsSnapshots')?.classList.add('pxSettingsSelected');
