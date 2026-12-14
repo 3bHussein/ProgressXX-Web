@@ -114,6 +114,21 @@ assert.match(html,/ANTERIOR 1/);
 assert.match(html,/class="pxReportMetrics"/);
 assert.match(html,/class="pxReportExportTools"/);
 assert.doesNotMatch(html,/Outside week|PXTIME/);
+const exportPage=await c.newPage();
+try{
+ await exportPage.setViewportSize({width:320,height:680});
+ await exportPage.setContent(html);
+ assert.equal(await exportPage.locator('.pxExportIndex a[href="#session-1"]').count(),1);
+ assert.equal(await exportPage.locator('#session-1 .pxExportEntryStatus').first().textContent(),'Completed');
+ assert(await exportPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await exportPage.locator('.pxExportIndex a[href="#nutrition-weight"]').click();
+ assert.equal(await exportPage.evaluate(()=>location.hash),'#nutrition-weight');
+ await exportPage.emulateMedia({media:'print'});
+ assert.equal(await exportPage.locator('.pxExportIndex').isVisible(),false);
+ assert.equal(await exportPage.locator('.pxReportExportTools').isVisible(),false);
+ assert(await exportPage.locator('#session-1').isVisible());
+}finally{await exportPage.close()}
+
 const download=p.waitForEvent('download');await p.evaluate(()=>{Object.defineProperty(navigator,'share',{value:undefined,configurable:true});pxShareWeeklyReport()});assert.equal((await download).suggestedFilename(),'ProgressXX-week-2026-10-19.txt');await p.evaluate(()=>{window.qaPrinted=false;window.print=()=>qaPrinted=true});await p.getByRole('button',{name:'Print / save PDF',exact:true}).click();assert.equal(await p.evaluate(()=>qaPrinted&&!document.body.classList.contains('pxPrintingReport')),true);if(engine==='chromium'){await p.evaluate(()=>document.body.classList.add('pxPrintingReport'));await p.pdf({path:'/tmp/px-weekly-report-acceptance.pdf',format:'A4'});await p.evaluate(()=>document.body.classList.remove('pxPrintingReport'))}
 for(const lang of ['ar','en']){await p.evaluate(l=>{pxSetUILanguage(l);pxRenderWeeklyReport()},lang);assert.deepEqual(await p.locator('#pxBatchMeal option').evaluateAll(es=>es.map(e=>e.value)),['','Breakfast','Lunch','Dinner','Snack'],'Meal values survive translated labels');for(const width of [320,390,768,1280]){await p.setViewportSize({width,height:900});await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Report overflow '+lang+' '+width)}await p.evaluate(()=>$('pxWeeklyReportDialog').close());for(const page of ['nutrition','settings']){await p.evaluate(id=>{go(id);if(id==='settings')pxShowSettingsCategory('pxSettingsHub','Preferences & tools');else{$('pxFoodLibraryDetails').classList.remove('pxOptionalHidden');$('pxFoodLibraryDetails').open=true;$('pxPortionManager').open=true;$('pxFoodBatch').open=true}},page);for(const width of [320,390,768,1280]){await p.setViewportSize({width,height:900});await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Tools overflow '+page+' '+lang+' '+width)}}await p.evaluate(()=>pxOpenWeeklyReport())}
 await p.evaluate(()=>{qaAccount='B';renderNutrition()});assert.equal(await p.evaluate(()=>pxFoodProfile('oats').archived||pxFoodPortions(foodProducts[0]).length),0);assert.equal(await p.locator('#pxWeeklyReportDialog').evaluate(e=>e.open),false);assert.equal(await p.locator('#pxWeeklyReportBody').innerText(),'');await p.evaluate(()=>{qaAccount='A';renderNutrition()});assert.equal(await p.evaluate(()=>pxFoodPortions(foodProducts[0]).length),1);const invalid=await p.evaluate(()=>{foodLog.push({id:'bad',date:'2026-10-24',calories:null,protein:5,carbs:2,fat:1});return pxWeeklyReportModel('2026-10-25').excludedFoods});assert.equal(invalid,1);assert.deepEqual(errors,[]);assert.equal(external,0);console.log('PASS '+engine+': exact-unit portions/preview/reload, archive/restore/duplicates/history, atomic batch/date/meal/queue/rollback/pending guards, account-local visibility, truthful weekly report/share/print, scope cleanup and EN/AR mobile layouts');}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
