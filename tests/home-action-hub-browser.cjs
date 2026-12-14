@@ -114,6 +114,7 @@ await weekCard.getByRole('button',{name:'Legs Pending'}).click();
 assert.equal(await p.locator('#weekFilter').inputValue(),'31');
 assert.equal(await p.evaluate(()=>activeDay),'Legs');
 await p.evaluate(()=>{
+ PXStore.setItem('progressxx-archived-training-days-v1','[]');
  data=['Anterior','Posterior','Anterior 2','Posterior 2','شسيشسي'].map((day,index)=>({
   day,week:index===4?30:31,exercise:'Exercise '+index,status:'Completed',date:localDateKey()
  }));
@@ -121,6 +122,8 @@ await p.evaluate(()=>{
 });
 assert.match(await weekCard.textContent(),/W31 · 4\/5/);
 assert.equal(await p.locator('#pxHomeNextWeek').count(),0);
+await p.evaluate(()=>{PXStore.removeItem('progressxx-archived-training-days-v1');rebuild()});
+assert.match(await weekCard.textContent(),/W31 · 4\/4/);
 await p.evaluate(()=>pxSetTrainingDayArchived('شسيشسي',true));
 assert.match(await weekCard.textContent(),/W31 · 4\/4/);
 assert.equal(await p.evaluate(()=>data.some(row=>row.day==='شسيشسي')),true);
