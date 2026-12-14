@@ -2855,6 +2855,71 @@ html[data-theme="light"] #pxAccountTools #pxSyncNow{background:color-mix(in srgb
  #editorWrap .pxEditorFooter{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin:0;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card2);border-top:1px solid var(--line)}
 }
 </style>
+<style id="px-workout-native-layout">
+#log .pxLogMobileStatus,#log .pxLogDateHeading,#log .pxLogEditIcon,#editorWrap .pxEditorMobileSave,#editorWrap .pxEditorBackIcon{display:none}
+#log #pxLogFilterSheet:not([open]){display:none}
+#log #pxLogFilterSheet::backdrop{background:#090e19a8;backdrop-filter:blur(2px)}
+#log #pxLogFilterSheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,480px);max-width:none;max-height:86dvh;padding:0;border:1px solid var(--line);border-radius:22px 22px 0 0;background:var(--card);color:var(--text);box-shadow:var(--shadow);overflow:auto;overscroll-behavior:contain}
+#log .pxLogSheetHead{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-bottom:1px solid var(--line);background:var(--card)}
+#log .pxLogSheetHead h3{margin:0;font-size:16px}
+#log .pxLogSheetHead button{min-height:44px}
+#log #pxLogFilterSheet .pxLogFilterBar{margin:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+@media(max-width:820px){
+ body[data-px-page="log"] .pxMobilePageHeader{min-height:48px;margin-block-end:4px}
+ body[data-px-page="log"] .pxMobilePageHeader time{display:none}
+ #log>.panel{padding-inline:2px}
+ #log .pxLogToolbar{margin-block:0 7px}
+ #log .pxLogToolbar .actions{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+ #log .pxLogToolbar .actions>.btn{min-height:44px!important;border-radius:12px;padding-inline:10px;line-height:1.15}
+ #log .pxLogSearchRow .search{border-radius:14px;background:var(--soft)}
+ #log #pxLogFiltersToggle{border-radius:13px}
+ #log #dayTabs{margin-block:7px 4px}
+ #log #dayTabs .chip{padding-inline:11px;border-radius:999px}
+ #log #pxV3LogSummary{margin:6px 2px 4px;font-size:11px}
+ #log .compactLogList{display:grid;gap:0}
+ #log .compactLogRow{display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:"title edit" "detail edit";gap:3px 7px!important;padding:7px 8px!important;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:0;border-block-start:0;min-height:60px;box-shadow:none}
+ #log .compactLogRow:first-child{border-block-start:1px solid var(--line);border-radius:13px 13px 0 0}
+ #log .compactLogRow:last-child,#log .compactLogRow:has(+.compactLogRow[data-log-group-start]){border-radius:0 0 13px 13px}
+ #log .compactLogRow[data-log-group-start]{grid-template-areas:"date date" "title edit" "detail edit";border-block-start:1px solid var(--line);border-radius:13px 13px 0 0;margin-block-start:8px}
+ #log .compactLogRow[data-log-group-start]:first-child{margin-block-start:3px}
+ #log .compactLogRow[data-log-group-start]:is(:last-child,:has(+.compactLogRow[data-log-group-start])){border-radius:13px}
+ #log .pxLogDateHeading{grid-area:date;display:block;margin:-4px -5px 4px;padding:5px 7px 6px;border-block-end:1px solid var(--line);color:var(--muted);font-size:11px;font-weight:750}
+ #log .pxLogRecordHead{grid-area:title}
+ #log .compactLogTitle{font-size:14px;line-height:1.27}
+ #log .compactLogMeta{margin-block-start:2px;gap:3px 7px}
+ #log .pxLogMobileStatus{display:inline;color:var(--muted);font-size:inherit}
+ #log .compactLogList[data-date-grouped] .pxLogRecordDate{display:none}
+ #log .compactLogDetail{grid-area:detail;padding:0;background:transparent;border:0;font-size:12px}
+ #log .compactLogDetail .compactLogPerf{line-height:1.25}
+ #log .compactLogNote{margin-block-start:3px}
+ #log .compactLogRight{grid-area:edit;display:flex;align-self:center;justify-content:center}
+ #log .compactLogRight>.pill{display:none}
+ #log .compactLogRight .btn{width:44px;min-width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:var(--soft)}
+ #log .pxLogEditIcon{display:block;width:17px;height:17px}
+ #log .pxLogEditLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #editorWrap .modal{background:var(--bg);color:var(--text)}
+ #editorWrap .modalHead{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:7px;padding:6px 10px!important;background:var(--card);border-block-end:1px solid var(--line)}
+ #editorWrap .modalHead h3{grid-column:2;grid-row:1;font-size:17px;margin:0}
+ #editorWrap .modalHead .iconbtn{grid-column:1;grid-row:1;border:0;background:transparent;display:grid;place-items:center}
+ #editorWrap .pxEditorCloseGlyph{display:none}
+ #editorWrap .pxEditorBackIcon{display:block;width:18px;height:18px}
+ [dir="rtl"] #editorWrap .pxEditorBackIcon{transform:scaleX(-1)}
+ #editorWrap .pxEditorMobileSave{display:block;grid-column:3;min-height:44px;padding:6px 11px;border-radius:11px}
+ #editorWrap .pxEditorFields{display:flex;flex-direction:column;gap:9px;padding:9px 10px calc(14px + env(safe-area-inset-bottom,0px))}
+ #editorWrap .pxEditorBlock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;border:1px solid var(--line);border-radius:15px;padding:9px;background:var(--card)}
+ #editorWrap .pxEditorBlock .full{grid-column:1/-1}
+ #editorWrap .pxEditorBlock label{gap:3px;font-size:11px;font-weight:650}
+ #editorWrap .pxEditorBlock :is(input,select,textarea){border-radius:9px;background:var(--soft)}
+ #editorWrap .pxEditorBlock textarea{min-height:72px}
+ #editorWrap .pxEditorTools{margin-block-start:2px}
+ #editorWrap .pxEditorTools .btn{white-space:normal}
+ #editorWrap .pxEditorFooter{display:flex;justify-content:flex-start;border:0;background:transparent;padding:0;margin:0}
+ #editorWrap .pxEditorDesktopSave{display:none}
+ #editorWrap #deleteBtn:not(.hide){min-height:44px}
+}
+#editorWrap .pxEditorBlock{min-width:0}
+@media(min-width:821px){#editorWrap .pxEditorBlock{display:contents}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -2974,8 +3039,10 @@ html[data-theme="light"] #pxAccountTools #pxSyncNow{background:color-mix(in srgb
         <span class="logSearchIcon">⌕</span>
         <input class="search" id="search" aria-label="Search workout log" placeholder="Search workout log">
       </div>
-      <button type="button" class="btn soft" id="pxLogFiltersToggle" aria-expanded="false" aria-controls="pxLogFilterBar" onclick="pxToggleLogFilters()"></button>
+      <button type="button" class="btn soft" id="pxLogFiltersToggle" aria-expanded="false" aria-controls="pxLogFilterSheet" aria-haspopup="dialog" onclick="pxToggleLogFilters()"></button>
     </div>
+    <div id="pxLogFilterAnchor"></div>
+    <dialog id="pxLogFilterSheet" aria-labelledby="pxLogSheetTitle" onclick="if(event.target===this)pxCloseLogFilters()" onclose="pxRestoreLogFilters()"><div class="pxLogSheetHead"><h3 id="pxLogSheetTitle"></h3><button type="button" class="btn primary" id="pxLogSheetDone" onclick="pxCloseLogFilters()"></button></div></dialog>
     <div class="pxLogFilterBar" id="pxLogFilterBar"><div class="logSearchBar">
       <select id="weekFilter" aria-label="Filter workouts by week"><option value="">All weeks</option></select>
       <select id="statusFilter" aria-label="Filter workouts by status"><option value="">All status</option><option>Completed</option><option>Skipped</option><option>Uncertain</option><option>No data</option></select>
@@ -4116,20 +4183,20 @@ SOFTWARE.
 </div>
 
 <div class="modalWrap" id="editorWrap" onclick="if(event.target===this)closeEditor()">
- <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
-  <div class="modalHead"><h3 id="editorTitle">Log workout</h3><button type="button" class="iconbtn" aria-label="Close" onclick="closeEditor()">✕</button></div>
+ <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle" onkeydown="pxEditorKeydown(event)">
+  <div class="modalHead"><h3 id="editorTitle">Log workout</h3><button type="button" class="iconbtn" aria-label="Close" onclick="closeEditor()"><span class="pxEditorCloseGlyph" aria-hidden="true">✕</span><svg class="pxEditorBackIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="btn primary pxEditorMobileSave" onclick="saveEntry()"></button></div>
   <div class="formGrid pxEditorFields">
-   <div class="full pxEditorDay"><label for="fDay">Training day<select id="fDay" aria-label="Training day" style="flex:1;min-width:0" onchange="buildExerciseOptions(this.value);prefillLastPerformance()"></select></label><button type="button" class="btn soft" style="flex-shrink:0" onclick="createEditorTrainingDay()">＋ New day</button></div>
+   <div class="pxEditorBlock full"><div class="full pxEditorDay"><label for="fDay">Training day<select id="fDay" aria-label="Training day" style="flex:1;min-width:0" onchange="buildExerciseOptions(this.value);prefillLastPerformance()"></select></label><button type="button" class="btn soft" style="flex-shrink:0" onclick="createEditorTrainingDay()">＋ New day</button></div>
    <div class="exercisePicker full"><label for="fExercise">Exercise</label><input id="fExercise" autocomplete="off" placeholder="Choose or type an exercise"><select id="fExerciseSelect" aria-label="Select a saved exercise" onchange="selectEditorExercise()"></select><details id="pxEditorTools" class="pxEditorTools"><summary id="pxEditorToolsTitle"></summary><div class="actions"><button type="button" class="btn soft" onclick="pxRenameExercise(document.getElementById('fDay').value,document.getElementById('fExercise').value.trim())">✎ Rename exercise</button><button type="button" class="btn danger" onclick="pxDeleteExerciseEverywhere(document.getElementById('fDay').value,document.getElementById('fExercise').value.trim())">Delete everywhere</button></div></details><div id="fExerciseHint" class="tiny muted"></div><datalist id="exerciseOptions"></datalist></div>
    <label class="full" for="fPerformance">Performance<textarea id="fPerformance" rows="3" placeholder="Example: 25×8, 27.5×7, 30×6"></textarea></label>
-   <div id="lastPerfHint" class="tiny muted full"></div>
-   <label for="fWeek">Week<input id="fWeek" type="number" min="1" placeholder="Week" onchange="prefillLastPerformance()"></label>
+   <div id="lastPerfHint" class="tiny muted full"></div></div>
+   <div class="pxEditorBlock full"><label for="fWeek">Week<input id="fWeek" type="number" min="1" placeholder="Week" onchange="prefillLastPerformance()"></label>
    <label for="fDate">Date<input id="fDate" type="date"></label>
    <label for="fTime">Time<input id="fTime" type="time"></label>
    <label for="fStatus">Status<select id="fStatus"><option>Completed</option><option>Skipped</option><option>Uncertain</option><option>No data</option></select></label>
-   <label class="full" for="fNotes">Notes<input id="fNotes" placeholder="Notes: RIR, machine, grip, gym, pain-free etc."></label>
+   <label class="full" for="fNotes">Notes<input id="fNotes" placeholder="Notes: RIR, machine, grip, gym, pain-free etc."></label></div>
+   <div class="actions full pxEditorFooter"><button type="button" class="btn primary pxEditorDesktopSave" onclick="saveEntry()">Save entry</button><button type="button" class="btn danger" id="deleteBtn" onclick="deleteEntry()">Delete</button></div>
   </div>
-  <div class="actions pxEditorFooter"><button type="button" class="btn primary" onclick="saveEntry()">Save entry</button><button type="button" class="btn danger" id="deleteBtn" onclick="deleteEntry()">Delete</button></div>
  </div>
 </div>
 <script>
@@ -4474,7 +4541,7 @@ if($('foodQuickProduct'))$('foodQuickProduct').addEventListener('change',()=>{
   updateFoodQuickPreview()
 });if($('foodQuickAmount'))$('foodQuickAmount').addEventListener('input',()=>{$('foodQuickAmount').dataset.changed='1';updateFoodQuickPreview()});bindLogFilters();$('exerciseSelect').addEventListener('change',renderExercise);$('progressDaySelect').addEventListener('change',()=>{buildProgressFilters();renderExercise()});$('importFile').addEventListener('change',importJSON);if($('restoreFullBackupFile'))$('restoreFullBackupFile').addEventListener('change',restoreFullBackup);$('fDay').addEventListener('change',()=>{buildExerciseOptions($('fDay').value);if(editingId===null){$('fExercise').value='';$('fPerformance').value='';$('lastPerfHint').textContent=''}});$('fExercise').addEventListener('change',prefillLastPerformance);$('fExercise').addEventListener('input',()=>{const name=$('fExercise').value.trim();if(exercisesForDay($('fDay').value).some(x=>x.toLowerCase()===name.toLowerCase()))prefillLastPerformance()});}
 function pxScrollBehavior(){return window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth'}
-function go(p){document.querySelectorAll('.pxVisibilityRevealed').forEach(node=>node.classList.remove('pxVisibilityRevealed'));currentPage=p;if(typeof pxRenderFoodUndo==='function')pxRenderFoodUndo();if(typeof pxUpdateMobilePage==='function')pxUpdateMobilePage(p);document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===p));document.querySelectorAll('.navbtn').forEach(b=>{const active=b.dataset.page===p;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(typeof pxCloseMobileMore==='function')pxCloseMobileMore(p);const activeNav=document.querySelector('.navbtn.active');if(activeNav?.parentElement.matches('.bottomNav')&&window.innerWidth<=820){setTimeout(()=>activeNav.scrollIntoView({behavior:pxScrollBehavior(),block:'nearest',inline:'center'}),0)}if(p==='intelligence'){renderIntelligence()}if(p==='analytics'){renderAnalytics();if($('progressPhotoDate')&&!$('progressPhotoDate').value)$('progressPhotoDate').value=localDateKey();syncWeightCheckinsFromSheet(true);}if(p==='daily'){renderDaily();syncRemindersFromSheet()}if(p==='nutrition'){renderNutrition();syncNutritionFromSheet(null,true)}if(p==='home'){renderNutritionHome();syncNutritionFromSheet(localDateKey(),true)}if(p==='settings'){pxShowSettingsHome(false);requestAnimationFrame(()=>{window.scrollTo(0,0)});renderSyncCenter();renderWorkoutSchedule();renderDataHealth(false);renderAutoBackupList();previewDataRepairs();updatePwaInstallUI();}if(typeof pxRenderSectionNavigation==='function')pxRenderSectionNavigation(p);scrollTo(0,0)}
+function go(p){if(p!=='log')pxCloseLogFilters();document.querySelectorAll('.pxVisibilityRevealed').forEach(node=>node.classList.remove('pxVisibilityRevealed'));currentPage=p;if(typeof pxRenderFoodUndo==='function')pxRenderFoodUndo();if(typeof pxUpdateMobilePage==='function')pxUpdateMobilePage(p);document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===p));document.querySelectorAll('.navbtn').forEach(b=>{const active=b.dataset.page===p;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(typeof pxCloseMobileMore==='function')pxCloseMobileMore(p);const activeNav=document.querySelector('.navbtn.active');if(activeNav?.parentElement.matches('.bottomNav')&&window.innerWidth<=820){setTimeout(()=>activeNav.scrollIntoView({behavior:pxScrollBehavior(),block:'nearest',inline:'center'}),0)}if(p==='intelligence'){renderIntelligence()}if(p==='analytics'){renderAnalytics();if($('progressPhotoDate')&&!$('progressPhotoDate').value)$('progressPhotoDate').value=localDateKey();syncWeightCheckinsFromSheet(true);}if(p==='daily'){renderDaily();syncRemindersFromSheet()}if(p==='nutrition'){renderNutrition();syncNutritionFromSheet(null,true)}if(p==='home'){renderNutritionHome();syncNutritionFromSheet(localDateKey(),true)}if(p==='settings'){pxShowSettingsHome(false);requestAnimationFrame(()=>{window.scrollTo(0,0)});renderSyncCenter();renderWorkoutSchedule();renderDataHealth(false);renderAutoBackupList();previewDataRepairs();updatePwaInstallUI();}if(typeof pxRenderSectionNavigation==='function')pxRenderSectionNavigation(p);scrollTo(0,0)}
 function handleAndroidBack(){
   if($('pxAnatomyZoom')){pxCloseAnatomyZoom();return true}
   if($('workoutSessionOverlay')?.classList.contains('show')){closeWorkoutSession();return true}
@@ -4745,8 +4812,8 @@ function renderPerformanceSets(raw){
 }
 
 function card(x){
-  const id=encodeURIComponent(String(x.id));
-  return `<div class="logCard" onclick="openEditor(decodeURIComponent('${id}'))">
+  const id=esc(String(x.id));
+  return `<div class="logCard" data-workout-id="${id}" onclick="openEditor(this.dataset.workoutId)">
     <div class="logIdentity">
       <div class="logTitle">${esc(x.exercise)}</div>
       ${(()=>{const pr=workoutPRInfo(x);return pr.isPR?`<div class="prBadges">${pr.types.includes('weight')?'<span class="pill ok">🏆 Weight PR</span>':''}${pr.types.includes('reps')?'<span class="pill ok">🏆 Rep PR</span>':''}${pr.types.includes('e1rm')?'<span class="pill ok">🏆 e1RM PR</span>':''}</div>`:''})()}
@@ -4763,7 +4830,7 @@ function card(x){
     <div class="logActions">
       <span class="pill ${statusClass(x.status)}">${esc(x.status)}</span>
       <button class="btn soft" style="padding:7px 10px"
-        onclick="event.stopPropagation();openEditor(this.closest('.compactLogRow').dataset.workoutId)">Edit</button>
+        onclick="event.stopPropagation();openEditor(this.closest('.logCard').dataset.workoutId)">Edit</button>
     </div>
 
     ${x.notes?`<div class="note">📝 ${esc(x.notes)}</div>`:''}
@@ -4996,8 +5063,24 @@ let logVisibleCount=24;
 let logRenderFrame=0;
 let logRenderedCards=[],logRenderedNodes=[];
 function pxToggleLogFilters(){
-  const panel=$('pxLogFilterBar'),open=panel.toggleAttribute('data-open');
-  $('pxLogFiltersToggle').setAttribute('aria-expanded',String(open));
+  const sheet=$('pxLogFilterSheet'),panel=$('pxLogFilterBar');
+  $('pxLogSheetTitle').textContent=pxExplain('Filters','الفلاتر');
+  $('pxLogSheetDone').textContent=pxExplain('Done','تم');
+  sheet.append(panel);
+  panel.setAttribute('data-open','');
+  $('pxLogFiltersToggle').setAttribute('aria-expanded','true');
+  sheet.showModal();
+}
+function pxCloseLogFilters(){
+  const sheet=$('pxLogFilterSheet');
+  if(sheet?.open)sheet.close();
+}
+function pxRestoreLogFilters(){
+  const panel=$('pxLogFilterBar'),button=$('pxLogFiltersToggle');
+  $('pxLogFilterAnchor').after(panel);
+  panel.removeAttribute('data-open');
+  button.setAttribute('aria-expanded','false');
+  if($('log').classList.contains('active'))button.focus({preventScroll:true});
 }
 function pxPaintLogFilters(){
   const button=$('pxLogFiltersToggle');
@@ -5060,19 +5143,21 @@ function filtered(){
   else rows.sort(pxWorkoutChronological);
   return rows;
 }
-function compactWorkoutCard(x){
+function compactWorkoutCard(x,heading=''){
   const id=esc(String(x.id));
   const perf=String(x.performance||'').trim()||'No performance';
   const note=String(x.notes||'').trim();
   const deload=pxDeloadHint(x.exercise,x.week);
-  return `<div class="compactLogRow" data-workout-id="${id}" onclick="openEditor(this.dataset.workoutId)">
-    <div>
+  return `<div class="compactLogRow" data-workout-id="${id}" ${heading?'data-log-group-start':''} onclick="openEditor(this.dataset.workoutId)">
+    ${heading?'<div class="pxLogDateHeading" role="heading" aria-level="3">'+esc(heading)+'</div>':''}
+    <div class="pxLogRecordHead">
       <div class="compactLogTitle" dir="auto">${esc(x.exercise||'Unnamed exercise')}</div>
       <div class="compactLogMeta">
         <span class="pill">W${esc(x.week??'—')}</span>
         <span class="pill">${esc(String(x.day||'').replace(/^\d+\s*[—-]\s*/,''))}</span>
-        ${x.date?'<span class="pill">'+esc(x.date)+'</span>':''}
+        ${x.date?'<span class="pill pxLogRecordDate">'+esc(x.date)+'</span>':''}
         ${workoutDisplayTime(x)?'<bdi class="pill">'+esc(workoutDisplayTime(x))+'</bdi>':''}
+        <small class="pxLogMobileStatus">${esc(pxUiText(x.status||'No data'))}</small>
       </div>
     </div>
     <div class="compactLogDetail">
@@ -5082,7 +5167,7 @@ function compactWorkoutCard(x){
     </div>
     <div class="compactLogRight">
       <span class="pill ${statusClass(x.status)}">${esc(x.status||'No data')}</span>
-      <button class="btn soft" style="padding:6px 9px" aria-label="${esc('Edit '+(x.exercise||'Unnamed exercise')+', week '+(x.week??'unknown'))}" onclick="event.stopPropagation();openEditor(decodeURIComponent('${id}'))">Edit</button>
+      <button class="btn soft" style="padding:6px 9px" aria-label="${esc('Edit '+(x.exercise||'Unnamed exercise')+', week '+(x.week??'unknown'))}" onclick="event.stopPropagation();openEditor(this.closest('.compactLogRow').dataset.workoutId)"><svg class="pxLogEditIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1L20 7l-3-3L5 16z"/></svg><span class="pxLogEditLabel">Edit</span></button>
     </div>
   </div>`;
 }
@@ -5108,7 +5193,17 @@ function renderLog(reset=false){
     const completed=f.filter(row=>String(row.status||'')==='Completed').length;
     v3Summary.textContent=total?(pxUILanguage==='ar'?'عرض ':'Showing ')+shown.length+(pxUILanguage==='ar'?' من ':' of ')+total+(pxUILanguage==='ar'?' سجل · ':' entries · ')+completed+(pxUILanguage==='ar'?' مكتمل':' completed')+(week?(pxUILanguage==='ar'?' · الأسبوع ':' · Week ')+week:''):(pxUILanguage==='ar'?'لا توجد تمارين مطابقة للتصفية. جرّب أسبوعًا أو كلمة بحث أخرى.':'No workouts match your filters. Try another week or search term.');
   }
-  const list=$('logList'),cards=shown.map(compactWorkoutCard);
+  const list=$('logList'),groupByDate=$('logSort').value!=='exercise';
+  list.toggleAttribute('data-date-grouped',groupByDate);
+  let previousDate;
+  const cards=shown.map(row=>{
+    const date=workoutDateKey(row.date);
+    const heading=groupByDate&&date!==previousDate
+      ?date?pxHistoryDate(date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}):pxExplain('Undated','بدون تاريخ')
+      :'';
+    previousDate=date;
+    return compactWorkoutCard(row,heading);
+  });
   // Reuse the unchanged prefix when loading more. Compare rendered content,
   // not record IDs: edits, reorders and restored snapshots must stay visible.
   const canAppend=logRenderedCards.length>0&&cards.length>=logRenderedCards.length
@@ -7308,9 +7403,19 @@ function sessionPrev(){
 
 function quickAdd(day){openEditor();if(day&&!Array.from($('fDay').options).some(o=>o.value===day))$('fDay').add(new Option(day,day));$('fDay').value=day;buildExerciseOptions(day);$('fExercise').value='';$('fPerformance').value='';$('lastPerfHint').textContent=''}
 let pxEditorOpener=null;
+function pxEditorKeydown(event){
+  if(event.key==='Escape'){event.preventDefault();closeEditor();return}
+  if(event.key!=='Tab')return;
+  const controls=[...event.currentTarget.querySelectorAll('button,input,select,textarea,summary,a[href]')]
+    .filter(node=>!node.disabled&&node.tabIndex>=0&&node.getClientRects().length);
+  const first=controls[0],last=controls.at(-1);
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus()}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus()}
+}
 function openEditor(id=null){
   const editor=$('editorWrap');
   if(!editor.classList.contains('open'))pxEditorOpener=document.activeElement;
+  editor.querySelector('.pxEditorMobileSave').textContent=pxExplain('Save','حفظ');
   $('pxEditorTools').open=false;
   $('pxEditorToolsTitle').textContent=pxExplain('Exercise tools','أدوات التمرين');
   $('editorWrap').querySelector('.pxEditorFields').scrollTop=0;
