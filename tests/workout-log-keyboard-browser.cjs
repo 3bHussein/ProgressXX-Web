@@ -17,6 +17,19 @@ assert.equal(await p.locator('#pxV3LogSummary').evaluate(el=>el.getBoundingClien
 await p.setViewportSize({width:320,height:844});
 for(const lang of ['en','ar']){
  await p.evaluate(lang=>pxSetUILanguage(lang),lang);
+ for(const hideTemplates of [false,true]){
+  const aligned=await p.evaluate(hide=>{
+   const templates=$('log').querySelector('.pxLogToolbar [data-px-visibility]');
+   const original=templates.style.display;
+   if(hide)templates.style.display='none';
+   const row=selector=>[...document.querySelectorAll(selector)].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect());
+   const sameRow=boxes=>boxes.every(box=>Math.abs(box.top-boxes[0].top)<2&&box.left>=0&&box.right<=innerWidth+1);
+   const result=sameRow(row('#log .pxLogToolbar .actions .btn'))&&sameRow(row('#log .pxLogSearchRow>.logSearchInputWrap,#pxLogFiltersToggle'));
+   templates.style.display=original;
+   return result;
+  },hideTemplates);
+  assert(aligned,'Actions, search and filter should align at 320px '+lang+' templates hidden='+hideTemplates);
+ }
  const row=p.locator('#logList .compactLogRow').first();
  const layout=await row.evaluate(el=>{
   const title=el.querySelector('.compactLogTitle').getBoundingClientRect();
