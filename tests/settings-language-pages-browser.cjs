@@ -65,6 +65,12 @@ await p.locator('.pxSettingsDetailBar button').press('Space');
 assert(await notifications.evaluate(row=>row===document.activeElement));
 await p.locator('#pxSupplementsLink').press('Enter');
 assert(await p.locator('#pxDailyManagement').evaluate(details=>details.open));
+await p.locator('#pxSupplementNotificationsLink').press('Enter');
+assert(await p.locator('#pxNotifyEnabled').isVisible());
+await p.locator('.pxSettingsDetailBar button').press('Space');
+assert(await p.locator('#pxSupplementNotificationsLink').evaluate(row=>row===document.activeElement));
+await p.locator('.pxSettingsDetailBar button').press('Space');
+assert(await p.locator('#pxSupplementsLink').evaluate(row=>row===document.activeElement));
 const accountColors=await p.evaluate(async()=>{
  const html=document.documentElement,initial=html.dataset.theme;
  const colors=async theme=>{
