@@ -2633,7 +2633,7 @@ body .bottomNav .navbtn:focus-visible{outline:2px solid var(--accent2);outline-o
 #pxHomeWorkoutWeek progress{width:100%;height:6px;accent-color:var(--accent2)}
 #pxHomeWorkoutWeek .pxHomeWeekDays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #pxHomeWorkoutWeek button{display:flex;align-items:center;gap:8px;min-height:44px;min-width:0;padding:7px 9px;text-align:start;border-radius:11px;white-space:normal}
-#pxHomeWorkoutWeek #pxHomeNextWeek{justify-content:center}
+#pxHomeWorkoutWeek #pxHomeNextWeek{justify-content:center;font-size:13px}
 #pxHomeWorkoutWeek button > span:last-child{min-width:0;overflow-wrap:anywhere}
 #pxHomeWorkoutWeek button b,#pxHomeWorkoutWeek button small{display:block;font-size:11px;line-height:1.3}
 #pxHomeWorkoutWeek button small,#pxHomeWorkoutWeek p{color:var(--muted)}
@@ -6256,6 +6256,7 @@ function pxCreateTrainingDay(){
  try{const templates=workoutTemplates();templates.push({id:'tpl_day_'+(crypto.randomUUID?.()||Date.now()+'_'+Math.random().toString(36).slice(2)),name:day,day,exercises:[],plannedDay:true,updatedAt:new Date().toISOString()});pxPersistDayChanges([[WORKOUT_TEMPLATES_KEY,JSON.stringify(templates)]]);scheduleAutoBackup();scheduleCloudProfileSync();rebuild();renderWorkoutTemplates();pxRenderDayManager(day);pxDayStatus('Training day created. Add exercises below.')}catch{pxDayStatus('Could not save the plan. Check device storage and retry.')}
 }
 function pxChangeDayExercise(day,name,operation){
+ if(archivedTrainingDays().has(day))return pxDayStatus(pxExplain('Restore the day before editing its exercises.','استرجع اليوم قبل تعديل تمارينه.'));
  name=String(name||'').trim();if(!day||!name||name.length>150)return pxDayStatus('Enter an exercise name from 1 to 150 characters.');
  const prior=exercisesForDay(day);if(operation==='add'&&prior.some(x=>normWorkoutText(x)===normWorkoutText(name)))return pxDayStatus('This exercise is already in the plan.');
  if(operation==='remove'&&!confirm('Remove this exercise from future plans? Saved workout history will be kept.'))return;
