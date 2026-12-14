@@ -2809,6 +2809,52 @@ html[data-theme="light"] #pxAccountTools #pxSyncNow{background:color-mix(in srgb
  #log #logLoadMore{min-height:44px}
 }
 </style>
+<style id="px-workout-log-compact">
+#log .pxLogSearchRow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+#log .pxLogSearchRow .search{width:100%;min-width:0;margin:0;min-height:44px;padding-inline-start:31px}
+#log #pxLogFiltersToggle{display:none}
+#log #pxLogFiltersToggle svg{width:17px;height:17px}
+#log #pxLogFiltersToggle[data-active]{color:var(--accent2);border-color:var(--accent2)}
+#log .pxLogFilterBar{margin-block:7px}
+@media(min-width:1001px){#log .pxLogFilterBar .logSearchBar{grid-template-columns:repeat(3,minmax(0,1fr)) auto}}
+#log .pxLogToolbar .actions .btn{display:flex;align-items:center;justify-content:center;gap:5px}
+#editorWrap .pxEditorFields{margin:0;gap:9px}
+#editorWrap .pxEditorFields label{display:grid;gap:3px;min-width:0;color:var(--muted);font-size:12px}
+#editorWrap .pxEditorFields :is(input,select,textarea){margin:0;width:100%;min-width:0;max-width:100%;box-sizing:border-box;font-size:16px}
+#editorWrap .pxEditorDay{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px}
+#editorWrap .pxEditorTools{border:1px solid var(--line);border-radius:10px;padding-inline:9px}
+#editorWrap .pxEditorTools summary{display:flex;align-items:center;min-height:44px;cursor:pointer;color:var(--muted);font-size:12px;font-weight:650}
+#editorWrap .pxEditorTools summary::after{content:"";width:6px;height:6px;margin-inline-start:auto;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#editorWrap .pxEditorTools[open] summary::after{transform:rotate(225deg)}
+#editorWrap .pxEditorFooter{justify-content:space-between}
+#editorWrap .pxEditorFooter button,#editorWrap .pxEditorDay button,#editorWrap .pxEditorTools button{min-height:44px}
+@media(max-width:820px){
+ #log>.panel{background:transparent;border:0;padding:0}
+ #log .pxLogToolbar h3{display:none}
+ #log .pxLogToolbar .actions{grid-template-columns:minmax(0,1fr) auto auto}
+ #log .pxLogToolbar .actions>.primary{grid-column:auto;min-height:44px}
+ #log .pxLogToolbar .actions>.btn{width:auto}
+ #log .pxLogSearchRow{grid-template-columns:minmax(0,1fr) auto}
+ #log .pxLogSearchRow .search{font-size:16px}
+ #log #pxLogFiltersToggle{display:flex;align-items:center;gap:5px;min-height:44px;padding-inline:8px;border-radius:10px}
+ #log .pxLogFilterBar:not([data-open]){display:none}
+ #log .pxLogFilterBar .logQuickFilters{margin:4px 0 0}
+ #log #pxDayManager{margin:0 0 6px}
+ #log #pxDayManager:not([open]){border-color:transparent;background:transparent;padding-inline:0}
+ #log #pxDayManager>summary{min-height:44px}
+ #log .compactLogRow{padding-block:8px!important}
+ #log .compactLogRight .btn{min-width:44px}
+ #log .compactLogRight .btn svg{width:17px;height:17px}
+ #editorWrap.modalWrap.open{align-items:stretch!important}
+ #editorWrap .modal{display:flex;flex-direction:column;width:100%!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;padding:0!important;overflow:hidden}
+ #editorWrap .modalHead{position:static!important;flex:0 0 auto;margin:0;padding:10px 14px!important}
+ #editorWrap .modalHead h3{font-size:18px}
+ #editorWrap .modalHead button{min-width:44px;min-height:44px}
+ #editorWrap .pxEditorFields{flex:1;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));overflow-y:auto;overscroll-behavior:contain;padding:10px 14px}
+ #editorWrap .pxEditorFields :is(input,select){min-height:44px}
+ #editorWrap .pxEditorFooter{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin:0;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card2);border-top:1px solid var(--line)}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -2923,11 +2969,14 @@ html[data-theme="light"] #pxAccountTools #pxSyncNow{background:color-mix(in srgb
       </div>
       <div id="workoutTemplateList" class="workoutTemplateList"></div>
     </div>
-    <div class="logSearchBar">
+    <div class="pxLogSearchRow">
       <div class="logSearchInputWrap">
         <span class="logSearchIcon">⌕</span>
-        <input class="search" id="search" aria-label="Search workout log" placeholder="Search exercise, day, W20, date, status, notes…">
+        <input class="search" id="search" aria-label="Search workout log" placeholder="Search workout log">
       </div>
+      <button type="button" class="btn soft" id="pxLogFiltersToggle" aria-expanded="false" aria-controls="pxLogFilterBar" onclick="pxToggleLogFilters()"></button>
+    </div>
+    <div class="pxLogFilterBar" id="pxLogFilterBar"><div class="logSearchBar">
       <select id="weekFilter" aria-label="Filter workouts by week"><option value="">All weeks</option></select>
       <select id="statusFilter" aria-label="Filter workouts by status"><option value="">All status</option><option>Completed</option><option>Skipped</option><option>Uncertain</option><option>No data</option></select>
       <select id="logSort" aria-label="Sort workout log">
@@ -2937,12 +2986,13 @@ html[data-theme="light"] #pxAccountTools #pxSyncNow{background:color-mix(in srgb
       </select>
       <button class="btn soft" onclick="clearFilters()">Clear</button>
     </div>
-    <div class="chips" id="dayTabs"></div>
     <div class="logQuickFilters">
       <button class="chip" onclick="setLogQuickFilter('current')">Current week</button>
       <button class="chip" onclick="setLogQuickFilter('notes')">With notes</button>
       <button class="chip" onclick="setLogQuickFilter('completed')">Completed</button>
     </div>
+    </div>
+    <div class="chips" id="dayTabs"></div>
     <p id="pxV3LogSummary" class="tiny muted" role="status" aria-live="polite" aria-atomic="true"></p>
     <div id="logList" class="compactLogList"></div>
     <div id="logPager" class="logPager"></div>
@@ -4065,7 +4115,23 @@ SOFTWARE.
   </div>
 </div>
 
-<div class="modalWrap" id="editorWrap" onclick="if(event.target===this)closeEditor()"><div class="modal"><div class="modalHead"><div><h3 id="editorTitle" style="margin:0">Log workout</h3><div class="tiny muted">Edit any old workout or add a new one. Exercise suggestions are filtered automatically by the selected training day; you can still type a new exercise.</div></div><button class="iconbtn" onclick="closeEditor()">✕</button></div><div class="formGrid" style="margin-top:14px"><div style="display:flex;gap:8px;align-items:stretch;min-width:0"><select id="fDay" aria-label="Training day" style="flex:1;min-width:0" onchange="buildExerciseOptions(this.value);prefillLastPerformance()"></select><button type="button" class="btn soft" style="flex-shrink:0" onclick="createEditorTrainingDay()">＋ New day</button></div><input id="fWeek" type="number" min="1" placeholder="Week" onchange="prefillLastPerformance()"><input id="fDate" type="date"><input id="fTime" type="time"><div class="exercisePicker full"><label for="fExercise">Exercise</label><input id="fExercise" autocomplete="off" placeholder="Choose or type an exercise"><select id="fExerciseSelect" aria-label="Select a saved exercise" onchange="selectEditorExercise()"></select><div class="actions" style="margin:5px 0"><button type="button" class="btn soft" onclick="pxRenameExercise(document.getElementById('fDay').value,document.getElementById('fExercise').value.trim())">✎ Rename exercise</button><button type="button" class="btn danger" onclick="pxDeleteExerciseEverywhere(document.getElementById('fDay').value,document.getElementById('fExercise').value.trim())">Delete everywhere</button></div><div id="fExerciseHint" class="tiny muted"></div><datalist id="exerciseOptions"></datalist></div><textarea id="fPerformance" class="full" rows="3" placeholder="Example: 25×8, 27.5×7, 30×6"></textarea><div id="lastPerfHint" class="tiny muted full" style="margin-top:-6px"></div><select id="fStatus"><option>Completed</option><option>Skipped</option><option>Uncertain</option><option>No data</option></select><input id="fNotes" placeholder="Notes: RIR, machine, grip, gym, pain-free etc."><div class="actions full"><button class="btn primary" onclick="saveEntry()">Save entry</button><button class="btn danger" id="deleteBtn" onclick="deleteEntry()">Delete</button></div></div></div></div>
+<div class="modalWrap" id="editorWrap" onclick="if(event.target===this)closeEditor()">
+ <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+  <div class="modalHead"><h3 id="editorTitle">Log workout</h3><button type="button" class="iconbtn" aria-label="Close" onclick="closeEditor()">✕</button></div>
+  <div class="formGrid pxEditorFields">
+   <div class="full pxEditorDay"><label for="fDay">Training day<select id="fDay" aria-label="Training day" style="flex:1;min-width:0" onchange="buildExerciseOptions(this.value);prefillLastPerformance()"></select></label><button type="button" class="btn soft" style="flex-shrink:0" onclick="createEditorTrainingDay()">＋ New day</button></div>
+   <div class="exercisePicker full"><label for="fExercise">Exercise</label><input id="fExercise" autocomplete="off" placeholder="Choose or type an exercise"><select id="fExerciseSelect" aria-label="Select a saved exercise" onchange="selectEditorExercise()"></select><details id="pxEditorTools" class="pxEditorTools"><summary id="pxEditorToolsTitle"></summary><div class="actions"><button type="button" class="btn soft" onclick="pxRenameExercise(document.getElementById('fDay').value,document.getElementById('fExercise').value.trim())">✎ Rename exercise</button><button type="button" class="btn danger" onclick="pxDeleteExerciseEverywhere(document.getElementById('fDay').value,document.getElementById('fExercise').value.trim())">Delete everywhere</button></div></details><div id="fExerciseHint" class="tiny muted"></div><datalist id="exerciseOptions"></datalist></div>
+   <label class="full" for="fPerformance">Performance<textarea id="fPerformance" rows="3" placeholder="Example: 25×8, 27.5×7, 30×6"></textarea></label>
+   <div id="lastPerfHint" class="tiny muted full"></div>
+   <label for="fWeek">Week<input id="fWeek" type="number" min="1" placeholder="Week" onchange="prefillLastPerformance()"></label>
+   <label for="fDate">Date<input id="fDate" type="date"></label>
+   <label for="fTime">Time<input id="fTime" type="time"></label>
+   <label for="fStatus">Status<select id="fStatus"><option>Completed</option><option>Skipped</option><option>Uncertain</option><option>No data</option></select></label>
+   <label class="full" for="fNotes">Notes<input id="fNotes" placeholder="Notes: RIR, machine, grip, gym, pain-free etc."></label>
+  </div>
+  <div class="actions pxEditorFooter"><button type="button" class="btn primary" onclick="saveEntry()">Save entry</button><button type="button" class="btn danger" id="deleteBtn" onclick="deleteEntry()">Delete</button></div>
+ </div>
+</div>
 <script>
 /* ProgressXX V2 analytics core. Pure, read-only functions: no storage, network or DOM. */
 (function(root,factory){
@@ -4929,6 +4995,16 @@ function renderWeekChart(id){const a=weeklyCounts().slice(-20), max=Math.max(1,.
 let logVisibleCount=24;
 let logRenderFrame=0;
 let logRenderedCards=[],logRenderedNodes=[];
+function pxToggleLogFilters(){
+  const panel=$('pxLogFilterBar'),open=panel.toggleAttribute('data-open');
+  $('pxLogFiltersToggle').setAttribute('aria-expanded',String(open));
+}
+function pxPaintLogFilters(){
+  const button=$('pxLogFiltersToggle');
+  const count=Number(Boolean($('weekFilter').value))+Number(Boolean($('statusFilter').value))+Number($('logSort').value!=='newest')+Number(activeDay!=='All');
+  button.replaceChildren(pxMobileIcon('sliders-horizontal'),document.createTextNode(pxExplain('Filters','الفلاتر')+(count?' · '+count:'')));
+  button.toggleAttribute('data-active',count>0);
+}
 function bindLogFilters(){
   $('search')?.addEventListener('input',scheduleLogRender);
   for(const id of ['weekFilter','statusFilter','logSort']){
@@ -5015,6 +5091,7 @@ function renderLog(reset=false){
   if(logRenderFrame){cancelAnimationFrame(logRenderFrame);logRenderFrame=0}
   if(reset)logVisibleCount=24;
   paintLogDayFilter();
+  pxPaintLogFilters();
   for(const id of ['weekFilter','statusFilter','logSort']){
     const select=$(id);
     select.toggleAttribute('data-filter-active',Boolean(select.value&&select.value!=='newest'));
@@ -7230,7 +7307,13 @@ function sessionPrev(){
 }
 
 function quickAdd(day){openEditor();if(day&&!Array.from($('fDay').options).some(o=>o.value===day))$('fDay').add(new Option(day,day));$('fDay').value=day;buildExerciseOptions(day);$('fExercise').value='';$('fPerformance').value='';$('lastPerfHint').textContent=''}
+let pxEditorOpener=null;
 function openEditor(id=null){
+  const editor=$('editorWrap');
+  if(!editor.classList.contains('open'))pxEditorOpener=document.activeElement;
+  $('pxEditorTools').open=false;
+  $('pxEditorToolsTitle').textContent=pxExplain('Exercise tools','أدوات التمرين');
+  $('editorWrap').querySelector('.pxEditorFields').scrollTop=0;
   editingId=id;
   const x=id!==null?data.find(r=>String(r.id)===String(id)):null;
   $('editorTitle').textContent=x?'Edit workout':'Log workout';
@@ -7251,9 +7334,15 @@ function openEditor(id=null){
   $('fNotes').value=x?.notes||'';
   $('lastPerfHint').textContent=x?('Editing saved performance. '+pxDeloadHint(x.exercise,x.week)):'';
   $('editorWrap').classList.add('open');
-  document.body.classList.add('workout-editor-open')
+  document.body.classList.add('workout-editor-open');
+  editor.querySelector('.modalHead .iconbtn')?.focus({preventScroll:true});
 }
-function closeEditor(){$('editorWrap').classList.remove('open');document.body.classList.remove('workout-editor-open')}
+function closeEditor(){
+  const editor=$('editorWrap'),wasOpen=editor.classList.contains('open');
+  editor.classList.remove('open');document.body.classList.remove('workout-editor-open');
+  if(wasOpen&&pxEditorOpener?.isConnected)pxEditorOpener.focus({preventScroll:true});
+  pxEditorOpener=null;
+}
 async function saveEntry(){
   const existingIndex=editingId!==null?data.findIndex(r=>String(r.id)===String(editingId)):-1;
   const existing=existingIndex>=0?clone(data[existingIndex]):null;
@@ -14792,7 +14881,7 @@ const PX_VISIBILITY_GROUPS=[
  ['Workouts','التمارين',[
   ['workoutDays','#pxDayManager','Training day manager','إدارة أيام التمرين'],
   ['workoutTemplates','#workoutTemplatesPanel, [data-px-visibility="workoutTemplates"]','Workout templates','قوالب التمرين'],
-  ['workoutFilters','#log :is(.logSearchBar,#dayTabs,.logQuickFilters)','Search and filters','البحث والفلاتر'],
+  ['workoutFilters','#log :is(.pxLogSearchRow,#pxLogFilterBar,#dayTabs)','Search and filters','البحث والفلاتر'],
   ['workoutHistory','#log :is(#logList,#logPager,#pxV3LogSummary)','Workout history','سجل التمارين'],
  ]],
  ['Food','الأكل',[
