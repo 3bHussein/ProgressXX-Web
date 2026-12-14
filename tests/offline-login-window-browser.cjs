@@ -57,7 +57,7 @@ const account = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'offline@ex
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     const record = await page.evaluate(({ key }) => {
       const saved = JSON.parse(localStorage.getItem(key));
-      saved.verifiedAt = Date.now() - (5 * 60 + 59) * 60 * 1000;
+      saved.verifiedAt = Date.now() - (23 * 60 + 59) * 60 * 1000;
       saved.session.expires_at = Math.floor(Date.now() / 1000) - 100;
       localStorage.setItem(key, JSON.stringify(saved));
       return saved;
@@ -88,7 +88,7 @@ const account = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'offline@ex
 
     // An out-of-window record leaves the saved workspace locked after a fresh launch.
     await page.evaluate(({ key, saved }) => {
-      saved.verifiedAt = Date.now() - 6 * 3600 * 1000 - 1000;
+      saved.verifiedAt = Date.now() - 24 * 3600 * 1000 - 1000;
       localStorage.setItem(key, JSON.stringify(saved));
     }, { key: deviceKey, saved: record });
     await page.close();
@@ -97,7 +97,7 @@ const account = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', email: 'offline@ex
     assert.equal(await page.evaluate(() => window.__pxSaveState().scope), null);
     assert.equal(requests, onlineRequests);
     assert.deepEqual(errors, []);
-    console.log('PASS: real offline shell, new tab without sessionStorage, 5h59m restore, 6h expiry and offline sign-out');
+    console.log('PASS: real offline shell, new tab without sessionStorage, 23h59m restore, 24h expiry and offline sign-out');
   } finally {
     await browser.close();
   }
