@@ -916,5 +916,13 @@
   "Preferences": "التفضيلات",
   "Language, appearance and notifications": "اللغة والمظهر والإشعارات",
   "Help & updates": "المساعدة والتحديثات",
-  "Release notes and diagnostics": "آخر التحديثات والتشخيص"
+  "Release notes and diagnostics": "آخر التحديثات والتشخيص",
+  "Appearance": "المظهر",
+  "Body weight": "وزن الجسم",
+  "Choose the sections you want to see on each page.": "اختار الأقسام اللي تظهر في كل صفحة.",
+  "Choose which sections show on each page.": "اختار الأقسام اللي تظهر في كل صفحة.",
+  "No readings yet": "لسه مفيش قياسات",
+  "Restore default sections": "استرجاع الأقسام الافتراضية",
+  "Theme, text & accent": "الثيم والخط والألوان",
+  "Weight in kilograms": "الوزن بالكيلو"
 }
