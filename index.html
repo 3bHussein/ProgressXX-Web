@@ -3000,6 +3000,21 @@ html[data-theme="light"] #pxAccountTools #pxSyncNow{background:color-mix(in srgb
  #log #dayTabs::-webkit-scrollbar{display:none}
 }
 </style>
+<style id="px-supplement-guide-css">
+.pxSupplementGuide{margin-block:12px 0;border:1px solid var(--line);border-radius:15px;background:var(--card);overflow:hidden}
+.pxSupplementGuide>summary{display:flex;gap:9px;align-items:center;min-height:52px;padding:7px 11px;color:var(--text);font-size:13px;font-weight:750;list-style:none;cursor:pointer}
+.pxSupplementGuide>summary::-webkit-details-marker{display:none}
+.pxSupplementGuide>summary::after{content:"";margin-inline-start:auto;width:7px;height:7px;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.pxSupplementGuide[open]>summary::after{transform:rotate(225deg)}
+.pxSupplementGuide>summary:focus-visible,.pxSupplementGuide a:focus-visible{outline:2px solid var(--accent2);outline-offset:-2px}
+.pxSupplementGuide svg{width:17px;height:17px;color:var(--accent2)}
+.pxSupplementGuideBody article{display:grid;gap:4px;padding:9px 11px;border-block-start:1px solid var(--line)}
+.pxSupplementGuideBody h4,.pxSupplementGuideBody p{margin:0;overflow-wrap:anywhere}
+.pxSupplementGuideBody h4{font-size:13px;color:var(--text)}
+.pxSupplementGuideBody p{font-size:12px;line-height:1.5;color:var(--muted)}
+.pxSupplementGuideBody>a,.pxSupplementGuideBody article a{display:inline-flex;align-items:center;justify-self:start;min-height:44px;color:var(--accent2);font-size:12px}
+.pxSupplementGuideBody>p{padding:9px 11px;border-block-start:1px solid var(--line)}
+</style>
 </head>
 <body>
 <div class="app">
@@ -14755,6 +14770,54 @@ function pxApplySupplementFilter(){
  empty.hidden=!remaining||visible>0;
  empty.textContent=empty.hidden?'':pxExplain('No supplements left today.','مفيش مكملات متبقية النهارده.');
 }
+const PX_SUPPLEMENT_BENEFITS=[
+ [/multivitamin|multi[ -]?vit|perfectil|ملتي\s?فيتامين|متعدد الفيتامينات/iu,'MVMS','Provides several vitamins and minerals to help cover dietary gaps. Ingredients vary by product.','بيوفر مجموعة فيتامينات ومعادن تساعد تكمل النقص من الأكل. التركيبة بتختلف حسب المنتج.'],
+ [/creatine|كرياتين/iu,'ExerciseAndAthleticPerformance','Creatine monohydrate can improve strength and performance in repeated short, intense efforts.','الكرياتين مونوهيدرات ممكن يحسّن القوة والأداء في المجهود القصير والمكثف المتكرر.'],
+ [/\bwhey\b|protein powder|واي بروتين/iu,'ExerciseAndAthleticPerformance','Adds protein to help meet daily needs and support muscle repair and growth with training.','بيزوّد البروتين عشان يساعدك تكمل احتياجك اليومي ويدعم إصلاح العضلات ونموها مع التمرين.'],
+ [/omega[\s-]*3|fish oil|أوميجا|أوميغا|اوميجا|اوميغا|زيت السمك/iu,'Omega3FattyAcids','Fish oil provides EPA and DHA, fatty acids that are part of cell membranes.','زيت السمك بيوفر EPA وDHA، ودي أحماض دهنية بتدخل في تركيب أغشية الخلايا.'],
+ [/magnesium|مغنيسيوم|ماغنسيوم|ماغنيسيوم|ماغنزيوم/iu,'Magnesium','Helps muscles and nerves work normally.','بيساعد العضلات والأعصاب تشتغل بشكل طبيعي.'],
+ [/vit(?:amin)?[\s.-]*d(?:[23])?\b|فيتامين\s*(?:د|دي|d)/iu,'VitaminD','Helps the body absorb calcium and supports bone health.','بيساعد الجسم يمتص الكالسيوم ويدعم صحة العظام.'],
+ [/\bzinc\b|زنك/iu,'Zinc','Supports normal immune function and wound healing.','بيدعم الوظيفة الطبيعية للمناعة والتئام الجروح.'],
+ [/vit(?:amin)?[\s.-]*c\b|فيتامين\s*(?:سي|ج|c)/iu,'VitaminC','Helps make collagen and improves absorption of iron from plant foods.','بيساعد في تكوين الكولاجين وبيحسّن امتصاص الحديد من الأكل النباتي.'],
+ [/\bbiotin\b|بيوتين/iu,'Biotin','Helps convert food into energy. Evidence for improving hair or nails without a deficiency is limited.','بيساعد الجسم يحوّل الأكل لطاقة. الدليل على تحسين الشعر والأظافر من غير نقص محدود.'],
+ [/\bcarnitine\b|كارنيتين/iu,'Carnitine','Helps transport fatty acids inside cells for energy production.','بيساعد في نقل الأحماض الدهنية داخل الخلايا لإنتاج الطاقة.'],
+ [/ashwagandha|أشواجاندا|اشواجندا|اشواجاندا/iu,'https://www.nccih.nih.gov/health/ashwagandha/','Some preparations may help with stress or sleep. Research is limited.','بعض المستحضرات ممكن تساعد في التوتر أو النوم. الأبحاث لسه محدودة.'],
+ [/yohimb(?:e|ine)|يوهمبين|يوهيمبين/iu,'https://www.nccih.nih.gov/health/yohimbe','Evidence for supplement benefits is limited. Yohimbe products have been linked to serious side effects.','الدليل على فوائد المكمل محدود. منتجات اليوهمبي ارتبطت بآثار جانبية خطيرة.']
+];
+function pxCreateSupplementGuide(){
+ const guide=pxWorkspaceNode('details',undefined,'pxSupplementGuide');
+ const summary=pxWorkspaceNode('summary'),title=pxWorkspaceNode('span');
+ summary.append(pxMobileIcon('circle-help'),title);
+ guide.append(summary,pxWorkspaceNode('div',undefined,'pxSupplementGuideBody'));
+ return guide;
+}
+function pxRenderSupplementGuides(){
+ const guides=document.querySelectorAll('.pxSupplementGuide');
+ if(!guides.length)return;
+ const seen=new Set(),matched=[];
+ for(const row of dailyReminders){
+  const name=String(row.name||'').trim();
+  const info=PX_SUPPLEMENT_BENEFITS.find(([pattern])=>pattern.test(name));
+  if(info&&!seen.has(info)){seen.add(info);matched.push([name,info])}
+ }
+ const signature=JSON.stringify([document.documentElement.lang,matched.map(([name,info])=>[name,info[1]])]);
+ for(const guide of guides){
+  if(guide.dataset.signature===signature)continue;
+  guide.dataset.signature=signature;
+  guide.querySelector('summary span').textContent=pxExplain('What your supplements do','مكملاتك بتعمل إيه؟');
+  const body=guide.querySelector('.pxSupplementGuideBody');
+  const cards=matched.map(([name,[,source,en,ar]])=>{
+   const card=document.createElement('article'),title=pxWorkspaceNode('h4',name),link=pxWorkspaceNode('a',pxExplain('NIH fact sheet','المصدر من NIH'));
+   title.dir='auto';
+   link.href=source.startsWith('https://')?source:'https://ods.od.nih.gov/factsheets/'+source+'-Consumer/';
+   link.target='_blank';link.rel='noopener noreferrer';
+   card.append(title,pxWorkspaceNode('p',pxExplain(en,ar)),link);
+   return card;
+  });
+  if(!cards.length)cards.push(pxWorkspaceNode('p',pxExplain('Descriptions appear when a saved name matches a known ingredient. For blends, check the label for the ingredients.','وصف المكمل بيظهر لما اسمه يطابق مكوّن معروف. لو المنتج خليط، راجع المكوّنات على العبوة.')));
+  body.replaceChildren(...cards);
+ }
+}
 function pxRenderDailyWorkspace(){
  if(!$('pxDailyManagement'))return;const grid=$('dailyReminderGrid'),manage=$('pxDailyManageList'),old=new Map([...manage.children].map(n=>[n.dataset.dailyId,n])),items=[];
  [...grid.children].forEach((card,i)=>{const row=dailyReminders[i];if(!row)return;card.dataset.dailyId=String(row.id);card.dataset.dailyActive=String(normalizeReminderEnabled(row.enabled));card.querySelector('.pxDailyMove')?.remove();const edit=card.querySelector('details')||old.get(String(row.id))?.querySelector('details');if(edit){const item=pxWorkspaceNode('div',undefined,'pxDailyManageItem');item.removeAttribute('data-px-user');item.dataset.dailyId=String(row.id);item.append(pxSupplementIdentity(row),edit);items.push(item)}
@@ -14776,6 +14839,7 @@ function pxRenderLatestWeight(rows=progressPhotos()){
  const delta=pxWorkspaceNode('p',model.delta===null?pxExplain('Your latest saved weight will stay here while you add a new reading.','آخر وزن محفوظ هيفضل ظاهر هنا وإنت بتسجّل قياس جديد.'):pxExplain('Change between these readings: ','الفرق بين القياسين: ')+pxInsightLtr((model.delta>0?'+':'')+model.delta+' kg'),'pxLatestDelta');root.replaceChildren(pair,delta);
 }
 function pxWorkspaceLabels(){
+ pxRenderSupplementGuides();
  if(!$('pxDailyManagement'))return;
  pxRenderSupplementAlerts();
  const addSettings=$('pxSupplementSettingsAdd');
@@ -14858,7 +14922,7 @@ function pxInitDailyProgressWorkspace(){
  addSettings.id='pxSupplementSettingsAdd';addSettings.innerHTML=pxActionIcon('add')+'<span></span>';
  sectionHead.append(sectionTitle,addSettings);
  const list=pxWorkspaceNode('div');list.removeAttribute('data-px-user');list.id='pxDailyManageList';
- manage.append(sectionHead,list,pxBuildSupplementAlerts(head));
+ manage.append(sectionHead,list,pxCreateSupplementGuide(),pxBuildSupplementAlerts(head));
  const heading=pxWorkspaceNode('div',undefined,'panelHead'),title=pxWorkspaceNode('h3');title.id='pxDailyListTitle';const actions=pxWorkspaceNode('div',undefined,'dailyActions'),arrange=pxWorkspaceButton('Arrange','ترتيب',()=>{pxDailyArrange=!pxDailyArrange;renderDaily();$('pxDailyArrange').focus({preventScroll:true})});arrange.id='pxDailyArrange';const settings=pxWorkspaceButton('Manage','إدارة',pxDailyManage);settings.id='pxDailyManageButton';const add=shell.querySelector('.dailyToolbar button');if(add){add.dataset.pxUser='1';add.textContent=pxExplain('Add','إضافة');add.id='pxDailyAddButton';actions.append(add)}actions.append(arrange,settings);heading.append(title,actions);const orderStatus=pxWorkspaceNode('p');orderStatus.id='pxDailyOrderStatus';orderStatus.setAttribute('role','status');panel.prepend(heading,orderStatus);
  const filter=pxWorkspaceNode('div');filter.id='pxSupplementFilters';filter.setAttribute('role','group');
  const all=pxWorkspaceButton('All','الكل',()=>{pxSupplementsRemaining=false;pxApplySupplementFilter()});all.id='pxSupplementsAll';
@@ -14866,6 +14930,7 @@ function pxInitDailyProgressWorkspace(){
  filter.append(all,remaining);
  const empty=pxWorkspaceNode('p',undefined,'tiny muted');empty.id='pxSupplementEmpty';empty.setAttribute('role','status');empty.hidden=true;
  $('dailyReminderGrid').before(filter,empty);
+ $('dailyReminderGrid').after(pxCreateSupplementGuide());
  const history=shell.querySelector('.dailyOrderHistory'),details=pxWorkspaceNode('details',undefined,'pxWorkspaceDisclosure dailyOrderHistory'),hs=pxWorkspaceNode('summary',pxExplain('Previous days','الأيام السابقة'));details.removeAttribute('data-px-user');details.append(hs);history.before(details);details.append(history);history.classList.remove('dailyOrderHistory');
  const weight=$('analytics').querySelector('.progressOrderWeight'),latest=pxWorkspaceNode('div');latest.id='pxLatestWeight';weight.querySelector('.panelHead').after(latest);
  const options=pxWorkspaceNode('details',undefined,'pxWorkspaceDisclosure');options.removeAttribute('data-px-user');options.id='pxProgressExtras';const os=pxWorkspaceNode('summary');os.id='pxProgressExtrasTitle';options.append(os);$('analytics').append(options);for(const cls of ['progressOrderBody','progressOrderCalendar','progressOrderGoals','progressOrderPR','progressOrderExercise','progressOrderOverload','progressOrderTrends','progressOrderRecent']){const n=$('analytics').querySelector('.'+cls);if(n)options.append(n)}
