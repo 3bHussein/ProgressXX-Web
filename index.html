@@ -2504,6 +2504,24 @@ body .bottomNav .navbtn[aria-current="page"] .label{font-weight:800}
  .pxReportDay h3{break-after:avoid}
  body.pxPrintingReport>#pxWeeklyReportDialog{height:auto!important;max-height:none!important;border:0}
 }
+
+.pxWorkoutReport .pxReportEntryMeta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-block-start:3px}
+.pxWorkoutReport .pxExportEntryStatus{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:999px;background:var(--soft);color:var(--text);font-size:11px}
+.pxWorkoutReport [data-report-status="completed"]{--report-halo:#2eaa70}
+.pxWorkoutReport [data-report-status="skipped"]{--report-halo:#df596a}
+.pxWorkoutReport .pxReportExercise:is([data-report-status="completed"],[data-report-status="skipped"]){
+ border-inline-start:3px solid var(--report-halo);
+ background:linear-gradient(90deg,color-mix(in srgb,var(--report-halo) 13%,var(--card2)),var(--card2) 82%);
+ box-shadow:inset 0 0 15px color-mix(in srgb,var(--report-halo) 9%,transparent)
+}
+[dir="rtl"] .pxWorkoutReport .pxReportExercise:is([data-report-status="completed"],[data-report-status="skipped"]){background:linear-gradient(270deg,color-mix(in srgb,var(--report-halo) 13%,var(--card2)),var(--card2) 82%)}
+.pxWorkoutReport .pxReportExercise[data-report-status] .pxExportEntryStatus{background:color-mix(in srgb,var(--report-halo,var(--line)) 19%,var(--card2))}
+.pxWorkoutReport [data-report-status="completed"] .pxExportEntryStatus::before{content:"✓";color:var(--text)}
+.pxWorkoutReport [data-report-status="skipped"] .pxExportEntryStatus::before{content:"–";color:var(--text)}
+@media print{
+ .pxWorkoutReport .pxReportExercise[data-report-status]{box-shadow:none;background:#fff}
+ .pxWorkoutReport .pxExportEntryStatus{border:1px solid var(--line)}
+}
 </style>
 <style>
 #pxProgressReportEntry{order:-1;margin:0}
@@ -14456,7 +14474,10 @@ function pxRenderWeeklyReport(){
      const status=String(row.status||'').trim();
      card.dataset.reportStatus=status.toLowerCase();
      const time=workoutDisplayTime(row)||String(row.date||'').match(/[T ](\d{2}:\d{2})/)?.[1];
-     const meta=pxWorkflowNode('small',[status?(pxExplain(status,PX_UI_AR[status]||status)):null,row.week?'W'+row.week:null,time||null].filter(Boolean).join(' · '));
+     const meta=pxWorkflowNode('small',undefined,'pxReportEntryMeta');
+     if(status)meta.append(pxWorkflowNode('b',pxExplain(status,PX_UI_AR[status]||status),'pxExportEntryStatus'));
+     const context=[row.week?'W'+row.week:null,time||null].filter(Boolean).join(' · ');
+     if(context)meta.append(pxWorkflowNode('bdi',context));
      card.append(title,meta);
      const sets=parsePerformanceSets(row.performance);
      if(sets.length){
@@ -14533,15 +14554,7 @@ function pxBuildWeeklyReportHtml(model){
    info.append(date,pxWorkflowNode('span',count));
    heading.replaceChildren(pxWorkflowNode('span',name),info);
    addShortcut(day.id,name,date.textContent);
-   entries.forEach(entry=>{
-     const raw=entry.querySelector('small');
-     const status=entry.dataset.reportStatus;
-     if(!raw||!status)return;
-     const [label,...rest]=raw.textContent.split(' · ');
-     const badge=pxWorkflowNode('b',label,'pxExportEntryStatus');
-     raw.replaceChildren(badge);
-     if(rest.length)raw.append(document.createTextNode(' · '+rest.join(' · ')));
-   });
+
  });
  const appendix=report.querySelector('.pxReportAppendix');
  appendix.id='nutrition-weight';
@@ -14583,10 +14596,7 @@ function pxBuildWeeklyReportHtml(model){
  .pxExportReport .pxReportExercise::before{content:counter(exercise);position:absolute;inset-inline-start:9px;inset-block-start:10px;display:grid;place-items:center;width:20px;height:20px;border-radius:7px;background:#eef3f7;color:#4c5d70;font-size:11px;font-weight:700}
  .pxExportReport .pxReportExercise+.pxReportExercise{border-block-start:1px solid var(--line)}
  .pxExportReport .pxReportExercise h4{font-size:14px;line-height:1.3;color:var(--navy);margin-bottom:3px}
- .pxExportReport .pxReportExercise small{display:block;line-height:1.6}
- .pxExportEntryStatus{display:inline-block;padding:1px 5px;border-radius:5px;background:#eff3f7;color:#49586a}
- [data-report-status="completed"] .pxExportEntryStatus{background:#e2f5e9;color:#14583e}
- [data-report-status="skipped"] .pxExportEntryStatus{background:#fff0dc;color:#7c4b12}
+ .pxExportReport .pxReportExercise small{line-height:1.6}
  .pxExportReport .pxReportSets bdi{border:0;border-radius:6px;background:#edf3f8;color:#20394d;padding:4px 6px;font-size:12px}
  .pxExportReport .pxReportNotes{background:#f3f8fa;border-inline-start-color:#9accc4}
  .pxExportReport .pxReportAppendix{scroll-margin-block-start:10px;margin:16px 0 0;padding:13px;border-radius:14px;border:1px solid var(--line);background:white}
