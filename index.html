@@ -1550,6 +1550,14 @@ input[type="number"],input[type="date"],input[type="time"],input[type="email"],i
 }
 </style>
 <style id="px-v3-structured-sets-20261017">
+#sessionPrevious,.pxSessionHistoryEntry{min-width:0}
+.pxSessionHistoryEntry{margin-block-start:8px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+.pxSessionHistoryEntry>summary{min-height:44px;padding:10px 12px;cursor:pointer;overflow-wrap:anywhere}
+.pxSessionHistoryEntry>summary bdi{display:block;margin-block-start:2px}
+.pxSessionHistoryEntry>div,.pxSessionHistoryNote{margin:0;padding:0 12px 12px;overflow-wrap:anywhere}
+.pxSessionHistoryEntry .rawPerf{display:none}
+.pxSessionHistoryNote{white-space:pre-wrap;line-height:1.5}
+#sessionNotes{display:block;width:100%;min-height:5.75rem;resize:vertical;margin-block-start:8px;line-height:1.45}
 #sessionLastSet:not([hidden]){display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-inline-start:3px solid var(--accent2);border-radius:12px;background:var(--card2);overflow-wrap:anywhere}
 #sessionLastSet strong{font-size:17px;color:var(--text);font-variant-numeric:tabular-nums}
 #sessionLastSet small{color:var(--muted)}
@@ -4210,8 +4218,8 @@ SOFTWARE.
       <div class="sessionMeta" id="sessionWeekDay">—</div>
 
       <div class="sessionLast">
-        <b>Previous performance</b>
-        <div id="sessionPrevious" class="tiny muted">No previous performance.</div>
+        <b id="sessionHistoryTitle">Previous performances</b>
+        <div id="sessionPrevious"></div>
       </div>
 
       <div id="restTimerBox" class="restTimerBox">
@@ -4240,8 +4248,9 @@ SOFTWARE.
       <button id="pxSessionAddSet" class="btn soft" type="button" onclick="pxSessionAddSet()">+ Add set</button>
       <textarea id="sessionPerformance" rows="4" placeholder="Example: 25*8, 27.5*7, 30*6" aria-label="Performance raw text fallback"></textarea>
 
-      <label class="tiny muted" style="display:block;margin-top:9px">Notes</label>
-      <input id="sessionNotes" placeholder="RIR, grip, machine setting, pain-free...">
+      <label for="sessionNotes" class="tiny muted" style="display:block;margin-top:9px">Notes</label>
+      <div id="sessionPreviousNote" hidden></div>
+      <textarea id="sessionNotes" rows="3" dir="auto" placeholder="RIR, grip, machine setting, pain-free..."></textarea>
 
       <label class="tiny muted" style="display:block;margin-top:9px">Exercise time</label>
       <input id="sessionTime" type="time">
@@ -7164,7 +7173,6 @@ function renderWorkoutSession(){
   workoutSession.index=Math.max(0,Math.min(total-1,Number(workoutSession.index)||0));
   const exercise=currentSessionExercise();
   const existing=currentWeekExerciseRow(workoutSession.day,exercise,workoutSession.week,workoutSession.date);
-  const previous=latestExerciseEntry(workoutSession.day,exercise);
 
   $('sessionCounter').textContent=`Exercise ${workoutSession.index+1} / ${total}`;
   $('sessionExerciseName').textContent=exercise;
@@ -7220,15 +7228,57 @@ function renderWorkoutSession(){
     pxSessionReadSets();
     $('sessionSavedState').textContent=pxExplain('Draft restored on this device. Save & Next records this exercise.','تم استرجاع المسودة على الجهاز ده. اضغط حفظ والتالي لتسجيل التمرين.');
   }
-  $('sessionPrevious').innerHTML=previous
-    ? `<b>W${esc(previous.week)}${previous.date?' • '+esc(previous.date):''}</b><div style="margin-top:5px">${renderPerformanceSets(previous.performance||'')}</div>`
-    : 'No previous performance for this exercise.';
+  pxRenderSessionHistory(exercise);
 
   const completed=workoutSession.exercises.filter(ex=>currentWeekExerciseRow(workoutSession.day,ex,workoutSession.week,workoutSession.date));
   $('sessionDoneList').innerHTML=completed.map(ex=>`<span class="pill ok">✓ ${esc(ex)}</span>`).join('');
   saveWorkoutSessionState();
   renderRestTimer();
   if(typeof pxRoutineSessionTargets==='function')pxRoutineSessionTargets();
+}
+
+function pxSessionHistory(exercise,session,rows){
+  const exerciseKey=normWorkoutText(exercise);
+  const sessionDate=workoutDateKey(session.date);
+  const history=rows.filter(row=>{
+    if(normWorkoutText(row.exercise)!==exerciseKey)return false;
+    const date=workoutDateKey(row.date);
+    const sameSlot=Number(row.week)===Number(session.week)&&normWorkoutText(row.day)===normWorkoutText(session.day);
+    if(date&&sessionDate)return date<sessionDate||(date===sessionDate&&!sameSlot);
+    return Number(row.week)<Number(session.week);
+  }).sort(pxWorkoutChronological);
+  return {
+    performances:history.filter(row=>String(row.status||'Completed').trim().toLowerCase()==='completed'&&String(row.performance||'').trim()).slice(0,2),
+    note:history.find(row=>String(row.notes||'').trim())
+  };
+}
+
+function pxRenderSessionHistory(exercise){
+  const {performances,note}=pxSessionHistory(exercise,workoutSession,data);
+  const previous=$('sessionPrevious'), previousNote=$('sessionPreviousNote');
+  $('sessionHistoryTitle').textContent=pxExplain('Last 2 performances','آخر تسجيلين للأداء');
+  const source=row=>[workoutDateKey(row.date),row.week?'W'+row.week:'',row.day].filter(Boolean).join(' · ');
+  previous.replaceChildren(...performances.map((row,index)=>{
+    const entry=pxWorkspaceNode('details',undefined,'pxSessionHistoryEntry');
+    entry.open=index===0;
+    const heading=pxWorkspaceNode('summary',index===0?pxExplain('Latest','الأحدث'):pxExplain('Previous','السابق'));
+    heading.append(pxWorkspaceNode('bdi',source(row),'tiny muted'));
+    const sets=pxWorkspaceNode('div');
+    sets.innerHTML=renderPerformanceSets(row.performance);
+    entry.append(heading,sets);
+    return entry;
+  }));
+  if(!performances.length)previous.append(pxWorkspaceNode('p',pxExplain('No previous performance for this exercise.','لسه مفيش أداء سابق مسجّل للتمرين ده.'),'tiny muted'));
+  previousNote.replaceChildren();
+  previousNote.hidden=!note;
+  if(!note)return;
+  const entry=pxWorkspaceNode('details',undefined,'pxSessionHistoryEntry');
+  const heading=pxWorkspaceNode('summary',pxExplain('Last saved note','آخر ملاحظة محفوظة'));
+  heading.append(pxWorkspaceNode('bdi',source(note),'tiny muted'));
+  const body=pxWorkspaceNode('p',String(note.notes).trim(),'pxSessionHistoryNote');
+  body.dir='auto';
+  entry.append(heading,body);
+  previousNote.append(entry);
 }
 
 function pxRenderSessionLastSet(exercise,deload){
