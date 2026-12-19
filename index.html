@@ -7173,6 +7173,7 @@ function renderWorkoutSession(){
   workoutSession.index=Math.max(0,Math.min(total-1,Number(workoutSession.index)||0));
   const exercise=currentSessionExercise();
   const existing=currentWeekExerciseRow(workoutSession.day,exercise,workoutSession.week,workoutSession.date);
+  const previous=latestExerciseEntry(workoutSession.day,exercise);
 
   $('sessionCounter').textContent=`Exercise ${workoutSession.index+1} / ${total}`;
   $('sessionExerciseName').textContent=exercise;
