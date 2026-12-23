@@ -13379,7 +13379,7 @@ window.__legacyBoot=init;
    const expected=Object.fromEntries(expectedEntries);
    const submitted={...values};
    const result=await cloud('rpc/progressxx_compare_and_save_snapshot','POST',{
-    p_expected:expected,p_next:submitted
+    p_owner:writingOwner,p_expected:expected,p_next:submitted
    });
    if(account!==writingOwner||!ready)return;
    if(result==='conflict'){
