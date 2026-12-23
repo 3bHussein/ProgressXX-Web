@@ -13015,9 +13015,10 @@ window.__legacyBoot=init;
   const remote=rows[0]?.payload;
   if(!remote||typeof remote!=='object'||Array.isArray(remote))return 'unavailable';
   const keys=[DAILY_REMINDERS_KEY,DAILY_DONE_KEY,DAILY_DONE_TIME_KEY,DAILY_WATER_KEY,DAILY_HISTORY_KEY,DAILY_LAST_DATE_KEY,'progressx-reminder-snooze'];
-  // Validate the entire Daily group before adopting any field.
+  // A missing field in a partial response must not clear cached Daily data.
+  // Explicit empty arrays and objects still represent intentional empty values.
   for(const key of keys){
-   if(!(key in remote))continue;
+   if(!Object.hasOwn(remote,key))continue;
    if(typeof remote[key]!=='string')throw Error('Invalid cloud Daily field');
    if(key===DAILY_LAST_DATE_KEY){if(!/^\d{4}-\d{2}-\d{2}$/.test(remote[key]))throw Error('Invalid cloud Daily date');continue}
    let value;try{value=JSON.parse(remote[key])}catch{throw Error('Invalid cloud Daily data')}
@@ -13026,13 +13027,14 @@ window.__legacyBoot=init;
   let changed=false;
   const baseline=Object.fromEntries(JSON.parse(snapshotBaseline||'[]'));
   for(const key of keys){
+   if(!Object.hasOwn(remote,key))continue;
    const next=remote[key];
    if(values[key]!==next){
-    if(next===undefined){browserStorage.removeItem(storagePrefix(owner)+key);delete values[key]}
-    else{browserStorage.setItem(storagePrefix(owner)+key,next);values[key]=next}
+    browserStorage.setItem(storagePrefix(owner)+key,next);
+    values[key]=next;
     changed=true;
    }
-   if(next===undefined)delete baseline[key];else baseline[key]=next;
+   baseline[key]=next;
   }
   // Advance only the fields actually adopted. Unrelated remote edits still
   // trigger the existing stale-snapshot guard before a subsequent upload.
