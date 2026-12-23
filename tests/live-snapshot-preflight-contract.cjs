@@ -15,6 +15,8 @@ assert.match(html,/snapshotBaseline=snapshotDigest\(cloudValues\);syncConflictHo
 assert.match(html,/function scheduleCloudSync\(\)\{if\(!ready\|\|localWorkspace\|\|syncConflictHold\)return/);
 assert.match(html,/baseDigest:snapshotBaseline/);
 assert.match(html,/pendingRecord\?\.baseDigest!==snapshotBaseline\)syncConflictHold=true/);
-assert.ok(/on_conflict=user_id/.test(section),'old unsafe write still exists (CAS not deployed)');
+assert.match(section,/select=payload,updated_at/,'preflight retrieves the server revision');
+assert.match(section,/updated_at:current\[0\]\?\.updated_at/,'write carries the observed revision');
+assert.match(section,/if\(e\.status!==409\)throw e;[\s\S]+syncConflictHold=true;markPending\(\)/,'server conflicts preserve local edits');
 console.log('PASS: production flush guards against detected stale remote snapshot, retains local pending data');
-console.log('LIMITATION: preflight is non-atomic; live server CAS is still mandatory.');
+console.log('PASS: write passes the observed revision and preserves the draft when the server detects a concurrent write.');
