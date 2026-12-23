@@ -13019,9 +13019,10 @@ window.__legacyBoot=init;
   const remote=rows[0]?.payload;
   if(!remote||typeof remote!=='object'||Array.isArray(remote))return 'unavailable';
   const keys=[DAILY_REMINDERS_KEY,DAILY_DONE_KEY,DAILY_DONE_TIME_KEY,DAILY_WATER_KEY,DAILY_HISTORY_KEY,DAILY_LAST_DATE_KEY,'progressx-reminder-snooze'];
-  // Validate the entire Daily group before adopting any field.
+  // A missing field in a partial response must not clear cached Daily data.
+  // Explicit empty arrays and objects still represent intentional empty values.
   for(const key of keys){
-   if(!(key in remote))continue;
+   if(!Object.hasOwn(remote,key))continue;
    if(typeof remote[key]!=='string')throw Error('Invalid cloud Daily field');
    if(key===DAILY_LAST_DATE_KEY){if(!/^\d{4}-\d{2}-\d{2}$/.test(remote[key]))throw Error('Invalid cloud Daily date');continue}
    let value;try{value=JSON.parse(remote[key])}catch{throw Error('Invalid cloud Daily data')}
@@ -13030,13 +13031,14 @@ window.__legacyBoot=init;
   let changed=false;
   const baseline=Object.fromEntries(JSON.parse(snapshotBaseline||'[]'));
   for(const key of keys){
+   if(!Object.hasOwn(remote,key))continue;
    const next=remote[key];
    if(values[key]!==next){
-    if(next===undefined){browserStorage.removeItem(storagePrefix(owner)+key);delete values[key]}
-    else{browserStorage.setItem(storagePrefix(owner)+key,next);values[key]=next}
+    browserStorage.setItem(storagePrefix(owner)+key,next);
+    values[key]=next;
     changed=true;
    }
-   if(next===undefined)delete baseline[key];else baseline[key]=next;
+   baseline[key]=next;
   }
   // Advance only the fields actually adopted. Unrelated remote edits still
   // trigger the existing stale-snapshot guard before a subsequent upload.
@@ -13378,16 +13380,20 @@ window.__legacyBoot=init;
   if(!ready||localWorkspace||uploading||syncConflictHold||!navigator.onLine||revision===savedRevision)return;
   uploading=true;const writing=revision,writingOwner=account;tell('↻ Syncing to Supabase…');
   try{
-   // Safety preflight is NOT atomic CAS; it only catches already-visible remote changes.
-   const current=await cloud('user_app_snapshots?select=payload&user_id=eq.'+encodeURIComponent(account)+'&limit=1');
-   if(!Array.isArray(current))throw Error('Cannot verify latest cloud snapshot');
-   if(snapshotBaseline!==snapshotDigest(current[0]?.payload||{})){
+   const expectedEntries=JSON.parse(snapshotBaseline||'null');
+   if(!Array.isArray(expectedEntries))throw Error('Snapshot baseline unavailable');
+   const expected=Object.fromEntries(expectedEntries);
+   const submitted={...values};
+   const result=await cloud('rpc/progressxx_compare_and_save_snapshot','POST',{
+    p_owner:writingOwner,p_expected:expected,p_next:submitted
+   });
+   if(account!==writingOwner||!ready)return;
+   if(result==='conflict'){
     syncConflictHold=true;markPending();
     tell('⚠ Sync paused: another device changed your data. Local changes are preserved; review before syncing.',true);
     return;
    }
-   const submitted={...values};
-   await cloud('user_app_snapshots?on_conflict=user_id','POST',{user_id:account,payload:submitted,updated_at:new Date().toISOString()});
+   if(result!=='applied')throw Error('Snapshot write was not confirmed');
    snapshotBaseline=snapshotDigest(submitted);rememberDeviceSession();
    // Preserve a reload-safe draft until the table mirror also succeeds.
    markPending();
