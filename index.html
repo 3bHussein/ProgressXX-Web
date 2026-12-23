@@ -13378,8 +13378,9 @@ window.__legacyBoot=init;
   if(!ready||localWorkspace||uploading||syncConflictHold||!navigator.onLine||revision===savedRevision)return;
   uploading=true;const writing=revision,writingOwner=account;tell('↻ Syncing to Supabase…');
   try{
-   // Safety preflight is NOT atomic CAS; it only catches already-visible remote changes.
-   const current=await cloud('user_app_snapshots?select=payload&user_id=eq.'+encodeURIComponent(account)+'&limit=1');
+   // The database compares the observed revision again under the row update lock.
+   const current=await cloud('user_app_snapshots?select=payload,updated_at&user_id=eq.'+encodeURIComponent(writingOwner)+'&limit=1');
+   if(account!==writingOwner||!ready)return;
    if(!Array.isArray(current))throw Error('Cannot verify latest cloud snapshot');
    if(snapshotBaseline!==snapshotDigest(current[0]?.payload||{})){
     syncConflictHold=true;markPending();
@@ -13387,7 +13388,17 @@ window.__legacyBoot=init;
     return;
    }
    const submitted={...values};
-   await cloud('user_app_snapshots?on_conflict=user_id','POST',{user_id:account,payload:submitted,updated_at:new Date().toISOString()});
+   try{
+    // A missing revision can only create a row. It cannot replace an existing row.
+    await cloud('user_app_snapshots?on_conflict=user_id','POST',{user_id:writingOwner,payload:submitted,updated_at:current[0]?.updated_at||'1970-01-01T00:00:00Z'});
+   }catch(e){
+    if(e.status!==409)throw e;
+    if(account!==writingOwner||!ready)return;
+    syncConflictHold=true;markPending();
+    tell('⚠ Sync paused: another device changed your data. Local changes are preserved; review before syncing.',true);
+    return;
+   }
+   if(account!==writingOwner||!ready)return;
    snapshotBaseline=snapshotDigest(submitted);rememberDeviceSession();
    // Preserve a reload-safe draft until the table mirror also succeeds.
    markPending();
