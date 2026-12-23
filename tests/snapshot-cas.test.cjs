@@ -27,6 +27,7 @@ function client(expected, local, server, failOnce = false) {
     async cloud(route, method, payload) {
       assert.equal(route, 'rpc/progressxx_compare_and_save_snapshot');
       assert.equal(method, 'POST');
+      assert.equal(payload.p_owner, 'test-owner');
       if (digest(server.value) === digest(payload.p_expected)) {
         server.value = JSON.parse(JSON.stringify(payload.p_next));
         server.writes++;
