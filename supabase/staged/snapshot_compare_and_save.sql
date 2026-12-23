@@ -1,6 +1,7 @@
 begin;
 
 create or replace function public.progressxx_compare_and_save_snapshot(
+  p_owner uuid,
   p_expected jsonb,
   p_next jsonb
 )
@@ -13,7 +14,7 @@ declare
   owner_id uuid := auth.uid();
   saved_payload jsonb;
 begin
-  if owner_id is null then
+  if owner_id is null or owner_id is distinct from p_owner then
     raise exception 'Sign in to save a snapshot' using errcode = '42501';
   end if;
 
@@ -32,7 +33,7 @@ begin
     returning payload into saved_payload;
   end if;
 
-  if not found or saved_payload is null then
+  if saved_payload is null then
     update public.user_app_snapshots
        set payload = p_next, updated_at = clock_timestamp()
      where user_id = owner_id
@@ -52,9 +53,9 @@ begin
 end;
 $$;
 
-revoke all on function public.progressxx_compare_and_save_snapshot(jsonb, jsonb)
+revoke all on function public.progressxx_compare_and_save_snapshot(uuid, jsonb, jsonb)
   from public, anon;
-grant execute on function public.progressxx_compare_and_save_snapshot(jsonb, jsonb)
+grant execute on function public.progressxx_compare_and_save_snapshot(uuid, jsonb, jsonb)
   to authenticated;
 
 commit;
