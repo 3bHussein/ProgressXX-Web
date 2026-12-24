@@ -926,5 +926,9 @@
   "No readings yet": "لسه مفيش قياسات",
   "Restore default sections": "استرجاع الأقسام الافتراضية",
   "Theme, text & accent": "الثيم والخط والألوان",
-  "Weight in kilograms": "الوزن بالكيلو"
+  "Weight in kilograms": "الوزن بالكيلو",
+  "Devices with an older copy can no longer overwrite newer synced data.": "الأجهزة اللي عليها نسخة قديمة ما تقدرش تستبدل البيانات الأحدث على السيرفر.",
+  "When changes conflict, your pending edits stay on your device for review.": "لو حصل تعارض في المزامنة، تعديلاتك المعلّقة بتفضل على جهازك عشان تراجعها.",
+  "The server keeps previous versions of synced data when it is updated or deleted.": "السيرفر بيحفظ النسخ السابقة من البيانات المتزامنة عند تعديلها أو حذفها.",
+  "Add a new workout note above the last saved note.": "ضيف ملاحظة التمرين الجديد فوق آخر ملاحظة محفوظة."
 }
