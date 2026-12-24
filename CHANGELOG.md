@@ -2,6 +2,12 @@
 
 Production: root `index.html`. Version labels identify frontend releases; they do not approve commercial launch or change data formats. Exact commits and CI/deployment evidence are recorded in `docs/DEVELOPMENT-LOG.md`.
 
+## 2.2.1 — 2026-12-24 — data protection update
+
+- Reject stale snapshot writes on the server and retain edits on the device when sync conflicts occur. See [PR #105](https://github.com/3bHussein/ProgressXX-Web/pull/105).
+- Keep earlier versions of account snapshots and supported records when they are updated or deleted.
+- Place the editable workout note above the last saved note. See [PR #104](https://github.com/3bHussein/ProgressXX-Web/pull/104).
+
 ## 2.2.0 — 2026-12-10 — frontend release
 
 - Expose the weekly workout report on Home and at the top of Progress, independently of the collapsed calendar. Retain PDF print and HTML export.
