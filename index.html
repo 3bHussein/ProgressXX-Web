@@ -7751,10 +7751,15 @@ async function createAutoBackup(manual=false){
       tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
     });
     const rows=await autoBackupRows();
-    if(rows.length>5){
+    // Only rotate snapshots explicitly tagged with the same account.
+    // Preserve older unscoped snapshots and the newest pre-decrease snapshot.
+    const scoped=typeof scope==='string'&&scope?rows.filter(x=>x.protectionScope===scope):[];
+    const protectedRow=scoped.slice(1).find(x=>pxProtectionCountDrops(payload,x.payload).length>0);
+    const removable=scoped.slice(5).filter(x=>x.id!==protectedRow?.id);
+    if(removable.length){
       await new Promise((resolve,reject)=>{
         const tx=db.transaction('snapshots','readwrite'),store=tx.objectStore('snapshots');
-        rows.slice(5).forEach(x=>store.delete(x.id));
+        removable.forEach(x=>store.delete(x.id));
         tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
       });
     }
