@@ -4048,7 +4048,7 @@ SOFTWARE.
   </div>
   <div class="panel" id="pxSettingsBackup">
     <div class="panelHead"><h3>Data Protection Center</h3></div>
-    <div class="callout" style="margin-bottom:12px"><b>Local data overview</b><p class="tiny muted">Read-only checks. Local counts and network availability do not prove cloud backup or synchronization.</p><button type="button" class="btn soft" onclick="pxRenderProtectionOverview()">Refresh protection overview</button><div id="pxProtectionOverview" role="status" aria-live="polite" style="margin-top:8px">Refresh to inspect current local records.</div></div>
+    <div class="callout" style="margin-bottom:12px"><b>Local data overview</b><p class="tiny muted">Read-only checks. Local counts and network availability do not prove cloud backup or synchronization.</p><button type="button" class="btn soft" onclick="pxRenderProtectionOverview()">Refresh protection overview</button><div id="pxProtectionOverview" role="status" aria-live="polite" style="margin-top:8px">Refresh to inspect current local records.</div><button type="button" class="btn soft" onclick="pxInspectProtectionSnapshot()">Compare with latest local snapshot</button><p id="pxProtectionSnapshotCheck" class="tiny muted" role="status" aria-live="polite"></p></div>
     <div class="pxRecovery">
       <h4>Workout Backup &amp; Recovery</h4>
       <div class="actions">
@@ -12780,6 +12780,21 @@ function pxCopyDiagnostics(){
  else download('progressxx-diagnostics.json',report,'application/json');
 }
 function pxClearDiagnostics(){PXStore.removeItem(PX_DIAG_KEY);pxRenderDiagnostics()}
+function pxProtectionCountDrops(current,previous){
+ const fields=['workouts','food_log','reminders'];
+ return fields.filter(k=>Array.isArray(current?.[k])&&Array.isArray(previous?.[k])&&current[k].length<previous[k].length).map(k=>({field:k,before:previous[k].length,after:current[k].length}));
+}
+async function pxInspectProtectionSnapshot(){
+ const out=$('pxProtectionSnapshotCheck');if(!out)return;
+ out.textContent='Checking local snapshots…';
+ try{
+ const rows=await autoBackupRows(),latest=rows[0];
+ if(!latest?.payload){out.textContent='No readable local snapshot found. Storage availability is not verified.';return}
+ const current={workouts:data,food_log:foodLog,reminders:dailyReminders};
+ const drops=pxProtectionCountDrops(current,latest.payload);
+ out.textContent=drops.length?'Review possible data loss or intentional deletions: '+drops.map(x=>x.field+' '+x.before+' → '+x.after).join(' • ')+'. No records changed.':'No count decreases detected against latest local snapshot. This does not verify individual records or cloud data.';
+ }catch{out.textContent='Snapshot comparison unavailable.'}
+}
 function pxRenderProtectionOverview(){
  const node=$('pxProtectionOverview');if(!node)return;
  const count=x=>Array.isArray(x)?String(x.length):'Unavailable';
