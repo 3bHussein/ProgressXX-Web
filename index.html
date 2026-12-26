@@ -12783,7 +12783,10 @@ function pxRenderProtectionOverview(){
  const node=$('pxProtectionOverview');if(!node)return;
  const count=x=>Array.isArray(x)?String(x.length):'Unavailable';
  let pending='Unavailable';try{if(typeof pendingWorkoutCount==='function')pending=String(pendingWorkoutCount())}catch{}
- const rows=[['Network',navigator.onLine?'Online (cloud not verified)':'Offline'],['Local workout records',typeof data==='undefined'?'Unavailable':count(data)],['Local food records',typeof foodLog==='undefined'?'Unavailable':count(foodLog)],['Pending workout operations',pending],['Cloud backup verification','Not checked'],['Local snapshots','See Auto Backup below']];
+ let totalPending='Unavailable',lastBackup='Not recorded';
+ try{if(typeof connectionPendingCount==='function')totalPending=String(connectionPendingCount())}catch{}
+ try{const meta=JSON.parse(PXStore.getItem(AUTO_BACKUP_META_KEY)||'{}');const at=Number(meta.at);if(Number.isFinite(at)&&at>0&&at<=Date.now())lastBackup=new Date(at).toLocaleString()}catch{}
+ const rows=[['Network',navigator.onLine?'Online (cloud not verified)':'Offline'],['Local workout records',typeof data==='undefined'?'Unavailable':count(data)],['Local food records',typeof foodLog==='undefined'?'Unavailable':count(foodLog)],['Local reminder records',typeof dailyReminders==='undefined'?'Unavailable':count(dailyReminders)],['Pending workout operations',pending],['Known pending sync operations',totalPending],['Last recorded local snapshot',lastBackup],['Cloud backup verification','Not checked'],['Local snapshots','See Auto Backup below']];
  node.replaceChildren(...rows.map(([key,value])=>{const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)';const label=document.createElement('span'),detail=document.createElement('b');label.textContent=key;detail.textContent=value;row.append(label,detail);return row}));
 }
 function pxInitSettingsHub(){pxApplyVisibility();pxRefreshProfiles();pxApplyAdvancedAppearance();pxInitNotificationPrefs();pxInspectStorage();pxRenderDiagnostics()}
