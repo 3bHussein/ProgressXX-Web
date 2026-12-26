@@ -134,7 +134,10 @@ jobs:
         with:
           node-version: '22'
       - name: Verify database experiments remain paused
-        run: node tests/database-experiments-paused.cjs
+        run: |
+          node tests/database-experiments-paused.cjs
+          node tests/backup-content-fingerprint.cjs
+          node tests/protection-count-drops.cjs
       - if: matrix.browser == 'firefox'
         run: npm install --no-save playwright@1.55.0
       - if: matrix.browser == 'firefox'
