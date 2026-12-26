@@ -4047,7 +4047,8 @@ SOFTWARE.
     <div id="pxActivityList"></div>
   </div>
   <div class="panel" id="pxSettingsBackup">
-    <div class="panelHead"><h3>Data & backup</h3></div>
+    <div class="panelHead"><h3>Data Protection Center</h3></div>
+    <div class="callout" style="margin-bottom:12px"><b>Local data overview</b><p class="tiny muted">Read-only checks. Local counts and network availability do not prove cloud backup or synchronization.</p><button type="button" class="btn soft" onclick="pxRenderProtectionOverview()">Refresh protection overview</button><div id="pxProtectionOverview" role="status" aria-live="polite" style="margin-top:8px">Refresh to inspect current local records.</div></div>
     <div class="pxRecovery">
       <h4>Workout Backup &amp; Recovery</h4>
       <div class="actions">
@@ -12778,6 +12779,13 @@ function pxCopyDiagnostics(){
  else download('progressxx-diagnostics.json',report,'application/json');
 }
 function pxClearDiagnostics(){PXStore.removeItem(PX_DIAG_KEY);pxRenderDiagnostics()}
+function pxRenderProtectionOverview(){
+ const node=$('pxProtectionOverview');if(!node)return;
+ const count=x=>Array.isArray(x)?String(x.length):'Unavailable';
+ let pending='Unavailable';try{if(typeof pendingWorkoutCount==='function')pending=String(pendingWorkoutCount())}catch{}
+ const rows=[['Network',navigator.onLine?'Online (cloud not verified)':'Offline'],['Local workout records',typeof data==='undefined'?'Unavailable':count(data)],['Local food records',typeof foodLog==='undefined'?'Unavailable':count(foodLog)],['Pending workout operations',pending],['Cloud backup verification','Not checked'],['Local snapshots','See Auto Backup below']];
+ node.replaceChildren(...rows.map(([key,value])=>{const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)';const label=document.createElement('span'),detail=document.createElement('b');label.textContent=key;detail.textContent=value;row.append(label,detail);return row}));
+}
 function pxInitSettingsHub(){pxApplyVisibility();pxRefreshProfiles();pxApplyAdvancedAppearance();pxInitNotificationPrefs();pxInspectStorage();pxRenderDiagnostics()}
 
 function renderV2RecoveryMap(){
