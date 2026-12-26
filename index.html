@@ -7731,18 +7731,19 @@ async function autoBackupRows(){
     });
   }catch{return []}
 }
-function autoBackupSignature(){
-  return [
-    data.length,foodLog.length,foodProducts.length,mealTemplates.length,mealPlanner().length,
-    dailyReminders.length,progressPhotos().length,bodyMeasurements().length,workoutTemplates().length,
-    JSON.stringify(workoutSchedule()).length
-  ].join('|');
+function autoBackupSignature(payload=buildFullBackup()){
+  // Ignore only the export timestamp; include all backed-up content.
+  const {exported_at,...content}=payload;
+  const raw=JSON.stringify(content);
+  let a=2166136261,b=5381;
+  for(let i=0;i<raw.length;i++){const c=raw.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c}
+  return 'content-v1:'+raw.length+':'+(a>>>0).toString(16)+':'+(b>>>0).toString(16);
 }
 async function createAutoBackup(manual=false){
   try{
     const db=await openAutoBackupDb();
     const payload=buildFullBackup();
-    const row={id:'backup_'+Date.now(),createdAt:Date.now(),signature:autoBackupSignature(),payload};
+    const row={id:'backup_'+Date.now(),createdAt:Date.now(),signature:autoBackupSignature(payload),payload};
     await new Promise((resolve,reject)=>{
       const tx=db.transaction('snapshots','readwrite');
       tx.objectStore('snapshots').put(row);
