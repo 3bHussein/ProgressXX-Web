@@ -7743,7 +7743,8 @@ async function createAutoBackup(manual=false){
   try{
     const db=await openAutoBackupDb();
     const payload=buildFullBackup();
-    const row={id:'backup_'+Date.now(),createdAt:Date.now(),signature:autoBackupSignature(payload),payload};
+    const scope=pxDeviceSyncScope();
+    const row={id:'backup_'+Date.now(),createdAt:Date.now(),signature:autoBackupSignature(payload),payload,...(typeof scope==='string'&&scope?{protectionScope:scope}:{})};
     await new Promise((resolve,reject)=>{
       const tx=db.transaction('snapshots','readwrite');
       tx.objectStore('snapshots').put(row);
@@ -12788,8 +12789,9 @@ async function pxInspectProtectionSnapshot(){
  const out=$('pxProtectionSnapshotCheck');if(!out)return;
  out.textContent='Checking local snapshots…';
  try{
- const rows=await autoBackupRows(),latest=rows[0];
- if(!latest?.payload){out.textContent='No readable local snapshot found. Storage availability is not verified.';return}
+ const scope=pxDeviceSyncScope();
+ const rows=await autoBackupRows(),latest=typeof scope==='string'&&scope?rows.find(x=>x.protectionScope===scope):null;
+ if(!latest?.payload){out.textContent='No readable snapshot verified for this account. Older unscoped backups are not compared.';return}
  const current={workouts:data,food_log:foodLog,reminders:dailyReminders};
  const drops=pxProtectionCountDrops(current,latest.payload);
  out.textContent=drops.length?'Review possible data loss or intentional deletions: '+drops.map(x=>x.field+' '+x.before+' → '+x.after).join(' • ')+'. No records changed.':'No count decreases detected against latest local snapshot. This does not verify individual records or cloud data.';
