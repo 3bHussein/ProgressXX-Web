@@ -16,6 +16,17 @@ If ProgressXX is useful to you, consider starring this repository. To report a b
 
 > **Project status · 26 October 2026:** personal-use application under active development. The current frontend has passed automated Chromium, Firefox and WebKit checks. Production security, complete real-account/device acceptance and commercial readiness remain separate, open milestones.
 
+## Why ProgressXX?
+
+- **Train:** record sets, resume sessions and compare weekly performance.
+- **Eat:** track calories and macros, reuse meals and log familiar portions.
+- **Track:** follow weight trends, hydration and daily habits.
+- **Make it yours:** English and Arabic, RTL support and mobile-first layouts.
+
+[Try ProgressXX](https://3bhussein.github.io/ProgressXX-Web/) · [Report a bug or suggest a feature](https://github.com/3bHussein/ProgressXX-Web/issues)
+
+ProgressXX is an actively developed personal-use project, not yet a commercially validated service. The screenshots below use synthetic data.
+
 ## What you can do
 
 | Area | Everyday use |
