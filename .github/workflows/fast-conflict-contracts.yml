@@ -18,6 +18,8 @@ on:
       - 'icon-512.svg'
       - 'icon-192.svg'
       - 'sw.js'
+      - weather.js
+      - weather.css
       - 'manifest.webmanifest'
       - 'commercial-v1.html'
       - 'full-app.html'

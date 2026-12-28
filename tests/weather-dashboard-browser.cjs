@@ -12,7 +12,7 @@ const forecast = {
   hourly: {
     time,
     temperature_2m: time.map((_, i) => i < 3 ? 35 : i === 10 ? 10 : 25),
-    precipitation_probability: time.map((_, i) => i < 3 ? 50 : 0),
+    precipitation_probability: time.map((_, i) => i >= 1 && i <= 3 ? 50 : 0),
     wind_speed_10m: time.map((_, i) => i === 8 ? 35 : 20),
     weather_code: time.map(() => 2),
     is_day: time.map(() => 1)

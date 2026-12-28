@@ -108,10 +108,13 @@
   function hoursAhead(data, now = Date.now()) {
     const seconds = now / 1000;
     const hour = data.hourly.time.find(time => time <= seconds && seconds < time + 3600) ?? seconds;
-    return data.hourly.time.flatMap((time, index) =>
-      time >= hour && time < hour + 24 * 3600
-        ? [{ time, ...Object.fromEntries(hourlyFields.map(field => [field, data.hourly[field]?.[index]])) }]
-        : []);
+    return data.hourly.time.flatMap((time, index) => {
+      if (time < hour || time >= hour + 24 * 3600) return [];
+      const values = Object.fromEntries(hourlyFields.map(field => [field, data.hourly[field]?.[index]]));
+      // Open-Meteo reports rain probability for the hour ending at its timestamp.
+      values.precipitation_probability = data.hourly.precipitation_probability?.[index + 1];
+      return [{ time, ...values }];
+    });
   }
   function warnings(hours, prefs) {
     return Object.entries(alerts).flatMap(([key, rule]) => {
