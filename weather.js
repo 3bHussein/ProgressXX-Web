@@ -181,7 +181,8 @@
   }
   function stateText() {
     if (!navigator.onLine) return cache ? 'Offline · cached forecast is outdated' : 'Offline · no saved forecast';
-    if (loading) return cache ? 'Refreshing forecast…' : 'Loading forecast…';
+    if (loading) return cache ?
+      (Date.now() - cache.at >= ttl ? 'Refreshing · cached forecast is outdated' : 'Refreshing forecast…') : 'Loading forecast…';
     if (message) return message;
     if (cache && Date.now() - cache.at >= ttl) return 'Cached forecast is outdated';
     return '';
@@ -227,9 +228,12 @@
     display.append(headline);
     if (now) {
       const first = hours[0];
+      const date = value => new Intl.DateTimeFormat('en-CA', { timeZone: data.timezone, dateStyle: 'short' }).format(value);
+      const today = date(Date.now());
+      const day = data.daily.time?.findIndex(time => date(time * 1000) === today) ?? 0;
       display.append(el('p', [
-        'Low ' + temperature(data.daily.temperature_2m_min?.[0]),
-        'High ' + temperature(data.daily.temperature_2m_max?.[0]),
+        'Low ' + temperature(data.daily.temperature_2m_min?.[day]),
+        'High ' + temperature(data.daily.temperature_2m_max?.[day]),
         'Feels ' + temperature(now.apparent_temperature),
         'Rain ' + metric(first?.precipitation_probability, '%'),
         'Wind ' + metric(now.wind_speed_10m, ' km/h')

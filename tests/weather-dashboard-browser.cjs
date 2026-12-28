@@ -46,6 +46,7 @@ const forecast = {
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url);
+    assert.equal(forecasts, 0, 'startup does not request weather');
     await page.evaluate(() => {
       window.weatherTestOwner = 'weather-fixture-a';
       window.__pxSaveState = () => ({ ready: true, scope: window.weatherTestOwner });
@@ -97,7 +98,11 @@ const forecast = {
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await openSettings();
-    if (screenshotDir) await settings.screenshot({ path: screenshotDir + '/weather-settings.png' });
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+      assert(await settings.evaluate(node => node.scrollWidth <= node.clientWidth));
+      if (screenshotDir) await settings.screenshot({ path: screenshotDir + '/weather-settings-' + theme + '.png' });
+    }
     await settings.getByLabel('Temperature', { exact: true }).selectOption('F');
     await settings.locator('[name="rainLimit"]').fill('51');
     await settings.locator('[name="rainLimit"]').press('Tab');
@@ -134,6 +139,19 @@ const forecast = {
     await page.waitForFunction(() => !document.querySelector('[data-weather-refresh]').disabled);
     assert.equal(await settings.locator('[data-weather-city]').textContent(), 'Cairo, Egypt');
     assert.equal(forecasts, 4);
+
+    // A new tab restores preferences and a fresh forecast without another request.
+    const secondPage = await context.newPage();
+    await secondPage.goto(url);
+    await secondPage.evaluate(() => {
+      window.__pxSaveState = () => ({ ready: true, scope: 'weather-fixture-a' });
+      $('pxCommercialGate').hidden = true;
+      window.dispatchEvent(new Event('online'));
+    });
+    await secondPage.locator('#pxWeatherHome').waitFor();
+    assert.match(await secondPage.locator('#pxWeatherHome').innerText(), /Cairo, Egypt/);
+    assert.equal(forecasts, 4);
+    await secondPage.close();
 
     response = 'error';
     await settings.getByRole('button', { name: 'Refresh weather' }).click();
