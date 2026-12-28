@@ -1,7 +1,7 @@
 // Cache only the public shell. Account/API data never enters this cache.
-const CACHE='progressxx-web-full-v12-compact-workout-log';
+const CACHE='progressxx-web-full-v13-weather-dashboard';
 const BASE=new URL('./',self.location.href);
-const STATIC=['index.html','manifest.webmanifest','icon-192.svg','icon-512.svg'].map(path=>new URL(path,BASE).href);
+const STATIC=['index.html','manifest.webmanifest','icon-192.svg','icon-512.svg','weather.js','weather.css'].map(path=>new URL(path,BASE).href);
 const SHELL=STATIC[0];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(STATIC)).then(()=>self.skipWaiting()));
@@ -28,3 +28,4 @@ self.addEventListener('fetch',event=>{
  event.respondWith(response);
  event.waitUntil(response.then(()=>{}));
 });
+

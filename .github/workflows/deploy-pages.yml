@@ -18,6 +18,8 @@ on:
       - commercial-v1.html
       - manifest.webmanifest
       - sw.js
+      - weather.js
+      - weather.css
       - icon-192.svg
       - icon-512.svg
       - .github/workflows/deploy-pages.yml
@@ -73,7 +75,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p site
-          cp index.html full-app.html commercial-v1.html manifest.webmanifest sw.js icon-192.svg icon-512.svg site/
+          cp index.html full-app.html commercial-v1.html manifest.webmanifest sw.js weather.js weather.css icon-192.svg icon-512.svg site/
           touch site/.nojekyll
           node - <<'NODE'
           const fs=require('fs'),vm=require('vm'),assert=require('assert');

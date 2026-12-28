@@ -59,6 +59,7 @@ jobs:
             tests/food-undo-save-status-browser.cjs \
             tests/practical-weekly-progress-browser.cjs \
             tests/session-drafts-repeat-meals-browser.cjs \
+            tests/weather-dashboard-browser.cjs \
             tests/home-action-hub-browser.cjs \
             tests/simple-insights-coaching-browser.cjs \
             tests/compact-food-navigation-browser.cjs \

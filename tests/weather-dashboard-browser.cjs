@@ -1,0 +1,177 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { browserType, engine } = require('./helpers/browser-engine.cjs');
+
+const url = 'http://127.0.0.1:8765/index.html';
+const hour = Math.floor(Date.now() / 3600000) * 3600;
+const time = Array.from({ length: 24 }, (_, i) => hour + i * 3600);
+const forecast = {
+  timezone: 'Africa/Cairo',
+  current: { time: hour, temperature_2m: 35, apparent_temperature: 38, wind_speed_10m: 20, weather_code: 2, is_day: 1 },
+  daily: { temperature_2m_min: [20], temperature_2m_max: [36] },
+  hourly: {
+    time,
+    temperature_2m: time.map((_, i) => i < 3 ? 35 : i === 10 ? 10 : 25),
+    precipitation_probability: time.map((_, i) => i < 3 ? 50 : 0),
+    wind_speed_10m: time.map((_, i) => i === 8 ? 35 : 20),
+    weather_code: time.map(() => 2),
+    is_day: time.map(() => 1)
+  }
+};
+
+(async () => {
+  const browser = await browserType.launch({ headless: true });
+  try {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    const errors = [];
+    let forecasts = 0;
+    let response = 'ok';
+    let permitForecast;
+    await context.route('**/*', async route => {
+      const target = new URL(route.request().url());
+      if (target.origin === new URL(url).origin) return route.continue();
+      if (target.hostname === 'api.open-meteo.com') {
+        forecasts++;
+        assert.equal(target.searchParams.get('timezone'), 'auto');
+        assert.equal(target.searchParams.get('timeformat'), 'unixtime');
+        if (response === 'held') await new Promise(resolve => { permitForecast = resolve; });
+        return route.fulfill(response === 'error' ? { status: 503, body: '' } : { json: forecast });
+      }
+      if (target.hostname === 'geocoding-api.open-meteo.com') {
+        return route.fulfill({ json: { results: [{ name: 'Cairo', country: 'Egypt', latitude: 30.04, longitude: 31.24 }] } });
+      }
+      return route.abort();
+    });
+
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(url);
+    await page.evaluate(() => {
+      window.weatherTestOwner = 'weather-fixture-a';
+      window.__pxSaveState = () => ({ ready: true, scope: window.weatherTestOwner });
+      $('pxCommercialGate').hidden = true;
+      localStorage.setItem('pxx:full:weather-fixture-a:fixture', 'preserved');
+      localStorage.setItem('pxx:pending:weather-fixture-a', 'preserved pending fixture');
+      go('settings');
+    });
+
+    const card = page.locator('#pxWeatherHome');
+    const settings = page.locator('#pxSettingsWeather');
+    const enabled = settings.getByLabel('Enable weather', { exact: true });
+    const openSettings = async () => {
+      await page.evaluate(() => go('settings'));
+      await page.locator('[aria-controls="pxSettingsWeather"]').click();
+    };
+    await page.locator('[aria-controls="pxSettingsWeather"]').click();
+    await enabled.waitFor();
+    assert.equal(forecasts, 0);
+    assert.equal(await enabled.isChecked(), false);
+    response = 'held';
+    await enabled.check();
+    await page.waitForFunction(() => document.querySelector('[data-weather-refresh]').disabled);
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    assert.equal(await settings.isVisible(), true);
+    for (let i = 0; !permitForecast && i < 100; i++) await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(typeof permitForecast, 'function');
+    permitForecast();
+    await page.waitForFunction(() => document.querySelector('[data-weather-status]').textContent.includes('Africa/Cairo'));
+    assert.equal(forecasts, 1);
+
+    await page.evaluate(() => go('home'));
+    await card.waitFor();
+    assert.match(await card.innerText(), /Alexandria, Egypt/);
+    assert.match(await card.innerText(), /35°C/);
+    assert.equal(await card.locator('.pxWeatherWarnings li').count(), 4);
+    await card.locator('summary').click();
+    assert.equal(await card.locator('.pxWeatherHours li').count(), 24);
+
+    const screenshotDir = process.env.PX_WEATHER_SCREENSHOTS;
+    if (screenshotDir) fs.mkdirSync(screenshotDir, { recursive: true });
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+      for (const width of [320, 390, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        assert(await card.evaluate(node => node.scrollWidth <= node.clientWidth));
+        if (width === 390 && screenshotDir) await card.screenshot({ path: screenshotDir + '/weather-home-' + theme + '.png' });
+      }
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openSettings();
+    if (screenshotDir) await settings.screenshot({ path: screenshotDir + '/weather-settings.png' });
+    await settings.getByLabel('Temperature', { exact: true }).selectOption('F');
+    await settings.locator('[name="rainLimit"]').fill('51');
+    await settings.locator('[name="rainLimit"]').press('Tab');
+    await settings.getByLabel('Show hourly forecast').uncheck();
+    await page.evaluate(() => go('home'));
+    assert.match(await card.innerText(), /95°F/);
+    assert.equal(await card.locator('[data-kind="rain"]').count(), 0);
+    assert.equal(await card.locator('details').isVisible(), false);
+    assert.equal(forecasts, 1);
+
+    response = 'ok';
+    await openSettings();
+    await settings.getByLabel('Search for a city').fill('Cairo');
+    await settings.getByRole('button', { name: 'Search', exact: true }).click();
+    await settings.getByRole('button', { name: 'Cairo, Egypt' }).click();
+    await page.waitForFunction(() => !document.querySelector('[data-weather-refresh]').disabled);
+    assert.equal(forecasts, 2);
+    await settings.getByLabel('Location mode').selectOption('auto');
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+        getCurrentPosition(success) { success({ coords: { latitude: 31.111, longitude: 30.222 } }); }
+      } });
+    });
+    await settings.getByRole('button', { name: 'Use my location' }).click();
+    await page.waitForFunction(() => !document.querySelector('[data-weather-refresh]').disabled);
+    assert.equal(await settings.locator('[data-weather-city]').textContent(), 'Device location');
+    assert.equal(forecasts, 3);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+        getCurrentPosition(_, denied) { denied({ code: 1 }); }
+      } });
+    });
+    await settings.getByRole('button', { name: 'Use my location' }).click();
+    await page.waitForFunction(() => !document.querySelector('[data-weather-refresh]').disabled);
+    assert.equal(await settings.locator('[data-weather-city]').textContent(), 'Cairo, Egypt');
+    assert.equal(forecasts, 4);
+
+    response = 'error';
+    await settings.getByRole('button', { name: 'Refresh weather' }).click();
+    await page.waitForFunction(() => document.querySelector('[data-weather-status]').textContent.includes('service unavailable'));
+    await context.setOffline(true);
+    await page.evaluate(() => go('home'));
+    assert.match(await card.innerText(), /Offline · cached forecast is outdated/);
+    assert.match(await card.innerText(), /Cairo, Egypt/);
+
+    await page.evaluate(() => {
+      window.weatherTestOwner = 'weather-fixture-b';
+      window.dispatchEvent(new Event('offline'));
+    });
+    assert.equal(await card.isVisible(), false);
+    await openSettings();
+    assert.equal(await enabled.isChecked(), false);
+    await enabled.check();
+    assert.equal(await settings.locator('[data-weather-city]').textContent(), 'Alexandria, Egypt');
+    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('px-weather-v1:weather-fixture-b:'))),
+      ['px-weather-v1:weather-fixture-b:preferences']);
+    await enabled.uncheck();
+    await page.evaluate(() => {
+      window.weatherTestOwner = 'weather-fixture-a';
+      window.dispatchEvent(new Event('offline'));
+      go('home');
+    });
+    await card.waitFor();
+    assert.match(await card.innerText(), /Cairo, Egypt/);
+    assert.deepEqual(await page.evaluate(() => [
+      localStorage.getItem('pxx:full:weather-fixture-a:fixture'),
+      localStorage.getItem('pxx:pending:weather-fixture-a')
+    ]), ['preserved', 'preserved pending fixture']);
+    await openSettings();
+    await enabled.uncheck();
+    assert.equal(await card.isVisible(), false);
+    assert.deepEqual(errors, []);
+    console.log('PASS: weather opt-in, single-flight, hours, thresholds, units, layouts, city, location, failures and account isolation (' + engine + ')');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

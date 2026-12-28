@@ -48,6 +48,9 @@ on:
       - 'tests/release-ci-gate.cjs'
       - 'scripts/release-ci-gate.cjs'
       - index.html
+      - weather.js
+      - weather.css
+      - tests/weather-dashboard-browser.cjs
       - tests/workout-log-keyboard-browser.cjs
       - tests/session-mixed-performance-browser.cjs
       - tests/v3-structured-session-contract.cjs
@@ -97,6 +100,9 @@ on:
       - tests/release-ci-gate.cjs
       - .github/workflows/deploy-pages.yml
       - index.html
+      - weather.js
+      - weather.css
+      - tests/weather-dashboard-browser.cjs
       - tests/workout-log-keyboard-browser.cjs
       - tests/session-mixed-performance-browser.cjs
       - tests/v3-structured-session-contract.cjs
@@ -173,6 +179,7 @@ jobs:
           node tests/food-undo-save-status-browser.cjs
           node tests/practical-weekly-progress-browser.cjs
           node tests/session-drafts-repeat-meals-browser.cjs
+          node tests/weather-dashboard-browser.cjs
           node tests/home-action-hub-browser.cjs
           node tests/simple-insights-coaching-browser.cjs
           node tests/compact-food-navigation-browser.cjs
