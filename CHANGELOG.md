@@ -2,6 +2,13 @@
 
 Production: root `index.html`. Version labels identify frontend releases; they do not approve commercial launch or change data formats. Exact commits and CI/deployment evidence are recorded in `docs/DEVELOPMENT-LOG.md`.
 
+## 2.3.0 — 2026-12-28 — weather and alerts
+
+- Add an opt-in Home forecast with next-24-hour details and editable rain, heat, cold and wind warnings.
+- Add a dedicated Settings category with manual city search, permission-based device location, units and browser alerts while the app is open.
+- Cache forecasts for 30 minutes and mark saved offline forecasts as outdated. Weather preferences and cache stay on the device, scoped to the signed-in account and separate from fitness data and sync.
+- Forecast data comes from Open-Meteo’s free non-commercial service. Revert the weather release commit to roll back the frontend.
+
 ## 2.2.1 — 2026-12-24 — data protection update
 
 - Reject stale snapshot writes on the server and retain edits on the device when sync conflicts occur. See [PR #105](https://github.com/3bHussein/ProgressXX-Web/pull/105).
@@ -40,3 +47,4 @@ Production: root `index.html`. Version labels identify frontend releases; they d
 ## 2.0.0 — previous frontend baseline
 
 Historical runtime label used before version/changelog policy was introduced. Multiple earlier commits share this label; use their recorded commit SHAs to distinguish them. This entry does not invent a release date or retroactively certify earlier deployments.
+

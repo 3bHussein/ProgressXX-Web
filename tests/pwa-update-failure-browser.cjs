@@ -8,9 +8,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('n
   res.setHeader('Cache-Control','no-store');
   if(path==='sw.js'){res.setHeader('Content-Type','application/javascript');return res.end(source.replace(/const CACHE='progressxx-web-full-[^']+';/, "const CACHE='progressxx-web-full-"+version+"';"))}
   if(path==='icon-512.svg'&&failAsset){res.writeHead(503);return res.end('synthetic install failure')}
-  const names=['manifest.webmanifest','icon-192.svg','icon-512.svg'];
+  const assets={
+   'manifest.webmanifest':'application/manifest+json',
+   'icon-192.svg':'image/svg+xml',
+   'icon-512.svg':'image/svg+xml',
+   'weather.js':'application/javascript',
+   'weather.css':'text/css'
+  };
   if(path===''||path==='index.html'){res.setHeader('Content-Type','text/html');return res.end(root.replace('<head>','<head><meta name="qa-shell" content="'+version+'">'))}
-  if(names.includes(path)){res.setHeader('Content-Type',path.endsWith('.svg')?'image/svg+xml':'application/manifest+json');return res.end(fs.readFileSync(path))}
+  if(Object.hasOwn(assets,path)){res.setHeader('Content-Type',assets[path]);return res.end(fs.readFileSync(path))}
   res.writeHead(404);res.end();
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
@@ -18,8 +24,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('n
   browser=await chromium.launch({headless:true});const context=await browser.newContext();let backend=0;const base='http://127.0.0.1:'+server.address().port+'/ProgressXX-Web/';
   await context.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===new URL(base).origin)return r.continue();if(u.hostname.endsWith('supabase.co'))backend++;return r.abort()});
   let page=await context.newPage();await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.evaluate(()=>navigator.serviceWorker.register('./sw.js').then(()=>true));
+  await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.active),null,{timeout:15000});
   await page.evaluate(async()=>{
-   await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;
    localStorage.setItem('pwa-update-draft','keep-me');
    const cache=await caches.open('pwa-unrelated-backup');await cache.put('./fixture-backup',new Response('keep-backup'));
    await new Promise((resolve,reject)=>{const req=indexedDB.open('pwa-update-fixture',1);req.onupgradeneeded=()=>req.result.createObjectStore('drafts');req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction('drafts','readwrite');tx.objectStore('drafts').put('keep-idb','pending');tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>reject(tx.error)}});
@@ -34,6 +41,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('n
   // Fresh launch uses the active worker; the existing document is deliberately not auto-reloaded.
   await page.close();page=await context.newPage();
   networkOffline=true;await page.goto(base+'?offline=updated',{waitUntil:'domcontentloaded'});assert.equal(await page.locator('meta[name="qa-shell"]').getAttribute('content'),'qa-v3');
+  const weatherAssets=await page.evaluate(async()=>{
+   const responses=await Promise.all(['./weather.js','./weather.css'].map(path=>fetch(path)));
+   return responses.map(response=>response.ok);
+  });assert.deepEqual(weatherAssets,[true,true],'Offline precache includes both weather assets');
   networkOffline=false;version='qa-v4';failAsset=true;
   const failed=await page.evaluate(async()=>{
    const reg=await navigator.serviceWorker.getRegistration();

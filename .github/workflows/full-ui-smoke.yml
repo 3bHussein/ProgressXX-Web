@@ -28,6 +28,8 @@ jobs:
           sleep 2
           node tests/daily-sync-paint-browser.cjs
       - name: Full UI browser smoke
+        env:
+          PX_WEATHER_SCREENSHOTS: weather-screenshots
         run: |
           python3 -m http.server 8765 > /tmp/full-ui-server.log 2>&1 &
           sleep 2
@@ -59,6 +61,7 @@ jobs:
             tests/food-undo-save-status-browser.cjs \
             tests/practical-weekly-progress-browser.cjs \
             tests/session-drafts-repeat-meals-browser.cjs \
+            tests/weather-dashboard-browser.cjs \
             tests/home-action-hub-browser.cjs \
             tests/simple-insights-coaching-browser.cjs \
             tests/compact-food-navigation-browser.cjs \
@@ -175,3 +178,11 @@ jobs:
           path: ci-failure-logs/
           if-no-files-found: ignore
           retention-days: 7
+      - name: Upload weather screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: progressxx-weather-screenshots
+          path: weather-screenshots/
+          if-no-files-found: ignore
+          retention-days: 14

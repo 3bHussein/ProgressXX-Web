@@ -1,0 +1,98 @@
+#home #pxWeatherHome { order: 0; min-width: 0; }
+#pxWeatherHome[hidden], #pxWeatherHome [hidden], #pxSettingsWeather [hidden] {
+  display: none !important;
+}
+.pxWeatherHeadline {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.pxWeatherHeadline > svg, #pxWeatherHome li svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.pxWeatherHeadline > svg {
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  border-radius: 12px;
+  color: var(--accent2);
+  background: var(--soft);
+}
+.pxWeatherHeadline h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.pxWeatherHeadline p, .pxWeatherMetrics, .pxWeatherMeta { margin: 0; color: var(--muted); }
+.pxWeatherHeadline p { font-size: 12px; }
+.pxWeatherHeadline strong { font-size: clamp(24px, 7vw, 34px); white-space: nowrap; }
+.pxWeatherMetrics { margin-block: 9px 5px; font-size: 12px; line-height: 1.6; }
+.pxWeatherMeta { overflow-wrap: anywhere; }
+.pxWeatherWarnings, .pxWeatherHours { list-style: none; padding: 0; margin: 8px 0; }
+.pxWeatherWarnings { display: grid; gap: 5px; }
+.pxWeatherWarnings li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 10px;
+  padding: 5px 8px;
+  background: var(--soft);
+  font-size: 12px;
+}
+.pxWeatherWarnings li svg { color: var(--cyan); }
+.pxWeatherWarnings li[data-kind="heat"] svg, .pxWeatherWarnings li[data-kind="wind"] svg {
+  color: var(--yellow, var(--accent2));
+}
+#pxWeatherHome details { border-block-start: 1px solid var(--line); margin-block-start: 8px; }
+#pxWeatherHome summary { min-height: 38px; padding-block: 10px; font-size: 13px; cursor: pointer; }
+.pxWeatherHours {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-block: 0 6px;
+  padding-block-end: 6px;
+  scroll-snap-type: inline proximity;
+}
+.pxWeatherHours li {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 76px;
+  flex: none;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card2);
+  font-size: 11px;
+  scroll-snap-align: start;
+}
+.pxWeatherHours li svg { color: var(--accent2); }
+#pxWeatherHome a, #pxSettingsWeather a { color: var(--accent2); }
+#pxSettingsWeather form, #pxSettingsWeather fieldset, #pxSettingsWeather [data-weather-controls] {
+  display: grid;
+  gap: 9px;
+  min-inline-size: 0;
+}
+#pxSettingsWeather fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 9px; }
+#pxSettingsWeather label { color: var(--text); }
+#pxSettingsWeather .pxWeatherCheck { display: flex; align-items: center; gap: 9px; min-height: 44px; }
+#pxSettingsWeather input[type="checkbox"] { width: 19px; height: 19px; margin: 0; accent-color: var(--accent2); }
+#pxSettingsWeather .pxWeatherOptions, .pxWeatherThreshold, #pxSettingsWeather .pxWeatherSearch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  align-items: end;
+}
+#pxSettingsWeather .pxWeatherSearch { grid-template-columns: minmax(0, 1fr) auto; }
+.pxWeatherThreshold + .pxWeatherThreshold { border-block-start: 1px solid var(--line); padding-block-start: 8px; }
+.pxWeatherThreshold label:first-child { display: flex; align-items: center; gap: 6px; align-self: center; }
+#pxSettingsWeather [data-weather-results] button { width: 100%; text-align: start; overflow-wrap: anywhere; }
+#pxSettingsWeather [data-weather-results]:empty, #pxSettingsWeather p:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #pxWeatherHome details[open] .pxWeatherHours { animation: pxWeatherReveal .16s ease-out; }
+  @keyframes pxWeatherReveal { from { opacity: .4; transform: translateY(-3px); } }
+}
