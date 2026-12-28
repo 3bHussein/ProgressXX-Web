@@ -4036,8 +4036,8 @@ SOFTWARE.
       <label class="pxWeatherCheck"><input type="checkbox" name="home"> Show weather on Home</label>
       <label class="pxWeatherCheck"><input type="checkbox" name="hourly"> Show hourly forecast</label>
       <div class="pxWeatherOptions">
-        <label>Location mode<select name="mode"><option value="manual">Manual city</option><option value="auto">Device location</option></select></label>
-        <label>Temperature<select name="unit"><option value="C">Celsius</option><option value="F">Fahrenheit</option></select></label>
+        <div><label for="pxWeatherMode">Location mode</label><select id="pxWeatherMode" name="mode"><option value="manual">Manual city</option><option value="auto">Device location</option></select></div>
+        <div><label for="pxWeatherUnit">Temperature</label><select id="pxWeatherUnit" name="unit"><option value="C">Celsius</option><option value="F">Fahrenheit</option></select></div>
       </div>
       <p class="tiny muted">Forecast location <b data-weather-city></b></p>
       <button class="btn soft" type="button" data-weather-locate hidden>Use my location</button>

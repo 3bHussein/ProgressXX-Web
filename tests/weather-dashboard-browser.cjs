@@ -44,6 +44,7 @@ const forecast = {
     });
 
     const page = await context.newPage();
+    page.setDefaultTimeout(12000);
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url);
     assert.equal(forecasts, 0, 'startup does not request weather');
@@ -103,7 +104,7 @@ const forecast = {
       assert(await settings.evaluate(node => node.scrollWidth <= node.clientWidth));
       if (screenshotDir) await settings.screenshot({ path: screenshotDir + '/weather-settings-' + theme + '.png' });
     }
-    await settings.getByLabel('Temperature', { exact: true }).selectOption('F');
+    await settings.getByRole('combobox', { name: 'Temperature', exact: true }).selectOption('F');
     await settings.locator('[name="rainLimit"]').fill('51');
     await settings.locator('[name="rainLimit"]').press('Tab');
     await settings.getByLabel('Show hourly forecast').uncheck();
@@ -120,7 +121,7 @@ const forecast = {
     await settings.getByRole('button', { name: 'Cairo, Egypt' }).click();
     await page.waitForFunction(() => !document.querySelector('[data-weather-refresh]').disabled);
     assert.equal(forecasts, 2);
-    await settings.getByLabel('Location mode').selectOption('auto');
+    await settings.getByRole('combobox', { name: 'Location mode', exact: true }).selectOption('auto');
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
         getCurrentPosition(success) { success({ coords: { latitude: 31.111, longitude: 30.222 } }); }
