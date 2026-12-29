@@ -198,4 +198,5 @@ jobs:
           node tests/navigation-current-page-browser.cjs
           node tests/insights-anatomy-controls-browser.cjs
           node tests/insights-panel-recovery-browser.cjs
+          node tests/recovery-map-readonly-browser.cjs
           node tests/diagnostics-redaction-browser.cjs
