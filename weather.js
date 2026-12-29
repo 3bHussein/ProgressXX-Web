@@ -71,6 +71,7 @@
     return node;
   }
 
+  const rainModelIds = ['gfs_seamless', 'icon_seamless', 'ecmwf_ifs025'];
   const hourlyFields = ['temperature_2m', 'precipitation_probability', 'wind_speed_10m', 'weather_code', 'is_day'];
   const pointKey = point => point.latitude.toFixed(2) + ',' + point.longitude.toFixed(2);
   const requests = new Map();
@@ -94,13 +95,21 @@
       current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day,rain,showers',
       hourly: hourlyFields.join(','), daily: 'temperature_2m_min,temperature_2m_max'
     });
-    const task = json('https://api.open-meteo.com/v1/forecast?' + query).then(data => {
+    const comparison = new URLSearchParams({
+      latitude, longitude, timezone: 'auto', timeformat: 'unixtime', forecast_hours: '8',
+      hourly: 'precipitation_probability', models: rainModelIds.join(',')
+    });
+    const endpoint = 'https://api.open-meteo.com/v1/forecast?';
+    const task = Promise.all([
+      json(endpoint + query),
+      json(endpoint + comparison).catch(() => null)
+    ]).then(([data, models]) => {
       if (!Number.isFinite(data.current?.time) || !Number.isFinite(data.current.temperature_2m) ||
           !Array.isArray(data.hourly?.time) || !Array.isArray(data.daily?.temperature_2m_min)) {
         throw Error('Invalid forecast response');
       }
       new Intl.DateTimeFormat('en', { timeZone: data.timezone }).format();
-      return data;
+      return { ...data, rainModels: models?.hourly ?? null };
     }).finally(() => requests.delete(key));
     requests.set(key, task);
     return task;
@@ -115,6 +124,20 @@
       values.precipitation_probability = data.hourly.precipitation_probability?.[index + 1];
       return [{ time, ...values }];
     });
+  }
+  function compareRainModels(hourly, hours) {
+    if (!Array.isArray(hourly?.time) || !hours.length) return null;
+    const firstHour = hours[0].time;
+    const slots = hours.filter(({ time }) => time < firstHour + 6 * 3600).flatMap(({ time }) => {
+      // Open-Meteo reports the chance for the preceding hour at the ending timestamp.
+      const index = hourly.time.indexOf(time + 3600);
+      if (index < 0) return [];
+      const probabilities = rainModelIds.map(id => hourly['precipitation_probability_' + id]?.[index])
+        .filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
+      if (probabilities.length < 2) return [];
+      return [{ time, low: Math.min(...probabilities), high: Math.max(...probabilities), count: probabilities.length }];
+    });
+    return slots.find(slot => slot.high > 70) ?? slots.find(slot => slot.time === firstHour) ?? null;
   }
   function warnings(hours, prefs) {
     return Object.entries(alerts).flatMap(([key, rule]) => {
@@ -289,6 +312,27 @@
         metrics.append(reading);
       }
       display.append(metrics);
+      if (navigator.onLine && Date.now() - cache.at < ttl) {
+        const comparison = compareRainModels(data.rainModels, hours);
+        const source = ar ? 'مقارنة نماذج المطر' : 'Rain model comparison';
+        if (comparison) {
+          const { time, low, high, count } = comparison;
+          const split = low <= 70 && high > 70;
+          const estimate = low === high ? low + '%' : low + '–' + high + '%';
+          const label = el('p', undefined, 'pxWeatherComparison');
+          label.dataset.risk = high > 70 ? 'high' : 'normal';
+          const window = localTime(time * 1000, data.timezone) + ' – ' + localTime((time + 3600) * 1000, data.timezone);
+          label.append(el('strong', source + ' · ' + estimate), el('span', window + (ar ? ' · عدد النماذج ' : ' · Models: ') + count));
+          if (prefs.alerts.rain.enabled && high > 70) {
+            label.append(el('span', split
+              ? (ar ? 'النماذج مختلفة. خد جاكت ضد المطر احتياطًا.' : 'Models disagree. Consider a rain jacket.')
+              : (ar ? 'احتمال المطر مرتفع في النماذج المتاحة. خد جاكت ضد المطر.' : 'Available models show a high chance of rain. Take a rain jacket.')));
+          }
+          display.append(label);
+        } else if (Object.hasOwn(data, 'rainModels')) {
+          display.append(el('p', ar ? 'مقارنة نماذج المطر غير متاحة' : 'Rain model comparison unavailable', 'tiny muted pxWeatherMeta'));
+        }
+      }
       const list = el('ul', undefined, 'pxWeatherWarnings');
       for (const warning of warnings(hours, prefs)) {
         if (priorityRain && warning.key === 'rain') continue;
@@ -350,7 +394,7 @@
   }
   async function update(force = false) {
     if (!owner || !prefs.enabled || loading || !navigator.onLine || document.hidden ||
-        (!force && cache && Date.now() - cache.at < ttl) ||
+        (!force && cache && Date.now() - cache.at < ttl && Object.hasOwn(cache.data, 'rainModels')) ||
         (!force && Date.now() - failedAt < 60000)) return;
     const revision = generation;
     const account = owner;
