@@ -206,6 +206,11 @@ const {createLogoutDialogHandler}=require('../tests/helpers/logout-dialog.cjs');
    stored:loadLocalArray(FOOD_LOG_KEY,[]).some(x=>x.id==='qa-offline-diary')
  }));
  if(!diaryState.queued||!diaryState.loaded||!diaryState.stored)throw Error('Food Diary restart recovery failed: '+JSON.stringify(diaryState));
+ // A cached workspace can paint before its reconnect reload finishes.
+ await page.waitForFunction(()=>{
+   const workspace=window.__pxSaveState?.();
+   return workspace?.ready && !workspace.localWorkspace && document.querySelector('#pxCommercialGate')?.hidden===true;
+ },null,{timeout:15000});
  await page.unroute('**/rest/v1/food_entries?**');
  await page.evaluate(()=>pxFlushFoodOutbox());
  if(await page.evaluate(()=>pxFoodOutbox().some(x=>x.id==='qa-offline-diary'&&x.type==='log')))
