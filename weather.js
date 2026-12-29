@@ -91,7 +91,7 @@
     const [latitude, longitude] = key.split(',');
     const query = new URLSearchParams({
       latitude, longitude, timezone: 'auto', timeformat: 'unixtime', forecast_days: '3',
-      current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day',
+      current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day,rain,showers',
       hourly: hourlyFields.join(','), daily: 'temperature_2m_min,temperature_2m_max'
     });
     const task = json('https://api.open-meteo.com/v1/forecast?' + query).then(data => {
@@ -183,10 +183,24 @@
     const end = localTime(warning.end * 1000, timezone, true);
     return warning.label + ' · ' + start + ' – ' + end;
   }
-  function renderRainPriority(hours, timezone) {
+  function rainingAtPoint(current) {
+    return current.rain > 0 || current.showers > 0 ||
+      [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(current.weather_code);
+  }
+  function renderRainPriority(current, hours, timezone) {
+    if (!prefs.alerts.rain.enabled || Date.now() - cache.at >= ttl) return false;
+    const arabic = locale().startsWith('ar');
+    const age = Date.now() - current.time * 1000;
+    if (age >= -15 * 60 * 1000 && age < ttl && rainingAtPoint(current)) {
+      const copy = el('div');
+      copy.append(el('strong', arabic ? 'الطقس يشير لمطر الآن · البس جاكت ضد المطر'
+        : 'Rain indicated now · Wear a rain jacket'));
+      priority.replaceChildren(icon('rain'), copy);
+      priority.hidden = false;
+      return true;
+    }
     const highChance = hour => hour.precipitation_probability > 70;
-    const first = prefs.alerts.rain.enabled && Date.now() - cache.at < ttl
-      ? hours.findIndex(highChance) : -1;
+    const first = hours.findIndex(highChance);
     if (first < 0) return false;
 
     let last = first;
@@ -197,7 +211,6 @@
     }
     const start = localTime(hours[first].time * 1000, timezone, true);
     const end = localTime((hours[last].time + 3600) * 1000, timezone, true);
-    const arabic = locale().startsWith('ar');
     const title = arabic ? 'احتمال المطر ' + peak + '٪ · البس جاكت ضد المطر'
       : peak + '% chance of rain · Wear a rain jacket';
     const copy = el('div');
@@ -250,20 +263,22 @@
     const hours = data ? hoursAhead(data) : [];
     const headline = el('div', undefined, 'pxWeatherHeadline');
     const summary = el('div');
-    summary.append(el('h3', point.name), el('p', now ? condition(now.weather_code, now.is_day)[0] : 'Weather'));
-    headline.append(icon(now ? condition(now.weather_code, now.is_day)[1] : 'cloud'), summary);
+    const ar = locale().startsWith('ar');
+    const [label, symbol] = now ? condition(now.weather_code, now.is_day) : ['Weather', 'cloud'];
+    const wet = now && rainingAtPoint(now);
+    summary.append(el('h3', point.name), el('p', wet && symbol !== 'rain' ? (ar ? 'مطر' : 'Rain') : label));
+    headline.append(icon(wet && symbol !== 'storm' ? 'rain' : symbol), summary);
     if (now) headline.append(el('strong', temperature(now.temperature_2m)));
     display.append(headline);
     if (now) {
-      const priorityRain = renderRainPriority(hours, data.timezone);
+      const priorityRain = renderRainPriority(now, hours, data.timezone);
       const first = hours[0];
       const date = value => new Intl.DateTimeFormat('en-CA', { timeZone: data.timezone, dateStyle: 'short' }).format(value);
       const today = date(Date.now());
       const day = data.daily.time?.findIndex(time => date(time * 1000) === today) ?? 0;
-      const ar = locale().startsWith('ar');
       const metrics = el('div', undefined, 'pxWeatherMetrics');
       for (const [label, value] of [
-        [ar ? 'المطر' : 'Rain', metric(first?.precipitation_probability, '%')],
+        [ar ? 'احتمال المطر هذه الساعة' : 'Rain chance this hour', metric(first?.precipitation_probability, '%')],
         [ar ? 'المحسوسة' : 'Feels like', temperature(now.apparent_temperature)],
         [ar ? 'الرياح' : 'Wind', metric(now.wind_speed_10m, ' km/h')],
         [ar ? 'الصغرى / الكبرى' : 'Low / high', temperature(data.daily.temperature_2m_min?.[day]) +
@@ -295,6 +310,16 @@
     }
     const foot = el('p', [stateText(), updated].filter(Boolean).join(' · '), 'tiny muted pxWeatherMeta');
     display.append(foot);
+    const location = el('button', prefs.mode === 'auto' && prefs.device
+      ? (ar ? 'موقع الجهاز · تحديث' : 'Device location · Update')
+      : (ar ? 'توقعات المدينة · غيّر الموقع' : 'City forecast · Change location'), 'pxWeatherLocation');
+    location.type = 'button';
+    location.addEventListener('click', () => {
+      go('settings');
+      pxShowSettingsCategory('pxSettingsWeather', ar ? 'الطقس والتنبيهات' : 'Weather & Alerts');
+      controls.mode.focus({ preventScroll: true });
+    });
+    display.append(location);
   }
 
   function loadCache() {

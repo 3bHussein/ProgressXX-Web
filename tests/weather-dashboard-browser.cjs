@@ -7,7 +7,7 @@ const hour = Math.floor(Date.now() / 3600000) * 3600;
 const time = Array.from({ length: 24 }, (_, i) => hour + i * 3600);
 const forecast = {
   timezone: 'Africa/Cairo',
-  current: { time: hour, temperature_2m: 35, apparent_temperature: 38, wind_speed_10m: 20, weather_code: 2, is_day: 1 },
+  current: { time: Math.floor(Date.now() / 1000), rain: 0, showers: 0, temperature_2m: 35, apparent_temperature: 38, wind_speed_10m: 20, weather_code: 2, is_day: 1 },
   daily: { temperature_2m_min: [20], temperature_2m_max: [36] },
   hourly: {
     time,
@@ -25,6 +25,7 @@ const forecast = {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     const errors = [];
     let forecasts = 0;
+    let requestedPoint = [];
     let response = 'ok';
     let permitForecast;
     await context.route('**/*', async route => {
@@ -32,6 +33,8 @@ const forecast = {
       if (target.origin === new URL(url).origin) return route.continue();
       if (target.hostname === 'api.open-meteo.com') {
         forecasts++;
+        requestedPoint = ['latitude', 'longitude'].map(key => target.searchParams.get(key));
+        assert.match(target.searchParams.get('current'), /rain,showers/);
         assert.equal(target.searchParams.get('timezone'), 'auto');
         assert.equal(target.searchParams.get('timeformat'), 'unixtime');
         if (response === 'held') await new Promise(resolve => { permitForecast = resolve; });
@@ -141,8 +144,11 @@ const forecast = {
     assert(await priority.evaluate(node => node.getBoundingClientRect().bottom <=
       node.nextElementSibling.getBoundingClientRect().top));
     if (screenshotDir) await card.screenshot({ path: screenshotDir + '/weather-rain-warning.png' });
-    await openSettings();
+    await card.getByRole('button', { name: 'City forecast · Change location' }).click();
+    await settings.waitFor();
     await settings.getByRole('combobox', { name: 'Location mode', exact: true }).selectOption('auto');
+    forecast.hourly.precipitation_probability.fill(5);
+    forecast.current = { ...forecast.current, time: Math.floor(Date.now() / 1000), weather_code: 3, rain: 0.2 };
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
         getCurrentPosition(success) { success({ coords: { latitude: 31.111, longitude: 30.222 } }); }
@@ -152,6 +158,14 @@ const forecast = {
     await page.waitForFunction(() => !document.querySelector('[data-weather-refresh]').disabled);
     assert.equal(await settings.locator('[data-weather-city]').textContent(), 'Device location');
     assert.equal(forecasts, 3);
+    assert.deepEqual(requestedPoint, ['31.11', '30.22']);
+    await page.evaluate(() => go('home'));
+    await priority.waitFor();
+    assert.match(await priority.innerText(), /Rain indicated now · Wear a rain jacket/);
+    assert.match(await card.locator('.pxWeatherMetrics > div').first().innerText(), /Rain chance this hour\s+5%/);
+    if (screenshotDir) await card.screenshot({ path: screenshotDir + '/weather-current-rain.png' });
+    forecast.current = { ...forecast.current, rain: 0 };
+    await openSettings();
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
         getCurrentPosition(_, denied) { denied({ code: 1 }); }

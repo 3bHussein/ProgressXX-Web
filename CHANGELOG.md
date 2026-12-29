@@ -2,6 +2,11 @@
 
 Production: root `index.html`. Version labels identify frontend releases; they do not approve commercial launch or change data formats. Exact commits and CI/deployment evidence are recorded in `docs/DEVELOPMENT-LOG.md`.
 
+## 2.3.2 — 2026-12-29 — current rain and location
+
+- Show the rain-jacket warning when the weather model indicates current rain or showers, independently of the hourly probability.
+- Label the hourly probability and add a direct location settings shortcut on Home.
+
 ## 2.3.1 — 2026-12-29 — weather layout and rain warning
 
 - Move weather to the top of Home, improve the compact readings and keep hourly scrolling inside the card.

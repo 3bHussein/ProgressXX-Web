@@ -147,3 +147,16 @@ html:has(#home.active #pxWeatherHome:not([hidden])) { overflow-x: clip; }
   #pxWeatherHome details[open] .pxWeatherHours { animation: pxWeatherReveal .16s ease-out; }
   @keyframes pxWeatherReveal { from { opacity: .4; transform: translateY(-3px); } }
 }
+
+#pxWeatherHome .pxWeatherLocation {
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent2);
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  cursor: pointer;
+}
