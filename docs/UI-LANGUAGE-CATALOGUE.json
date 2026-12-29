@@ -958,5 +958,6 @@
   "Search": "بحث",
   "Open-Meteo terms and attribution": "شروط Open-Meteo ومصدر البيانات",
   "Enable Weather & Alerts in Settings to see local weather and configurable warnings on Home.": "فعّل الطقس والتنبيهات من الإعدادات لعرض الطقس المحلي والتنبيهات القابلة للتعديل في الرئيسية.",
-  "Expand the forecast for the next 24 hours or view the last saved forecast offline.": "وسّع توقعات الساعات الـ٢٤ القادمة أو اعرض آخر توقعات محفوظة دون اتصال."
+  "Expand the forecast for the next 24 hours or view the last saved forecast offline.": "وسّع توقعات الساعات الـ٢٤ القادمة أو اعرض آخر توقعات محفوظة دون اتصال.",
+  "Weather now appears first on Home and recommends a rain jacket when rain probability exceeds 70%.": "الطقس يظهر أولًا في الرئيسية، وينصح بلبس جاكت ضد المطر لما احتمال المطر يعدّي ٧٠٪."
 }
