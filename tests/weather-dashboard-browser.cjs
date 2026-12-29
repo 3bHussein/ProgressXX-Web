@@ -12,7 +12,7 @@ const forecast = {
   hourly: {
     time,
     temperature_2m: time.map((_, i) => i < 3 ? 35 : i === 10 ? 10 : 25),
-    precipitation_probability: time.map((_, i) => i >= 1 && i <= 3 ? 50 : 0),
+    precipitation_probability: time.map((_, i) => i >= 1 && i <= 3 ? 50 : i === 9 ? 70 : 0),
     wind_speed_10m: time.map((_, i) => i === 8 ? 35 : 20),
     weather_code: time.map(() => 2),
     is_day: time.map(() => 1)
@@ -83,6 +83,9 @@ const forecast = {
     await card.waitFor();
     assert.match(await card.innerText(), /Alexandria, Egypt/);
     assert.match(await card.innerText(), /35°C/);
+    assert.equal(await card.locator('[data-weather-priority]').isVisible(), false, '70% must not show a red warning');
+    assert(await card.evaluate(node => node.getBoundingClientRect().bottom < document.querySelector('#pxHomeHub').getBoundingClientRect().top),
+      'weather appears above the daily summary');
     assert.equal(await card.locator('.pxWeatherWarnings li').count(), 4);
     await card.locator('summary').click();
     assert.equal(await card.locator('.pxWeatherHours li').count(), 24);
@@ -94,6 +97,15 @@ const forecast = {
       for (const width of [320, 390, 1280]) {
         await page.setViewportSize({ width, height: 844 });
         assert(await card.evaluate(node => node.scrollWidth <= node.clientWidth));
+        for (const direction of ['ltr', 'rtl']) {
+          await page.evaluate(dir => { document.documentElement.dir = dir; }, direction);
+          assert(await card.evaluate(node => {
+            const box = node.getBoundingClientRect();
+            const hours = node.querySelector('[data-weather-hours]');
+            return box.left >= 0 && box.right <= innerWidth + 1 && hours.scrollWidth > hours.clientWidth;
+          }), 'only the hourly row scrolls horizontally at ' + width + 'px ' + direction);
+        }
+        await page.evaluate(() => { document.documentElement.dir = 'ltr'; });
         if (width === 390 && screenshotDir) await card.screenshot({ path: screenshotDir + '/weather-home-' + theme + '.png' });
       }
     }
@@ -105,7 +117,7 @@ const forecast = {
       if (screenshotDir) await settings.screenshot({ path: screenshotDir + '/weather-settings-' + theme + '.png' });
     }
     await settings.getByRole('combobox', { name: 'Temperature', exact: true }).selectOption('F');
-    await settings.locator('[name="rainLimit"]').fill('51');
+    await settings.locator('[name="rainLimit"]').fill('71');
     await settings.locator('[name="rainLimit"]').press('Tab');
     await settings.getByLabel('Show hourly forecast').uncheck();
     await page.evaluate(() => go('home'));
@@ -116,11 +128,20 @@ const forecast = {
 
     response = 'ok';
     await openSettings();
+    forecast.hourly.precipitation_probability[9] = 71;
     await settings.getByLabel('Search for a city').fill('Cairo');
     await settings.getByRole('button', { name: 'Search', exact: true }).click();
     await settings.getByRole('button', { name: 'Cairo, Egypt' }).click();
     await page.waitForFunction(() => !document.querySelector('[data-weather-refresh]').disabled);
     assert.equal(forecasts, 2);
+    await page.evaluate(() => go('home'));
+    const priority = card.locator('[data-weather-priority]');
+    await priority.waitFor();
+    assert.match(await priority.innerText(), /71% chance of rain · Wear a rain jacket/);
+    assert(await priority.evaluate(node => node.getBoundingClientRect().bottom <=
+      node.nextElementSibling.getBoundingClientRect().top));
+    if (screenshotDir) await card.screenshot({ path: screenshotDir + '/weather-rain-warning.png' });
+    await openSettings();
     await settings.getByRole('combobox', { name: 'Location mode', exact: true }).selectOption('auto');
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {

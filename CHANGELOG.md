@@ -2,6 +2,11 @@
 
 Production: root `index.html`. Version labels identify frontend releases; they do not approve commercial launch or change data formats. Exact commits and CI/deployment evidence are recorded in `docs/DEVELOPMENT-LOG.md`.
 
+## 2.3.1 — 2026-12-29 — weather layout and rain warning
+
+- Move weather to the top of Home, improve the compact readings and keep hourly scrolling inside the card.
+- Show a red rain-jacket recommendation when rain probability exceeds 70% in the next 24 hours and rain alerts are enabled.
+
 ## 2.3.0 — 2026-12-28 — weather and alerts
 
 - Add an opt-in Home forecast with next-24-hour details and editable rain, heat, cold and wind warnings.

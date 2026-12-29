@@ -144,6 +144,7 @@
   const searchStatus = settings.querySelector('[data-weather-search-status]');
   const controls = form.elements;
   const details = home.querySelector('details');
+  const priority = home.querySelector('[data-weather-priority]');
   const display = home.querySelector('[data-weather-display]');
   const hourly = home.querySelector('[data-weather-hours]');
   const locate = settings.querySelector('[data-weather-locate]');
@@ -182,6 +183,29 @@
     const end = localTime(warning.end * 1000, timezone, true);
     return warning.label + ' · ' + start + ' – ' + end;
   }
+  function renderRainPriority(hours, timezone) {
+    const highChance = hour => hour.precipitation_probability > 70;
+    const first = prefs.alerts.rain.enabled && Date.now() - cache.at < ttl
+      ? hours.findIndex(highChance) : -1;
+    if (first < 0) return false;
+
+    let last = first;
+    let peak = hours[first].precipitation_probability;
+    while (hours[last + 1]?.time === hours[last].time + 3600 && highChance(hours[last + 1])) {
+      last++;
+      peak = Math.max(peak, hours[last].precipitation_probability);
+    }
+    const start = localTime(hours[first].time * 1000, timezone, true);
+    const end = localTime((hours[last].time + 3600) * 1000, timezone, true);
+    const arabic = locale().startsWith('ar');
+    const title = arabic ? 'احتمال المطر ' + peak + '٪ · البس جاكت ضد المطر'
+      : peak + '% chance of rain · Wear a rain jacket';
+    const copy = el('div');
+    copy.append(el('strong', title), el('span', start + ' – ' + end));
+    priority.replaceChildren(icon('rain'), copy);
+    priority.hidden = false;
+    return true;
+  }
   function stateText() {
     if (!navigator.onLine) return cache ? 'Offline · cached forecast is outdated' : 'Offline · no saved forecast';
     if (loading) return cache ?
@@ -217,6 +241,7 @@
     settings.querySelector('[data-weather-city]').textContent = point.name;
     const updated = data ? 'Updated ' + localTime(cache.at, data.timezone, true) + ' · ' + data.timezone : '';
     status.textContent = [locationMessage, stateText(), updated].filter(Boolean).join(' · ');
+    priority.hidden = true;
     display.replaceChildren();
     hourly.replaceChildren();
     if (home.hidden) return;
@@ -230,19 +255,28 @@
     if (now) headline.append(el('strong', temperature(now.temperature_2m)));
     display.append(headline);
     if (now) {
+      const priorityRain = renderRainPriority(hours, data.timezone);
       const first = hours[0];
       const date = value => new Intl.DateTimeFormat('en-CA', { timeZone: data.timezone, dateStyle: 'short' }).format(value);
       const today = date(Date.now());
       const day = data.daily.time?.findIndex(time => date(time * 1000) === today) ?? 0;
-      display.append(el('p', [
-        'Low ' + temperature(data.daily.temperature_2m_min?.[day]),
-        'High ' + temperature(data.daily.temperature_2m_max?.[day]),
-        'Feels ' + temperature(now.apparent_temperature),
-        'Rain ' + metric(first?.precipitation_probability, '%'),
-        'Wind ' + metric(now.wind_speed_10m, ' km/h')
-      ].join(' · '), 'pxWeatherMetrics'));
+      const ar = locale().startsWith('ar');
+      const metrics = el('div', undefined, 'pxWeatherMetrics');
+      for (const [label, value] of [
+        [ar ? 'المطر' : 'Rain', metric(first?.precipitation_probability, '%')],
+        [ar ? 'المحسوسة' : 'Feels like', temperature(now.apparent_temperature)],
+        [ar ? 'الرياح' : 'Wind', metric(now.wind_speed_10m, ' km/h')],
+        [ar ? 'الصغرى / الكبرى' : 'Low / high', temperature(data.daily.temperature_2m_min?.[day]) +
+          ' / ' + temperature(data.daily.temperature_2m_max?.[day])]
+      ]) {
+        const reading = el('div');
+        reading.append(el('span', label), el('bdi', value));
+        metrics.append(reading);
+      }
+      display.append(metrics);
       const list = el('ul', undefined, 'pxWeatherWarnings');
       for (const warning of warnings(hours, prefs)) {
+        if (priorityRain && warning.key === 'rain') continue;
         const item = el('li');
         item.dataset.kind = warning.key;
         item.append(icon(warning.icon), el('span', warningText(warning, data.timezone)));
@@ -461,6 +495,7 @@
   for (const node of [home.parentElement, settings, document.getElementById('pxAccountTools')]) {
     if (node) observer.observe(node, { attributes: true, attributeFilter: ['class', 'hidden'] });
   }
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   window.addEventListener('online', reconcile);
   window.addEventListener('offline', reconcile);
   window.addEventListener('pageshow', reconcile);
