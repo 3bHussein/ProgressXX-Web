@@ -25,6 +25,8 @@ const forecast = {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     const errors = [];
     let forecasts = 0;
+    let comparisons = 0;
+    let comparisonUnavailable = false;
     let requestedPoint = [];
     let response = 'ok';
     let permitForecast;
@@ -32,6 +34,18 @@ const forecast = {
       const target = new URL(route.request().url());
       if (target.origin === new URL(url).origin) return route.continue();
       if (target.hostname === 'api.open-meteo.com') {
+        if (target.searchParams.has('models')) {
+          comparisons++;
+          assert.equal(target.searchParams.get('models'), 'gfs_seamless,icon_seamless,ecmwf_ifs025');
+          assert.equal(target.searchParams.get('timeformat'), 'unixtime');
+          if (comparisonUnavailable) return route.fulfill({ status: 503, body: '' });
+          return route.fulfill({ json: { hourly: {
+            time,
+            precipitation_probability_gfs_seamless: time.map((_, i) => i === 1 ? 82 : 10),
+            precipitation_probability_icon_seamless: time.map((_, i) => i === 1 ? 8 : 10),
+            precipitation_probability_ecmwf_ifs025: time.map((_, i) => i === 1 ? 97 : 10)
+          } } });
+        }
         forecasts++;
         requestedPoint = ['latitude', 'longitude'].map(key => target.searchParams.get(key));
         assert.match(target.searchParams.get('current'), /rain,showers/);
@@ -50,7 +64,7 @@ const forecast = {
     page.setDefaultTimeout(12000);
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(url);
-    assert.equal(forecasts, 0, 'startup does not request weather');
+    assert.equal(forecasts + comparisons, 0, 'startup does not request weather');
     await page.evaluate(() => {
       window.weatherTestOwner = 'weather-fixture-a';
       window.__pxSaveState = () => ({ ready: true, scope: window.weatherTestOwner });
@@ -81,11 +95,15 @@ const forecast = {
     permitForecast();
     await page.waitForFunction(() => document.querySelector('[data-weather-status]').textContent.includes('Africa/Cairo'));
     assert.equal(forecasts, 1);
+    assert.equal(comparisons, 1);
 
     await page.evaluate(() => go('home'));
     await card.waitFor();
     assert.match(await card.innerText(), /Alexandria, Egypt/);
     assert.match(await card.innerText(), /35°C/);
+    const comparison = card.locator('.pxWeatherComparison');
+    assert.match(await comparison.innerText(), /Rain model comparison · 8–97%/);
+    assert.match(await comparison.innerText(), /Models disagree. Consider a rain jacket/);
     assert.equal(await card.locator('[data-weather-priority]').isVisible(), false, '70% must not show a red warning');
     assert(await card.evaluate(node => node.getBoundingClientRect().bottom < document.querySelector('#pxHomeHub').getBoundingClientRect().top),
       'weather appears above the daily summary');
@@ -165,6 +183,7 @@ const forecast = {
     assert.match(await card.locator('.pxWeatherMetrics > div').first().innerText(), /Rain chance this hour\s+5%/);
     if (screenshotDir) await card.screenshot({ path: screenshotDir + '/weather-current-rain.png' });
     forecast.current = { ...forecast.current, rain: 0 };
+    comparisonUnavailable = true;
     await openSettings();
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
@@ -175,6 +194,10 @@ const forecast = {
     await page.waitForFunction(() => !document.querySelector('[data-weather-refresh]').disabled);
     assert.equal(await settings.locator('[data-weather-city]').textContent(), 'Cairo, Egypt');
     assert.equal(forecasts, 4);
+    await page.evaluate(() => go('home'));
+    assert.match(await card.innerText(), /Rain model comparison unavailable/);
+    assert.match(await card.innerText(), /95°F/);
+    await openSettings();
 
     // A new tab restores preferences and a fresh forecast without another request.
     const secondPage = await context.newPage();

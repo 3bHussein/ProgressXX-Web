@@ -160,3 +160,20 @@ html:has(#home.active #pxWeatherHome:not([hidden])) { overflow-x: clip; }
   text-align: start;
   cursor: pointer;
 }
+
+.pxWeatherComparison {
+  display: grid;
+  gap: 4px;
+  margin-block: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pxWeatherComparison[data-risk="high"] {
+  border-inline-start: 3px solid #d89835;
+}
