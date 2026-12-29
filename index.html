@@ -4094,7 +4094,8 @@ SOFTWARE.
     <div id="pxActivityList"></div>
   </div>
   <div class="panel" id="pxSettingsBackup">
-    <div class="panelHead"><h3>Data & backup</h3></div>
+    <div class="panelHead"><h3>Data Protection Center</h3></div>
+    <div class="callout" style="margin-bottom:12px"><b>Local data overview</b><p class="tiny muted">Read-only checks. Local counts and network availability do not prove cloud backup or synchronization.</p><button type="button" class="btn soft" onclick="pxRenderProtectionOverview()">Refresh protection overview</button><div id="pxProtectionOverview" role="status" aria-live="polite" style="margin-top:8px">Refresh to inspect current local records.</div><button type="button" class="btn soft" onclick="pxInspectProtectionSnapshot()">Compare with latest local snapshot</button><p id="pxProtectionSnapshotCheck" class="tiny muted" role="status" aria-live="polite"></p></div>
     <div class="pxRecovery">
       <h4>Workout Backup &amp; Recovery</h4>
       <div class="actions">
@@ -7780,28 +7781,35 @@ async function autoBackupRows(){
     });
   }catch{return []}
 }
-function autoBackupSignature(){
-  return [
-    data.length,foodLog.length,foodProducts.length,mealTemplates.length,mealPlanner().length,
-    dailyReminders.length,progressPhotos().length,bodyMeasurements().length,workoutTemplates().length,
-    JSON.stringify(workoutSchedule()).length
-  ].join('|');
+function autoBackupSignature(payload=buildFullBackup()){
+  // Ignore only the export timestamp; include all backed-up content.
+  const {exported_at,...content}=payload;
+  const raw=JSON.stringify(content);
+  let a=2166136261,b=5381;
+  for(let i=0;i<raw.length;i++){const c=raw.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c}
+  return 'content-v1:'+raw.length+':'+(a>>>0).toString(16)+':'+(b>>>0).toString(16);
 }
 async function createAutoBackup(manual=false){
   try{
     const db=await openAutoBackupDb();
     const payload=buildFullBackup();
-    const row={id:'backup_'+Date.now(),createdAt:Date.now(),signature:autoBackupSignature(),payload};
+    const scope=pxDeviceSyncScope();
+    const row={id:'backup_'+Date.now(),createdAt:Date.now(),signature:autoBackupSignature(payload),payload,...(typeof scope==='string'&&scope?{protectionScope:scope}:{})};
     await new Promise((resolve,reject)=>{
       const tx=db.transaction('snapshots','readwrite');
       tx.objectStore('snapshots').put(row);
       tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
     });
     const rows=await autoBackupRows();
-    if(rows.length>5){
+    // Only rotate snapshots explicitly tagged with the same account.
+    // Preserve older unscoped snapshots and the newest pre-decrease snapshot.
+    const scoped=typeof scope==='string'&&scope?rows.filter(x=>x.protectionScope===scope):[];
+    const protectedRow=scoped.slice(1).find(x=>pxProtectionCountDrops(payload,x.payload).length>0);
+    const removable=scoped.slice(5).filter(x=>x.id!==protectedRow?.id);
+    if(removable.length){
       await new Promise((resolve,reject)=>{
         const tx=db.transaction('snapshots','readwrite'),store=tx.objectStore('snapshots');
-        rows.slice(5).forEach(x=>store.delete(x.id));
+        removable.forEach(x=>store.delete(x.id));
         tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
       });
     }
@@ -12828,6 +12836,32 @@ function pxCopyDiagnostics(){
  else download('progressxx-diagnostics.json',report,'application/json');
 }
 function pxClearDiagnostics(){PXStore.removeItem(PX_DIAG_KEY);pxRenderDiagnostics()}
+function pxProtectionCountDrops(current,previous){
+ const fields=['workouts','food_log','reminders'];
+ return fields.filter(k=>Array.isArray(current?.[k])&&Array.isArray(previous?.[k])&&current[k].length<previous[k].length).map(k=>({field:k,before:previous[k].length,after:current[k].length}));
+}
+async function pxInspectProtectionSnapshot(){
+ const out=$('pxProtectionSnapshotCheck');if(!out)return;
+ out.textContent='Checking local snapshots…';
+ try{
+ const scope=pxDeviceSyncScope();
+ const rows=await autoBackupRows(),latest=typeof scope==='string'&&scope?rows.find(x=>x.protectionScope===scope):null;
+ if(!latest?.payload){out.textContent='No readable snapshot verified for this account. Older unscoped backups are not compared.';return}
+ const current={workouts:data,food_log:foodLog,reminders:dailyReminders};
+ const drops=pxProtectionCountDrops(current,latest.payload);
+ out.textContent=drops.length?'Review possible data loss or intentional deletions: '+drops.map(x=>x.field+' '+x.before+' → '+x.after).join(' • ')+'. No records changed.':'No count decreases detected against latest local snapshot. This does not verify individual records or cloud data.';
+ }catch{out.textContent='Snapshot comparison unavailable.'}
+}
+function pxRenderProtectionOverview(){
+ const node=$('pxProtectionOverview');if(!node)return;
+ const count=x=>Array.isArray(x)?String(x.length):'Unavailable';
+ let pending='Unavailable';try{if(typeof pendingWorkoutCount==='function')pending=String(pendingWorkoutCount())}catch{}
+ let totalPending='Unavailable',lastBackup='Not recorded';
+ try{if(typeof connectionPendingCount==='function')totalPending=String(connectionPendingCount())}catch{}
+ try{const meta=JSON.parse(PXStore.getItem(AUTO_BACKUP_META_KEY)||'{}');const at=Number(meta.at);if(Number.isFinite(at)&&at>0&&at<=Date.now())lastBackup=new Date(at).toLocaleString()}catch{}
+ const rows=[['Network',navigator.onLine?'Online (cloud not verified)':'Offline'],['Local workout records',typeof data==='undefined'?'Unavailable':count(data)],['Local food records',typeof foodLog==='undefined'?'Unavailable':count(foodLog)],['Local reminder records',typeof dailyReminders==='undefined'?'Unavailable':count(dailyReminders)],['Pending workout operations',pending],['Known pending sync operations',totalPending],['Last recorded local snapshot',lastBackup],['Cloud backup verification','Not checked'],['Local snapshots','See Auto Backup below']];
+ node.replaceChildren(...rows.map(([key,value])=>{const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)';const label=document.createElement('span'),detail=document.createElement('b');label.textContent=key;detail.textContent=value;row.append(label,detail);return row}));
+}
 function pxInitSettingsHub(){pxApplyVisibility();pxRefreshProfiles();pxApplyAdvancedAppearance();pxInitNotificationPrefs();pxInspectStorage();pxRenderDiagnostics()}
 
 function renderV2RecoveryMap(){
