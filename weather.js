@@ -394,7 +394,7 @@
   }
   async function update(force = false) {
     if (!owner || !prefs.enabled || loading || !navigator.onLine || document.hidden ||
-        (!force && cache && Date.now() - cache.at < ttl) ||
+        (!force && cache && Date.now() - cache.at < ttl && Object.hasOwn(cache.data, 'rainModels')) ||
         (!force && Date.now() - failedAt < 60000)) return;
     const revision = generation;
     const account = owner;
