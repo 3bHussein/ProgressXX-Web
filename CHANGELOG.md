@@ -2,6 +2,11 @@
 
 Production: root `index.html`. Version labels identify frontend releases; they do not approve commercial launch or change data formats. Exact commits and CI/deployment evidence are recorded in `docs/DEVELOPMENT-LOG.md`.
 
+## 2.3.4 — 2026-12-30 — compact weather card
+
+- Show the highest remaining rain estimate for the forecast location’s local day, with its hour. Compare models beyond the first six hours.
+- Move source attribution, forecast diagnostics and location controls to Weather & Alerts.
+
 ## 2.3.3 — 2026-12-29 — rain model comparison
 
 - Compare rain odds from NOAA GFS, DWD ICON and ECMWF IFS at the selected point and aligned hour. Show the range, time and a rain-jacket suggestion for high estimates, including disagreement.

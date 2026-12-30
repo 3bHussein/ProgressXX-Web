@@ -36,6 +36,7 @@ const forecast = {
       if (target.hostname === 'api.open-meteo.com') {
         if (target.searchParams.has('models')) {
           comparisons++;
+          assert.equal(target.searchParams.get('forecast_hours'), '26');
           assert.equal(target.searchParams.get('models'), 'gfs_seamless,icon_seamless,ecmwf_ifs025');
           assert.equal(target.searchParams.get('timeformat'), 'unixtime');
           if (comparisonUnavailable) return route.fulfill({ status: 503, body: '' });
@@ -101,13 +102,19 @@ const forecast = {
     await card.waitFor();
     assert.match(await card.innerText(), /Alexandria, Egypt/);
     assert.match(await card.innerText(), /35°C/);
-    const comparison = card.locator('.pxWeatherComparison');
-    assert.match(await comparison.innerText(), /Rain model comparison · 8–97%/);
+    const comparison = card.locator('.pxWeatherToday');
+    assert.match(await comparison.innerText(), /Rain later today · 8–97%/);
     assert.match(await comparison.innerText(), /Models disagree. Consider a rain jacket/);
     assert.equal(await card.locator('[data-weather-priority]').isVisible(), false, '70% must not show a red warning');
     assert(await card.evaluate(node => node.getBoundingClientRect().bottom < document.querySelector('#pxHomeHub').getBoundingClientRect().top),
       'weather appears above the daily summary');
-    assert.equal(await card.locator('.pxWeatherWarnings li').count(), 4);
+    const homeHeight = await card.evaluate(node => node.getBoundingClientRect().height);
+    assert(homeHeight < 230, 'mobile card stays compact while hourly details are closed');
+    assert.equal(await card.getByRole('link', { name: 'Weather data by Open-Meteo' }).count(), 0);
+    await openSettings();
+    assert.equal(await settings.locator('.pxWeatherWarnings li').count(), 4);
+    assert(await settings.getByRole('link', { name: 'Weather data by Open-Meteo' }).isVisible());
+    await page.evaluate(() => go('home'));
     await card.locator('summary').click();
     assert.equal(await card.locator('.pxWeatherHours li').count(), 24);
 
@@ -143,7 +150,7 @@ const forecast = {
     await settings.getByLabel('Show hourly forecast').uncheck();
     await page.evaluate(() => go('home'));
     assert.match(await card.innerText(), /95°F/);
-    assert.equal(await card.locator('[data-kind="rain"]').count(), 0);
+    assert.equal(await settings.locator('[data-kind="rain"]').count(), 0);
     assert.equal(await card.locator('details').isVisible(), false);
     assert.equal(forecasts, 1);
 
@@ -162,8 +169,7 @@ const forecast = {
     assert(await priority.evaluate(node => node.getBoundingClientRect().bottom <=
       node.nextElementSibling.getBoundingClientRect().top));
     if (screenshotDir) await card.screenshot({ path: screenshotDir + '/weather-rain-warning.png' });
-    await card.getByRole('button', { name: 'City forecast · Change location' }).click();
-    await settings.waitFor();
+    await openSettings();
     await settings.getByRole('combobox', { name: 'Location mode', exact: true }).selectOption('auto');
     forecast.hourly.precipitation_probability.fill(5);
     forecast.current = { ...forecast.current, time: Math.floor(Date.now() / 1000), weather_code: 3, rain: 0.2 };
@@ -180,7 +186,7 @@ const forecast = {
     await page.evaluate(() => go('home'));
     await priority.waitFor();
     assert.match(await priority.innerText(), /Rain indicated now · Wear a rain jacket/);
-    assert.match(await card.locator('.pxWeatherMetrics > div').first().innerText(), /Rain chance this hour\s+5%/);
+    assert.match(await settings.locator('[data-weather-diagnostics]').textContent(), /Rain chance this hour 5%/);
     if (screenshotDir) await card.screenshot({ path: screenshotDir + '/weather-current-rain.png' });
     forecast.current = { ...forecast.current, rain: 0 };
     comparisonUnavailable = true;
@@ -195,7 +201,7 @@ const forecast = {
     assert.equal(await settings.locator('[data-weather-city]').textContent(), 'Cairo, Egypt');
     assert.equal(forecasts, 4);
     await page.evaluate(() => go('home'));
-    assert.match(await card.innerText(), /Rain model comparison unavailable/);
+    assert.match(await settings.locator('[data-weather-diagnostics]').textContent(), /Rain model comparison unavailable/);
     assert.match(await card.innerText(), /95°F/);
     await openSettings();
 

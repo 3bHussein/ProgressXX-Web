@@ -71,6 +71,7 @@
     return node;
   }
 
+  const rainModelHours = 26;
   const rainModelIds = ['gfs_seamless', 'icon_seamless', 'ecmwf_ifs025'];
   const hourlyFields = ['temperature_2m', 'precipitation_probability', 'wind_speed_10m', 'weather_code', 'is_day'];
   const pointKey = point => point.latitude.toFixed(2) + ',' + point.longitude.toFixed(2);
@@ -96,7 +97,7 @@
       hourly: hourlyFields.join(','), daily: 'temperature_2m_min,temperature_2m_max'
     });
     const comparison = new URLSearchParams({
-      latitude, longitude, timezone: 'auto', timeformat: 'unixtime', forecast_hours: '8',
+      latitude, longitude, timezone: 'auto', timeformat: 'unixtime', forecast_hours: String(rainModelHours),
       hourly: 'precipitation_probability', models: rainModelIds.join(',')
     });
     const endpoint = 'https://api.open-meteo.com/v1/forecast?';
@@ -109,7 +110,7 @@
         throw Error('Invalid forecast response');
       }
       new Intl.DateTimeFormat('en', { timeZone: data.timezone }).format();
-      return { ...data, rainModels: models?.hourly ?? null };
+      return { ...data, rainModels: models?.hourly ?? null, rainModelHours };
     }).finally(() => requests.delete(key));
     requests.set(key, task);
     return task;
@@ -127,8 +128,7 @@
   }
   function compareRainModels(hourly, hours) {
     if (!Array.isArray(hourly?.time) || !hours.length) return null;
-    const firstHour = hours[0].time;
-    const slots = hours.filter(({ time }) => time < firstHour + 6 * 3600).flatMap(({ time }) => {
+    const slots = hours.flatMap(({ time }) => {
       // Open-Meteo reports the chance for the preceding hour at the ending timestamp.
       const index = hourly.time.indexOf(time + 3600);
       if (index < 0) return [];
@@ -137,7 +137,7 @@
       if (probabilities.length < 2) return [];
       return [{ time, low: Math.min(...probabilities), high: Math.max(...probabilities), count: probabilities.length }];
     });
-    return slots.find(slot => slot.high > 70) ?? slots.find(slot => slot.time === firstHour) ?? null;
+    return slots.reduce((peak, slot) => !peak || slot.high > peak.high ? slot : peak, null);
   }
   function warnings(hours, prefs) {
     return Object.entries(alerts).flatMap(([key, rule]) => {
@@ -280,90 +280,91 @@
     priority.hidden = true;
     display.replaceChildren();
     hourly.replaceChildren();
-    if (home.hidden) return;
+    const diagnostics = settings.querySelector('[data-weather-diagnostics]');
+    diagnostics.replaceChildren();
 
     const now = data?.current;
     const hours = data ? hoursAhead(data) : [];
+    const ar = locale().startsWith('ar');
+    const fresh = data && navigator.onLine && Date.now() - cache.at < ttl;
+    const sameDay = data && new Intl.DateTimeFormat('en-CA', { timeZone: data.timezone, dateStyle: 'short' });
+    const today = sameDay?.format(Date.now());
+    const remaining = hours.filter(({ time }) => sameDay.format(time * 1000) === today);
+    const comparison = fresh ? compareRainModels(data.rainModels, remaining) : null;
+    const day = data?.daily.time?.findIndex(time => sameDay.format(time * 1000) === today) ?? 0;
+    const low = temperature(data?.daily.temperature_2m_min?.[day]);
+    const high = temperature(data?.daily.temperature_2m_max?.[day]);
+    const probability = hour => hour?.precipitation_probability;
+    const peak = remaining.reduce((best, hour) => Number.isFinite(probability(hour)) &&
+      (!best || probability(hour) > probability(best)) ? hour : best, null);
+    const useModels = comparison && (!peak || comparison.high >= probability(peak));
+    const peakTime = useModels ? comparison.time : peak?.time;
+    const peakChance = useModels ? comparison.high : probability(peak);
+    const interval = time => localTime(time * 1000, data.timezone) + ' – ' +
+      localTime((time + 3600) * 1000, data.timezone);
+
+    if (now) {
+      diagnostics.append(el('p', [
+        (ar ? 'احتمال المطر هذه الساعة ' : 'Rain chance this hour ') + metric(probability(hours[0]), '%'),
+        (ar ? 'المحسوسة ' : 'Feels like ') + temperature(now.apparent_temperature),
+        (ar ? 'الرياح ' : 'Wind ') + metric(now.wind_speed_10m, ' km/h')
+      ].join(' · '), 'tiny muted'));
+      if (comparison) {
+        diagnostics.append(el('p', (ar ? 'مقارنة نماذج المطر' : 'Rain model comparison') +
+          ' · ' + comparison.low + '–' + comparison.high + '% · ' + interval(comparison.time) +
+          (ar ? ' · عدد النماذج ' : ' · Models: ') + comparison.count, 'tiny muted'));
+      } else if (fresh && Object.hasOwn(data, 'rainModels')) {
+        diagnostics.append(el('p', ar ? 'مقارنة نماذج المطر غير متاحة' : 'Rain model comparison unavailable', 'tiny muted'));
+      }
+      const notices = el('ul', undefined, 'pxWeatherWarnings');
+      for (const warning of warnings(hours, prefs)) {
+        const item = el('li', warningText(warning, data.timezone));
+        item.dataset.kind = warning.key;
+        notices.append(item);
+      }
+      if (notices.childElementCount) diagnostics.append(notices);
+    }
+    if (home.hidden) return;
+
     const headline = el('div', undefined, 'pxWeatherHeadline');
     const summary = el('div');
-    const ar = locale().startsWith('ar');
     const [label, symbol] = now ? condition(now.weather_code, now.is_day) : ['Weather', 'cloud'];
     const wet = now && rainingAtPoint(now);
     summary.append(el('h3', point.name), el('p', wet && symbol !== 'rain' ? (ar ? 'مطر' : 'Rain') : label));
     headline.append(icon(wet && symbol !== 'storm' ? 'rain' : symbol), summary);
-    if (now) headline.append(el('strong', temperature(now.temperature_2m)));
+    if (now) {
+      const readings = el('div', undefined, 'pxWeatherTemperature');
+      readings.append(el('strong', temperature(now.temperature_2m)), el('span', low + ' / ' + high));
+      headline.append(readings);
+    }
     display.append(headline);
     if (now) {
       const priorityRain = renderRainPriority(now, hours, data.timezone);
-      const first = hours[0];
-      const date = value => new Intl.DateTimeFormat('en-CA', { timeZone: data.timezone, dateStyle: 'short' }).format(value);
-      const today = date(Date.now());
-      const day = data.daily.time?.findIndex(time => date(time * 1000) === today) ?? 0;
-      const metrics = el('div', undefined, 'pxWeatherMetrics');
-      for (const [label, value] of [
-        [ar ? 'احتمال المطر هذه الساعة' : 'Rain chance this hour', metric(first?.precipitation_probability, '%')],
-        [ar ? 'المحسوسة' : 'Feels like', temperature(now.apparent_temperature)],
-        [ar ? 'الرياح' : 'Wind', metric(now.wind_speed_10m, ' km/h')],
-        [ar ? 'الصغرى / الكبرى' : 'Low / high', temperature(data.daily.temperature_2m_min?.[day]) +
-          ' / ' + temperature(data.daily.temperature_2m_max?.[day])]
-      ]) {
-        const reading = el('div');
-        reading.append(el('span', label), el('bdi', value));
-        metrics.append(reading);
+      const summaryLabel = ar ? 'المطر باقي اليوم' : 'Rain later today';
+      let estimate = Number.isFinite(peakChance) ? metric(peakChance, '%') : (ar ? 'غير متاح' : 'Unavailable');
+      if (useModels && comparison.low !== comparison.high) estimate = comparison.low + '–' + comparison.high + '%';
+      const rain = el('p', undefined, 'pxWeatherToday');
+      rain.append(el('strong', summaryLabel + ' · ' + estimate));
+      if (peakChance > 0) rain.append(el('span', interval(peakTime)));
+      if (!priorityRain && fresh && prefs.alerts.rain.enabled && peakChance > 70) {
+        rain.dataset.risk = 'high';
+        rain.append(el('span', useModels && comparison.low <= 70
+          ? (ar ? 'النماذج مختلفة. خد جاكت احتياطًا.' : 'Models disagree. Consider a rain jacket.')
+          : (ar ? 'خد جاكت ضد المطر.' : 'Take a rain jacket.')));
       }
-      display.append(metrics);
-      if (navigator.onLine && Date.now() - cache.at < ttl) {
-        const comparison = compareRainModels(data.rainModels, hours);
-        const source = ar ? 'مقارنة نماذج المطر' : 'Rain model comparison';
-        if (comparison) {
-          const { time, low, high, count } = comparison;
-          const split = low <= 70 && high > 70;
-          const estimate = low === high ? low + '%' : low + '–' + high + '%';
-          const label = el('p', undefined, 'pxWeatherComparison');
-          label.dataset.risk = high > 70 ? 'high' : 'normal';
-          const window = localTime(time * 1000, data.timezone) + ' – ' + localTime((time + 3600) * 1000, data.timezone);
-          label.append(el('strong', source + ' · ' + estimate), el('span', window + (ar ? ' · عدد النماذج ' : ' · Models: ') + count));
-          if (prefs.alerts.rain.enabled && high > 70) {
-            label.append(el('span', split
-              ? (ar ? 'النماذج مختلفة. خد جاكت ضد المطر احتياطًا.' : 'Models disagree. Consider a rain jacket.')
-              : (ar ? 'احتمال المطر مرتفع في النماذج المتاحة. خد جاكت ضد المطر.' : 'Available models show a high chance of rain. Take a rain jacket.')));
-          }
-          display.append(label);
-        } else if (Object.hasOwn(data, 'rainModels')) {
-          display.append(el('p', ar ? 'مقارنة نماذج المطر غير متاحة' : 'Rain model comparison unavailable', 'tiny muted pxWeatherMeta'));
-        }
-      }
-      const list = el('ul', undefined, 'pxWeatherWarnings');
-      for (const warning of warnings(hours, prefs)) {
-        if (priorityRain && warning.key === 'rain') continue;
-        const item = el('li');
-        item.dataset.kind = warning.key;
-        item.append(icon(warning.icon), el('span', warningText(warning, data.timezone)));
-        list.append(item);
-      }
-      if (list.childElementCount) display.append(list);
+      display.append(rain);
       for (const hour of hours) {
         const [label, symbol] = condition(hour.weather_code, hour.is_day);
         const tile = el('li');
         const glyph = icon(symbol);
         const accessible = el('span', label, 'pxHomeSrOnly');
         tile.append(el('time', localTime(hour.time * 1000, data.timezone)), glyph, accessible,
-          el('b', temperature(hour.temperature_2m)), el('span', 'Rain ' + metric(hour.precipitation_probability, '%')));
+          el('b', temperature(hour.temperature_2m)), el('span', 'Rain ' + metric(probability(hour), '%')));
         hourly.append(tile);
       }
     }
-    const foot = el('p', [stateText(), updated].filter(Boolean).join(' · '), 'tiny muted pxWeatherMeta');
-    display.append(foot);
-    const location = el('button', prefs.mode === 'auto' && prefs.device
-      ? (ar ? 'موقع الجهاز · تحديث' : 'Device location · Update')
-      : (ar ? 'توقعات المدينة · غيّر الموقع' : 'City forecast · Change location'), 'pxWeatherLocation');
-    location.type = 'button';
-    location.addEventListener('click', () => {
-      go('settings');
-      pxShowSettingsCategory('pxSettingsWeather', ar ? 'الطقس والتنبيهات' : 'Weather & Alerts');
-      controls.mode.focus({ preventScroll: true });
-    });
-    display.append(location);
+    const state = stateText();
+    if (state) display.append(el('p', state, 'tiny muted pxWeatherMeta'));
   }
 
   function loadCache() {
@@ -394,7 +395,7 @@
   }
   async function update(force = false) {
     if (!owner || !prefs.enabled || loading || !navigator.onLine || document.hidden ||
-        (!force && cache && Date.now() - cache.at < ttl && Object.hasOwn(cache.data, 'rainModels')) ||
+        (!force && cache && Date.now() - cache.at < ttl && cache.data.rainModelHours === rainModelHours) ||
         (!force && Date.now() - failedAt < 60000)) return;
     const revision = generation;
     const account = owner;
