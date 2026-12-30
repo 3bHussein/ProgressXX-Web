@@ -212,9 +212,15 @@ const {createLogoutDialogHandler}=require('../tests/helpers/logout-dialog.cjs');
    return workspace?.ready && !workspace.localWorkspace && document.querySelector('#pxCommercialGate')?.hidden===true;
  },null,{timeout:15000});
  await page.unroute('**/rest/v1/food_entries?**');
- await page.evaluate(()=>pxFlushFoodOutbox());
- if(await page.evaluate(()=>pxFoodOutbox().some(x=>x.id==='qa-offline-diary'&&x.type==='log')))
-   throw Error('Food Diary queue not cleared after retry');
+ // The reconnect can replace the document while the pending entry is being retried.
+ // Poll the actual queue across navigations and keep the exactly-once assertion below.
+ await page.waitForFunction(async()=>{
+   const workspace=window.__pxSaveState?.();
+   if(!workspace?.ready||workspace.localWorkspace||!document.querySelector('#pxCommercialGate')?.hidden)return false;
+   const queued=()=>pxFoodOutbox().some(x=>x.id==='qa-offline-diary'&&x.type==='log');
+   if(queued())await pxFlushFoodOutbox();
+   return !queued();
+ },null,{timeout:15000,polling:250});
  if(foodEntryWrites.filter(x=>x.client_id==='pxlegacy:qa-offline-diary').length!==1)
    throw Error('Food Diary recovery duplicated or lost entry');
  const logReply=await page.evaluate(async()=>apiCall('food_log_upsert',{name:'QA only',id:'qa-log-record'}));

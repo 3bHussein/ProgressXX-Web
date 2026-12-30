@@ -5,7 +5,7 @@
   min-inline-size: 0;
   max-inline-size: 100%;
   margin-block: 0 12px;
-  padding: clamp(12px, 3vw, 18px);
+  padding: 10px 12px;
   overflow: clip;
 }
 html:has(#home.active #pxWeatherHome:not([hidden])) { overflow-x: clip; }
@@ -61,22 +61,7 @@ html:has(#home.active #pxWeatherHome:not([hidden])) { overflow-x: clip; }
 .pxWeatherHeadline h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
 .pxWeatherHeadline p, .pxWeatherMetrics, .pxWeatherMeta { margin: 0; color: var(--muted); }
 .pxWeatherHeadline p { font-size: 12px; }
-.pxWeatherHeadline strong { font-size: clamp(24px, 7vw, 34px); white-space: nowrap; }
-.pxWeatherMetrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  margin-block: 10px 6px;
-}
-.pxWeatherMetrics > div {
-  min-inline-size: 0;
-  padding: 6px;
-  border-radius: 9px;
-  background: var(--soft);
-  overflow-wrap: anywhere;
-}
-.pxWeatherMetrics span, .pxWeatherMetrics bdi { display: block; font-size: 11px; line-height: 1.4; }
-.pxWeatherMetrics bdi { color: var(--text); font-weight: 750; }
+.pxWeatherHeadline strong { font-size: clamp(22px, 6vw, 30px); white-space: nowrap; }
 .pxWeatherMeta { overflow-wrap: anywhere; }
 .pxWeatherMeta:empty { display: none; }
 .pxWeatherWarnings, .pxWeatherHours { list-style: none; padding: 0; margin: 8px 0; }
@@ -95,7 +80,7 @@ html:has(#home.active #pxWeatherHome:not([hidden])) { overflow-x: clip; }
   color: var(--yellow, var(--accent2));
 }
 #pxWeatherHome details { border-block-start: 1px solid var(--line); margin-block-start: 8px; }
-#pxWeatherHome summary { min-height: 44px; padding-block: 10px; font-size: 13px; cursor: pointer; }
+#pxWeatherHome summary { min-height: 44px; padding-block: 8px; font-size: 12px; cursor: pointer; }
 .pxWeatherHours {
   display: flex;
   gap: 6px;
@@ -148,32 +133,11 @@ html:has(#home.active #pxWeatherHome:not([hidden])) { overflow-x: clip; }
   @keyframes pxWeatherReveal { from { opacity: .4; transform: translateY(-3px); } }
 }
 
-#pxWeatherHome .pxWeatherLocation {
-  min-block-size: 44px;
-  max-inline-size: 100%;
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent2);
-  font: inherit;
-  font-size: 12px;
-  text-align: start;
-  cursor: pointer;
-}
-
-.pxWeatherComparison {
-  display: grid;
-  gap: 4px;
-  margin-block: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--soft);
-  color: var(--text);
-  font-size: 12px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.pxWeatherComparison[data-risk="high"] {
+.pxWeatherTemperature { text-align: end; }
+.pxWeatherTemperature span { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.pxWeatherToday { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 8px 0 0; font-size: 12px; }
+.pxWeatherToday span { color: var(--muted); }
+.pxWeatherToday[data-risk="high"] {
   border-inline-start: 3px solid #d89835;
+  padding-inline-start: 7px;
 }
